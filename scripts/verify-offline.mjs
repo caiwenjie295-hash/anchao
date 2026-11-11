@@ -570,6 +570,7 @@ async function advanceAct2() {
     if (index < 2) {
       assert.equal(document().querySelector('[data-action-id="A2_T04_OPEN_JUDGMENT"]'), null, 'judgment waits for all three complete tales');
       await click('.act2-library__support-tab');
+      assert.match(query('.act2-library__support-drawer').textContent, /现代文说明/, 'auxiliary reading explanation stays available');
       assert.equal(document().querySelector('.act2-library__support-drawer [data-evidence-id] button'), null, 'reading explanation does not require selecting support');
       await click('.act2-library__support-drawer .act2-library__excerpt-close');
     }
@@ -594,6 +595,11 @@ async function advanceAct2() {
   assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 2);
   assert.match(query('.act2-tales__evidence-list summary').textContent, /2.*2.*篇来源/);
   await click('[data-inference-id="accompanied-change"]');
+  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true, 'removing a distinct source blocks confirmation immediately');
+  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 1);
+  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false, 'restoring two sources enables the selected inference');
   await click('[data-action-id="A2_T04_CONFIRM_PATTERN"]');
   assert.equal(state().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T04_004'));
