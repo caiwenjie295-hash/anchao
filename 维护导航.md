@@ -4,7 +4,7 @@
 
 产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。
 
-719项、构建、默认双轮四幕与本机Chrome/完整性、1280/1440真实页面通过；质量脚本因说明提交发生一次包版本标记不一致，受影响构建/完整性/Chrome重验通过，游戏文件表无变化，详见validation。只本地，不打包/上传/合main。下一步按用户要求另开Terra独立新对话盲测图书馆和学校，先只玩UI，冻结事实后给学校整体流程建议；尚未改学校。
+719项、构建、默认双轮四幕与本机Chrome/完整性、1280/1440真实页面通过；质量脚本因说明提交发生一次包版本标记不一致，受影响构建/完整性/Chrome重验通过，游戏文件表无变化，详见validation。只本地，不打包/上传/合main。已按用户要求创建Terra独立新对话01a1c93e-1ef6-7800-9c67-fa35fb524588，盲测图书馆和学校，先只玩UI，冻结事实后给学校整体流程建议；交接见docs/ux-library-judgment-20261111/盲测交接.md。已启动不代表报告已完成，尚未改学校。
 
 ## 2026-11-11 图书馆流畅交互修订（APPROVED，本地）
 
