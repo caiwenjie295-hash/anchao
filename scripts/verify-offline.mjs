@@ -556,7 +556,7 @@ async function advanceAct2() {
   assert.equal(seenTransitionIds.has('TRANSITION_A2_T04'), false, 'same-book reading does not display an interstitial card');
   assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T04'), 'the reached T04 interstitial is acknowledged without interrupting the book');
 
-  // T04 now lives in the same book. Read every visible final chunk, selecting two sources.
+  // Read the three tales before selecting passages together on the judgment page.
   const records = JSON.parse(await readFile('data/act2_tales.json', 'utf8')).records.filter((record) => record.paragraphs?.length);
   for (const [index, record] of records.entries()) {
     await click('.act2-library__to-catalog');
@@ -566,14 +566,11 @@ async function advanceAct2() {
     for (let spread = 1; spread < count; spread++) await click('.act2-library__next');
     const finalText = [...document().querySelectorAll(`.act2-library__page [data-tale-id="${record.id}"]`)].map((node) => node.textContent).join('');
     assert.ok(finalText.includes(record.paragraphs.at(-1)), `${record.title} final paragraph must be visible`);
+    assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 0, 'reading never preselects support');
     if (index < 2) {
       assert.equal(document().querySelector('[data-action-id="A2_T04_OPEN_JUDGMENT"]'), null, 'judgment waits for all three complete tales');
       await click('.act2-library__support-tab');
-      const supportingPassage = query('.act2-library__support-drawer .act2-tales__evidence blockquote');
-      assert.ok(supportingPassage.textContent.trim().length > 0, `${record.title} exposes its source before selection`);
-      assert.match(supportingPassage.textContent, index === 0 ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
-      await click('.act2-library__support-drawer .act2-tales__evidence button');
-      assert.equal(query('.act2-library__support-drawer .act2-tales__evidence button').getAttribute('aria-pressed'), 'true');
+      assert.equal(document().querySelector('.act2-library__support-drawer [data-evidence-id] button'), null, 'reading explanation does not require selecting support');
       await click('.act2-library__support-drawer .act2-library__excerpt-close');
     }
   }
@@ -583,6 +580,17 @@ async function advanceAct2() {
   const comparisonRows = [...document().querySelectorAll('.act2-library__person-card')];
   assert.equal(comparisonRows.length, 3, 'all read records appear as cross-source comparisons');
   assert.deepEqual(comparisonRows.map((row) => row.querySelector('h3')?.textContent.trim()), ['周三，石匠', '六儿', '北村哑女']);
+  const firstSupportId = records[0].evidence[0].id;
+  const secondSupportId = records[1].evidence[0].id;
+  for (const [index, evidenceId] of [firstSupportId, secondSupportId].entries()) {
+    const passageSelector = `.act2-library__judgment-drawer [data-evidence-id="${evidenceId}"]`;
+    const supportingPassage = query(`${passageSelector} blockquote`);
+    assert.ok(supportingPassage.textContent.trim().length > 0, 'judgment exposes the source before selection');
+    assert.match(supportingPassage.textContent, index === 0 ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
+    await click(`${passageSelector} button`);
+    assert.equal(query(`${passageSelector} button`).getAttribute('aria-pressed'), 'true');
+    assert.ok(document().querySelector('.act2-library__judgment-drawer'), 'selection stays on the judgment page');
+  }
   assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 2);
   assert.match(query('.act2-tales__evidence-list summary').textContent, /2.*2.*篇来源/);
   await click('[data-inference-id="accompanied-change"]');
