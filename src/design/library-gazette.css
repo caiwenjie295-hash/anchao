@@ -2505,3 +2505,101 @@
     transform: none !important;
   }
 }
+
+/* Judgment page: source quotations and their selection controls stay together. */
+.act2-library__judgment-drawer .act2-tales__evidence-list {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgb(112 86 48 / 28%);
+}
+
+.act2-library__judgment-drawer .act2-tales__evidence-list > summary,
+.act2-library__judgment-drawer .act2-tales__comparison > summary {
+  padding: 7px 0;
+  color: var(--lib-gaz-ink, #2a2420);
+  font-weight: 700;
+}
+
+.act2-library__judgment-evidence-hint {
+  margin: 4px 0 8px;
+  color: var(--lib-gaz-ink-soft, #6a5f50);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.act2-library__judgment-evidence-groups {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.act2-library__judgment-evidence-source {
+  padding: 8px 10px 2px;
+  border: 1px solid rgb(112 86 48 / 24%);
+  background: rgb(255 252 244 / 58%);
+}
+
+.act2-library__judgment-evidence-source-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid rgb(112 86 48 / 24%);
+}
+
+.act2-library__judgment-evidence-source-head h3 {
+  margin: 0;
+  color: var(--lib-gaz-ink, #2a2420);
+  font-family: var(--lib-gaz-serif, Georgia, serif);
+  font-size: 14px;
+}
+
+.act2-library__judgment-drawer .act2-library__judgment-evidence {
+  margin: 0;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px dashed rgb(112 86 48 / 24%);
+}
+
+.act2-library__judgment-drawer .act2-library__judgment-evidence:last-child {
+  border-bottom: 0;
+}
+
+.act2-library__judgment-evidence h4 {
+  margin: 0 0 5px;
+  color: var(--lib-gaz-ink-soft, #6a5f50);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.act2-library__judgment-drawer .act2-library__judgment-evidence blockquote {
+  margin: 0 0 7px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid rgb(157 119 58 / 54%);
+  color: var(--lib-gaz-ink, #2a2420);
+  font-family: var(--lib-gaz-serif, Georgia, serif);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.investigation-shell .act2-library__judgment-drawer .act2-library__judgment-evidence button {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid rgb(120 88 39 / 48%);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--lib-gaz-ink, #2a2420);
+  font-size: 12px;
+  box-shadow: none;
+}
+
+.investigation-shell .act2-library__judgment-drawer .act2-library__judgment-evidence button[aria-pressed="true"] {
+  background: #e8d8b6;
+  border-color: #8b682e;
+}
+
+.investigation-shell .act2-library__judgment-drawer .act2-library__judgment-evidence button:disabled {
+  opacity: 0.74;
+  cursor: default;
+}

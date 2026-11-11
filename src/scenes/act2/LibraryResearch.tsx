@@ -31,7 +31,6 @@ import {
   FENGTUZHI_VOLUME_ID,
   SHOW_FENGTUZHI_MISSING_PAGES,
   countDistinctTaleSources,
-  endmatterIndexForTale,
   findSpreadIndexForParagraph,
   formatLeafFooter,
   formatTocLeafLabel,
@@ -206,7 +205,7 @@ export function LibraryResearch({
   const [judgmentFit, setJudgmentFit] = useState(false);
   const [judgmentShift, setJudgmentShift] = useState(0);
   const [inferenceStatus, setInferenceStatus] = useState('');
-  const [pendingEvidenceFocusTaleId, setPendingEvidenceFocusTaleId] = useState<string | null>(null);
+  const [returnToJudgment, setReturnToJudgment] = useState(false);
   const [taleSpreadIndex, setTaleSpreadIndex] = useState(0);
   const taleAnchorRef = useRef<string | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -216,6 +215,7 @@ export function LibraryResearch({
   const excerptTabRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
   const readerRef = useRef<HTMLDivElement>(null);
+  const returnJudgmentRef = useRef<HTMLButtonElement>(null);
   const lastEndmatterIndexRef = useRef<number | null>(endmatterIndex);
   const hintTimerRef = useRef<number | null>(null);
 
@@ -257,21 +257,6 @@ export function LibraryResearch({
     if (endmatterIndex !== null) setTaleSpreadIndex(0);
   }, [endmatterIndex]);
 
-  useLayoutEffect(() => {
-    if (!pendingEvidenceFocusTaleId) return;
-    if (endmatterIndex !== endmatterIndexForTale(pendingEvidenceFocusTaleId)) return;
-    if (!supportOpen) {
-      setSupportOpen(true);
-      return;
-    }
-    const tale = taleById.get(pendingEvidenceFocusTaleId);
-    const evidenceId = tale?.evidence?.find((evidence) => !state.modules.act2Research.tales.supportingEvidenceIds.includes(evidence.id))?.id;
-    if (!evidenceId) { setPendingEvidenceFocusTaleId(null); return; }
-    const button = readerRef.current?.querySelector<HTMLButtonElement>(`[data-evidence-id="${evidenceId}"] button`);
-    button?.focus({ preventScroll: true });
-    setPendingEvidenceFocusTaleId(null);
-  }, [pendingEvidenceFocusTaleId, supportOpen, endmatterIndex, state.modules.act2Research.tales.supportingEvidenceIds]);
-
   useEffect(() => {
     const media = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
     const sync = () => setReducedMotion(readReducedMotion());
@@ -296,7 +281,7 @@ export function LibraryResearch({
     if (!excerptOpen && !judgmentOpen && !supportOpen) return;
     const drawer = drawerRef.current;
     const previous = document.activeElement as HTMLElement | null;
-    if (!pendingEvidenceFocusTaleId) drawerCloseRef.current?.focus();
+    drawerCloseRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -546,6 +531,7 @@ export function LibraryResearch({
 
   const goToRecordSpread = (recordId: string) => {
     clearPageTurnMotion();
+    setReturnToJudgment(false);
     const index = ENDMATTER_SPREADS.findIndex((spread) => spread.left.record?.id === recordId || spread.right.record?.id === recordId);
     if (index < 0) return;
     enterEndmatter(index);
@@ -745,8 +731,15 @@ export function LibraryResearch({
     if (materialId.startsWith('TALE_')) {
       setJudgmentOpen(false);
       goToTaleSpread(materialId);
-      setPendingEvidenceFocusTaleId(materialId);
+      setReturnToJudgment(true);
+      window.requestAnimationFrame(() => returnJudgmentRef.current?.focus());
     }
+  };
+
+  const returnToJudgmentDrawer = () => {
+    setSupportOpen(false);
+    setExcerptOpen(false);
+    setJudgmentOpen(true);
   };
 
   const actions: InvestigationAction[] = stage === 'tales' && hasJudgment ? [
@@ -875,11 +868,11 @@ export function LibraryResearch({
     <button
       type="button"
       className="act2-library__support-tab"
-      aria-label="现代文说明与选作支持片段"
+      aria-label="现代文说明"
       aria-expanded={supportOpen}
       onClick={() => { setJudgmentOpen(false); setExcerptOpen(false); setSupportOpen(true); }}
     >
-      说明与片段
+      现代文说明
     </button>
   ) : null;
 
@@ -1228,7 +1221,10 @@ export function LibraryResearch({
             {showJudgmentCta && (
               <div className="act2-library__afterword act2-library__afterword--judgment">
                 {hasJudgment ? <p className="act2-tales__recorded" aria-live="polite">暂定判断已记入调查笔记；旧录尚不能说明来源或机制。</p> : null}
-                {!hasJudgment ? (
+                {returnToJudgment ? (
+                  <button ref={returnJudgmentRef} type="button" className="act2-library__story-cta" onClick={returnToJudgmentDrawer}>返回判断</button>
+                ) : null}
+                {!hasJudgment && !returnToJudgment ? (
                   <button
                     type="button"
                     className="act2-library__story-cta"
@@ -1343,6 +1339,40 @@ export function LibraryResearch({
                   <div className="act2-library__drawer-panel">
                     <div className="act2-library__judgment-scroll">
                       <h2 id="act2-library-judgment-title">做出判断</h2>
+                      <details className="act2-tales__evidence-list" open>
+                        <summary>支持片段 · {selectedSourceCount}/2 篇来源</summary>
+                        <p className="act2-library__judgment-evidence-hint">按已读来源查看原文片段，可选取或移出支持片段。</p>
+                        {!hasJudgment && selectedSourceCount < 2 ? (
+                          <p className="act2-library__judgment-evidence-hint" role="status">至少从两篇不同的旧录中各选一条支持片段。</p>
+                        ) : null}
+                        <div className="act2-library__judgment-evidence-groups">
+                          {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).map((tale) => (
+                            <section className="act2-library__judgment-evidence-source" key={tale.id}>
+                              <div className="act2-library__judgment-evidence-source-head">
+                                <h3>{tale.title}</h3>
+                                <button type="button" className="act2-library__text-link" onClick={() => openMaterial(tale.id)}>回看原文</button>
+                              </div>
+                              {tale.evidence?.map((evidence) => {
+                                const selected = talesProgress.supportingEvidenceIds.includes(evidence.id);
+                                return (
+                                  <article className="act2-library__judgment-evidence" key={evidence.id} data-evidence-id={evidence.id}>
+                                    <h4>{evidence.label}</h4>
+                                    <blockquote>{evidence.excerpt}</blockquote>
+                                    <button
+                                      type="button"
+                                      aria-pressed={selected}
+                                      disabled={hasJudgment}
+                                      onClick={() => manager.toggleAct2TaleEvidence(evidence.id)}
+                                    >
+                                      {selected ? '移出支持片段' : '选作支持片段'}
+                                    </button>
+                                  </article>
+                                );
+                              })}
+                            </section>
+                          ))}
+                        </div>
+                      </details>
                       <details className="act2-tales__comparison" aria-labelledby="tale-comparison-title" open>
                         <summary id="tale-comparison-title">跨篇对照 · {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).length}/3 篇已读</summary>
                         <p>这里只列出已经读过的来源；第三篇可作补充核验。</p>
@@ -1362,14 +1392,6 @@ export function LibraryResearch({
                           ))}
                         </div>
                       </details>
-                      <details className="act2-tales__evidence-list" open>
-                        <summary>已选支持片段 · {selectedSourceCount}/2 篇来源</summary>
-                        {talesProgress.supportingEvidenceIds.length === 0 ? <p>读过旧录后，可在原文下方选取片段。</p> : <ul>{talesProgress.supportingEvidenceIds.map((id) => {
-                          const evidence = taleEvidenceById.get(id);
-                          const source = evidence ? taleById.get(evidence.taleId) : null;
-                          return evidence && source ? <li key={id}><strong>{source.title} · {evidence.label}</strong><p>{evidence.excerpt}</p><button type="button" onClick={() => openMaterial(source.id)}>回看原文</button></li> : null;
-                        })}</ul>}
-                      </details>
                       {hasJudgment ? <p className="act2-tales__recorded" aria-live="polite">暂定判断已记入调查笔记；旧录尚不能说明来源或机制。</p> : null}
                     </div>
                     <div className="act2-library__judgment-pin">
@@ -1382,6 +1404,9 @@ export function LibraryResearch({
                         </div>
                       </details>
                       {inferenceStatus ? <p className="act2-library__excerpt-status" role="status">{inferenceStatus}</p> : null}
+                      {!hasJudgment && selectedSourceCount >= 2 && talesProgress.selectedInferenceId === null ? (
+                        <p className="act2-library__judgment-evidence-hint" role="status">选择一项暂定判断后，才能确认。</p>
+                      ) : null}
                       <button
                         type="button"
                         className="act2-library__story-cta"
@@ -1400,7 +1425,7 @@ export function LibraryResearch({
 
             {supportOpen && endmatterTaleRecord && (
               <>
-                <button type="button" className="act2-library__excerpt-dim" aria-label="关闭说明与片段" onClick={() => setSupportOpen(false)} />
+                <button type="button" className="act2-library__excerpt-dim" aria-label="关闭现代文说明" onClick={() => setSupportOpen(false)} />
                 <div
                   ref={drawerRef}
                   className="act2-library__excerpt-drawer act2-library__support-drawer"
@@ -1410,22 +1435,13 @@ export function LibraryResearch({
                 >
                   <button ref={drawerCloseRef} type="button" className="act2-library__excerpt-close" onClick={() => setSupportOpen(false)}>关闭</button>
                   <div className="act2-library__drawer-panel">
-                    <h2 id="act2-library-support-title">{endmatterTaleRecord.title}</h2>
+                    <h2 id="act2-library-support-title">{endmatterTaleRecord.title} · 现代文说明</h2>
                     {endmatterTaleRecord.modernExplanation ? (
                       <details className="act2-tales__explanation" open>
                         <summary>现代文说明（辅助阅读）</summary>
                         <p>{endmatterTaleRecord.modernExplanation}</p>
                       </details>
                     ) : null}
-                    {endmatterTaleRecord.evidence?.map((evidence) => (
-                      <section className="act2-tales__evidence" key={evidence.id} data-evidence-id={evidence.id}>
-                        <h4>{evidence.label} · 可支持的原文片段</h4>
-                        <blockquote>{evidence.excerpt}</blockquote>
-                        <button type="button" aria-pressed={talesProgress.supportingEvidenceIds.includes(evidence.id)} onClick={() => manager.toggleAct2TaleEvidence(evidence.id)}>
-                          {talesProgress.supportingEvidenceIds.includes(evidence.id) ? '移出支持片段' : '选作支持片段'}
-                        </button>
-                      </section>
-                    ))}
                   </div>
                 </div>
               </>
