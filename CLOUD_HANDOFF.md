@@ -1,5 +1,11 @@
 # 暗潮：电脑端改造云端交接
 
+## 2026-11-11 图书馆流畅交互修订（APPROVED，本地）
+
+产品b875e5c已纳入codex/UX-DESIGNEER-20261110-review：书架透明底加黄色边缘光晕；补母志直接记录且留页，页角直入同卷旧录，无T04中间卡；400ms正反纸叶，快速点击/关闭/reduce清理。原拍立得与虚拟桌面保持。719项（137文件）、网页/离线构建、默认双轮四幕/存档/清零/无网络/零错误、279文件SHA和Mac Chrome file通过；1280/1440实际页面通过。定位docs/ux-library-flow-20261111/及同任务工单/review。
+
+用户最新明确不打离线压缩包、不上传GitHub，当前只保留本地，不合main；旧远程/ZIP不含这轮修订。五小时低于30%已获本轮继续授权。手机与旧第一幕擦除/接近热点白光仍是范围外待办。
+
 ## 2026-11-11 v4f补丁已合并（APPROVED）
 
 当前改造分支codex/UX-DESIGNEER-20261110-review已纳入用户v4f图书馆、聚光及A4改动；按用户补充取舍保留原PolaroidPhoto，排除补丁的InvestigationDetail/对应测试/polaroidCard.css三项替换。main与第一幕2f013da布局修复不变。定位与验收见docs/ux-library-v4f-20261111/，合同与审查见同任务工单/review。源码本地仍在_worktrees/UX-DESIGNEER-20261110-review。
