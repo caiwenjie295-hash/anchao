@@ -2425,3 +2425,83 @@
   background-color: #e0d1b0 !important;
   color: #2a2116 !important;
 }
+
+
+/* A single paper leaf flips over the new spread; it never touches the measure bench. */
+.act2-library__book.act2-library__page--turning-next:not(.act2-library__measure-book)::after,
+.act2-library__book.act2-library__page--turning-prev:not(.act2-library__measure-book)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  border-block: 1px solid rgb(112 86 48 / 22%);
+}
+
+.act2-library__book.act2-library__page--turning-next:not(.act2-library__measure-book)::after {
+  left: 50%;
+  transform-origin: left center;
+  border-left: 1px solid rgb(112 86 48 / 36%);
+  animation: act2-gazette-page-turn-next 400ms cubic-bezier(.22, .72, .22, 1) both;
+}
+
+.act2-library__book.act2-library__page--turning-prev:not(.act2-library__measure-book)::after {
+  right: 50%;
+  transform-origin: right center;
+  border-right: 1px solid rgb(112 86 48 / 36%);
+  animation: act2-gazette-page-turn-prev 400ms cubic-bezier(.22, .72, .22, 1) both;
+}
+
+@keyframes act2-gazette-page-turn-next {
+  0% {
+    opacity: 1;
+    background: linear-gradient(90deg, #f7efde, #e7d7b7 96%);
+    box-shadow: -12px 3px 18px rgb(31 24 15 / 22%);
+    transform: perspective(1400px) rotateY(0deg);
+  }
+  48% { background: linear-gradient(90deg, #f7efde, #e7d7b7 96%); }
+  52% { background: linear-gradient(90deg, #a99673, #eee3cd 18%, #f7efde); }
+  100% {
+    opacity: 0;
+    background: linear-gradient(90deg, #a99673, #eee3cd 18%, #f7efde);
+    box-shadow: 12px 3px 18px rgb(31 24 15 / 18%);
+    transform: perspective(1400px) rotateY(-178deg);
+  }
+}
+
+@keyframes act2-gazette-page-turn-prev {
+  0% {
+    opacity: 1;
+    background: linear-gradient(270deg, #f7efde, #e7d7b7 96%);
+    box-shadow: 12px 3px 18px rgb(31 24 15 / 22%);
+    transform: perspective(1400px) rotateY(0deg);
+  }
+  48% { background: linear-gradient(270deg, #f7efde, #e7d7b7 96%); }
+  52% { background: linear-gradient(270deg, #a99673, #eee3cd 18%, #f7efde); }
+  100% {
+    opacity: 0;
+    background: linear-gradient(270deg, #a99673, #eee3cd 18%, #f7efde);
+    box-shadow: -12px 3px 18px rgb(31 24 15 / 18%);
+    transform: perspective(1400px) rotateY(178deg);
+  }
+}
+
+.act2-library--reduced .act2-library__book.act2-library__page--turning-next::after,
+.act2-library--reduced .act2-library__book.act2-library__page--turning-prev::after {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act2-library__book.act2-library__page--turning-next::after,
+  .act2-library__book.act2-library__page--turning-prev::after {
+    animation: none !important;
+    opacity: 0 !important;
+    transform: none !important;
+  }
+}

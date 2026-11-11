@@ -6,7 +6,7 @@ import { EventBus } from '../../core/eventBus';
 import { StateManager } from '../../core/stateManager';
 import { libraryPagesByVolumeId, librarySections, libraryTargetPageId, libraryVolumes } from '../../data/act2LibraryData';
 import { getPendingStoryTransition } from '../../data/storyTransitionData';
-import { isLibraryVolumePullable, LibraryResearch } from './LibraryResearch';
+import { isLibraryVolumePullable, LIBRARY_MOTION_MS, LibraryResearch } from './LibraryResearch';
 
 const CORRECT_SECTION = 'SECTION_A2_T03_009';
 const WRONG_SECTION = 'SECTION_A2_T03_001';
@@ -173,6 +173,29 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(openable?.className).not.toContain('act2-library__spine--locked');
   });
 
+  it('flips one paper leaf in each direction and clears its single timer on close', async () => {
+    await setup();
+    await reachTargetPage();
+    expect(LIBRARY_MOTION_MS).toBe(400);
+    await new Promise((resolve) => setTimeout(resolve, LIBRARY_MOTION_MS + 20));
+
+    vi.useFakeTimers();
+    await click(pick('[aria-label="翻到下一页（页角）"]'));
+    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).toContain('act2-library__page--turning-next');
+    expect(vi.getTimerCount()).toBe(1);
+    await click(pick('[aria-label="翻到下一页（页角）"]'));
+    expect(vi.getTimerCount()).toBe(1);
+    await click(pick('[aria-label="翻到上一页（页角）"]'));
+    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).toContain('act2-library__page--turning-prev');
+    expect(vi.getTimerCount()).toBe(1);
+
+    await click(pick('.act2-library__close-reader'));
+    expect(pick('.act2-library__book:not(.act2-library__measure-book)')).toBeNull();
+    await click(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`));
+    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).not.toMatch(/page--turning-(?:next|prev)/);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('skips zoom motion when reduced motion is preferred', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({
       matches: query.includes('prefers-reduced-motion'),
@@ -192,6 +215,8 @@ describe('LibraryResearch (act2 T03)', () => {
     await click(pick(`[data-shelf-entry-id="${GEOGRAPHY_VOLUME}"]`));
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('reader');
     expect(pick('.act2-library')?.className).not.toContain('act2-library--zoom-in');
+    await click(pick('[aria-label="翻到下一页（页角）"]'));
+    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).not.toMatch(/page--turning-(?:next|prev)/);
     await click(pick('.act2-library__close-reader'));
     await click(pick('.act2-library__leave'));
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('panorama');

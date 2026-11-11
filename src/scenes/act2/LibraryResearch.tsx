@@ -54,7 +54,7 @@ export const LIBRARY_ZOOM_STEP = 0.25;
 
 export const LIBRARY_PANORAMA_SRC = libraryPanoramaUrl;
 export const LIBRARY_SHELF_TEXTURE_SRC = libraryShelfTextureUrl;
-export const LIBRARY_MOTION_MS = 500;
+export const LIBRARY_MOTION_MS = 400;
 
 const clampZoom = (value: number): number =>
   Math.min(LIBRARY_MAX_ZOOM, Math.max(LIBRARY_MIN_ZOOM, Math.round(value * 100) / 100));
@@ -286,6 +286,13 @@ export function LibraryResearch({
   }, []);
 
   useEffect(() => {
+    if (!reducedMotion) return;
+    if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
+    pageTurnTimerRef.current = null;
+    setPageTurnDir(null);
+  }, [reducedMotion]);
+
+  useEffect(() => {
     if (!excerptOpen && !judgmentOpen && !supportOpen) return;
     const drawer = drawerRef.current;
     const previous = document.activeElement as HTMLElement | null;
@@ -482,13 +489,20 @@ export function LibraryResearch({
   const excerptParts = excerptDisplayParts(libraryExcerpt.content);
   const drawerOpen = excerptOpen || judgmentOpen || supportOpen;
 
-  const playPageTurnMotion = (dir: 'prev' | 'next') => {
+  const clearPageTurnMotion = () => {
     if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
+    pageTurnTimerRef.current = null;
+    setPageTurnDir(null);
+  };
+
+  const playPageTurnMotion = (dir: 'prev' | 'next') => {
+    clearPageTurnMotion();
+    if (reducedMotion) return;
     setPageTurnDir(dir);
     pageTurnTimerRef.current = window.setTimeout(() => {
       setPageTurnDir(null);
       pageTurnTimerRef.current = null;
-    }, reducedMotion ? 0 : LIBRARY_MOTION_MS);
+    }, LIBRARY_MOTION_MS);
   };
 
   const openVisualGazettePage = (pageId: string, persist = true) => {
@@ -531,6 +545,7 @@ export function LibraryResearch({
   };
 
   const goToRecordSpread = (recordId: string) => {
+    clearPageTurnMotion();
     const index = ENDMATTER_SPREADS.findIndex((spread) => spread.left.record?.id === recordId || spread.right.record?.id === recordId);
     if (index < 0) return;
     enterEndmatter(index);
@@ -549,6 +564,7 @@ export function LibraryResearch({
   };
 
   const goToBumuzhi = () => {
+    clearPageTurnMotion();
     openVisualGazettePage(libraryTargetPageId, true);
     setView('reader');
   };
@@ -647,6 +663,7 @@ export function LibraryResearch({
   };
 
   const openVolume = (volumeId: string) => {
+    clearPageTurnMotion();
     const volume = libraryVolumes.find((item) => item.id === volumeId);
     if (!volume || !isLibraryVolumePullable(volumeId, lockedVolumeIds)) return;
     visitSection(volume.sectionId);
@@ -670,10 +687,12 @@ export function LibraryResearch({
   };
 
   const leaveShelf = () => {
+    clearPageTurnMotion();
     setView('panorama');
   };
 
   const closeReader = () => {
+    clearPageTurnMotion();
     setExcerptOpen(false);
     setJudgmentOpen(false);
     setSupportOpen(false);
