@@ -315,29 +315,29 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(flags().FLAG_A2_BUMUZHI_FOUND).toBe(true);
     expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
     expect(autoEntries()).toContain('NOTE_A2_T03_001');
-    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('摘录此段');
-    expect(pick('.investigation-shell__operations [data-action-id="A2_T03_TO_TALES"]')).toBeNull();
+    expect(pick('.act2-library__inpage-excerpt')?.getAttribute('aria-label')).toBe('记录到调查笔记');
+    expect(pick('[data-action-id="A2_T03_TO_TALES"]')).toBeNull();
     await click(pick('.act2-library__inpage-excerpt'));
-    expect(pick('.act2-library__conclusion')?.textContent).toContain('缺什么，就用某种东西补什么。');
+    expect(library().excerptedEntryIds).toHaveLength(1);
+    expect(library().currentPageId).toBe('PAGE_A2_T03_005');
+    expect(stage()).toBe('library');
+    expect(pick<HTMLButtonElement>('.act2-library__inpage-excerpt')?.disabled).toBe(true);
+    expect(pick('.act2-library__excerpt-drawer')).toBeNull();
     const text = container.textContent ?? '';
     for (const term of ['身份冲突的答案', '案例一']) expect(text).not.toContain(term);
-    expect(text).toContain('县志只记到这里');
-    expect(pick('.act2-library__excerpt-drawer [data-action-id="A2_T03_TO_TALES"]')?.getAttribute('data-action-state')).toBe('ready');
+    expect(pick('.act2-library__book')?.textContent).toContain('唯补人所缺');
 
-    // 阅读完成后保持在 T03；不摘录也可合上卷册后使用继续对照 CTA，玩家仍需主动选择翻到卷末乡录。
-    await click(pick('.act2-library__close-reader'));
-    expect(stage()).toBe('library');
-    expect(pick('[data-action-id="A2_T03_TO_TALES"]')?.getAttribute('data-action-state')).toBe('ready');
-
-    // 返回桌面再继续，阅读结果仍在。
+    // Leave and resume the same recorded page; the page corner is the only next-reading action.
     await click(pick('.investigation-shell__exit'));
     expect(desktop()?.hasAttribute('inert')).toBe(false);
     expect(pick('.act2-experience--resume-library')?.textContent).toContain(ACT2_RESUME_LABELS.library);
     await click(pick('.act2-experience__continue'));
     expect(pick('.act2-library')).not.toBeNull();
     expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
-    if (pick('.act2-library__close-reader')) await click(pick('.act2-library__close-reader'));
-    await click(pick('[data-action-id="A2_T03_TO_TALES"]'));
+    expect(library().currentPageId).toBe('PAGE_A2_T03_005');
+    await click(pick('.act2-library__next'));
+    expect(pick('.story-transition[data-story-transition="TRANSITION_A2_T04"]')).toBeNull();
+    expect(state().modules.storyTransitions.seenIds).toContain('TRANSITION_A2_T04');
     expect(stage()).toBe('tales');
     expect(pick('.act2-library')).not.toBeNull();
     expect(container.textContent).toContain('卷末 · 乡录残页');

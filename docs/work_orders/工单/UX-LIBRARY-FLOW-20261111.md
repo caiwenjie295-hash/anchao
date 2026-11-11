@@ -6,7 +6,7 @@
 
 唯一产品写入Luna Max，在新agent/UX-LIBRARY-FLOW-20261111-luna-max树/分支。允许：src/scenes/act2/LibraryResearch.tsx、LibraryResearch.test.tsx；src/design/library-gazette.css；src/design/evidence.css（仅新library冲突必要限定）；docs/ux-library-flow-20261111/implementation.md。新展示叶子若必要仅src/scenes/act2/libraryPageTurn.tsx和同目录libraryPageTurn.test.tsx。未列出路径只读，禁止core/data/story生产代码/App/桌面/素材/原文/依赖/构建配置。原库测试可按用户新流程迁移但不弱化读页/可选记录/两来源/判断规则。
 
-主审独占：本合同、docs/ux-library-flow-20261111/除implementation.md外文档；docs/reviews/同任务md；维护导航/CLOUD_HANDOFF/progress/changelog/todo；scripts/verify-offline.mjs（UI步骤与T04不出现的断言迁移，原双轮/四幕/业务/无网络/零错误/清零/超时全部保留）。
+主审独占：src/story/act2T01T03.acceptance.test.ts（仅新直接记录/页角续读的实际App验收迁移）；本合同、docs/ux-library-flow-20261111/除implementation.md外文档；docs/reviews/同任务md；维护导航/CLOUD_HANDOFF/progress/changelog/todo；scripts/verify-offline.mjs（UI步骤与T04不出现的断言迁移，原双轮/四幕/业务/无网络/零错误/清零/超时全部保留）。
 
 T04去转场建议：enterEndmatter从library通过原manager.setAct2Stage('tales')后，调用现有manager.acknowledgeStoryTransition('TRANSITION_A2_T04')记录此处已无转场；仅已达条件时，保持原剧情Flag和阶段动作。不改transition数据/核心逻辑，不自动推进其他阶段。新增回归断言getPendingStoryTransition不会再返回T04，旧版存档保留兼容；主审实际App预览检查无闪卡。
 
