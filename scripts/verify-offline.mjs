@@ -553,6 +553,8 @@ async function advanceAct2() {
   await click('.act2-library__next');
   assert.equal(state().modules.act2Research.stage, 'tales');
   assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
+  assert.equal(seenTransitionIds.has('TRANSITION_A2_T04'), false, 'same-book reading does not display an interstitial card');
+  assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T04'), 'the reached T04 interstitial is acknowledged without interrupting the book');
 
   // T04 now lives in the same book. Read every visible final chunk, selecting two sources.
   const records = JSON.parse(await readFile('data/act2_tales.json', 'utf8')).records.filter((record) => record.paragraphs?.length);
@@ -1199,7 +1201,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.equal(state().modules.act2Research.stage, 'finale');
       assert.equal(state().game.phase, 'A2_T07');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_009'));
-      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T04', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
+      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
         assert.ok(seenTransitionIds.has(id), `Missing story transition in offline flow: ${id}`);
       }
       const savePath = join(tmpdir(), `anchao-offline-${randomUUID()}.json`);
