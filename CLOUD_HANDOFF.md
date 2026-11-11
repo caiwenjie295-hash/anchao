@@ -1,5 +1,13 @@
 # 暗潮：电脑端改造云端交接
 
+## 2026-11-11 学校流程与玻璃跟随改造（进行中）
+
+用户指定Luna Max编码，合同docs/work_orders/工单/UX-SCHOOL-GLASS-20261111.md；独立执行树UX-SCHOOL-GLASS-20261111-luna-max，父集成仍为codex/UX-DESIGNEER-20261110-review。A按钮已纳入02b4ddd，按最新补充仅少量调查/过场主CTA使用立体10/7/0按压，其余桌面/应用/工具栏/密集列表保持原样，独立src/design/press-buttons.css。中途广泛覆盖已撤销，不作为最终目标。
+
+B液态玻璃在src/design/liquidGlass/实施，接A1与有热点PhotoViewport；C学校将拆至src/scenes/act2/schoolJourney/，按记忆→老师→完整成绩与落款→旧笔记→比较→边界判断，样式/控制独立。B/C尚未纳入，不能称本轮完成。最终QA见docs/ux-school-glass-20261111/validation.md，旧719项不是本轮结论。
+
+已修合法A2隔离预览的前序A1_SS_FOUND历史（只改docs夹具，8项回归通过），旧Terra入口缺此历史可能影响其比较卡点，不删除产品核心条件。原素材/拍立得/main保持，只本地、不ZIP/上传。
+
 ## 2026-11-11 支持片段集中到判断页（APPROVED，本地）
 
 产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。
