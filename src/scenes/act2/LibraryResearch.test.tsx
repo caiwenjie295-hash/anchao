@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultState } from '../../core/defaultState';
 import { EventBus } from '../../core/eventBus';
 import { StateManager } from '../../core/stateManager';
-import { LIBRARY_FORBIDDEN_TERMS, libraryPagesByVolumeId, librarySections, libraryTargetPageId, libraryVolumes } from '../../data/act2LibraryData';
+import { libraryPagesByVolumeId, librarySections, libraryTargetPageId, libraryVolumes } from '../../data/act2LibraryData';
+import { getPendingStoryTransition } from '../../data/storyTransitionData';
 import { isLibraryVolumePullable, LibraryResearch } from './LibraryResearch';
 
 const CORRECT_SECTION = 'SECTION_A2_T03_009';
@@ -244,10 +245,11 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(libraryState().currentPageId).toBe(libraryTargetPageId);
     expect(flags().FLAG_A2_BUMUZHI_FOUND).toBe(true);
     expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
+    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('记入调查笔记');
     await click(pick('.act2-library__inpage-excerpt'));
-    expect(pick('.act2-library__conclusion')).not.toBeNull();
+    expect(libraryState().excerptedEntryIds).toEqual(['ENTRY_A2_T03_001']);
+    expect(pick('.act2-library__excerpt-drawer')).toBeNull();
     expect(manager.getState().modules.notepad.autoEntryIds).toContain('NOTE_A2_T03_001');
-    await click(pick('.act2-library__excerpt-close'));
   });
 
   it('requires sequential page turns and never exposes a control that jumps to the gazette page', async () => {
@@ -319,64 +321,57 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(pick<HTMLButtonElement>('.act2-library__zoom-out')?.disabled).toBe(true);
   });
 
-  it('automatically records the target-page source and offers a separate optional excerpt action', async () => {
+  it('records the target page to the existing note in one click and keeps optional keywords separate', async () => {
     await setup();
     await reachTargetPage();
     expect(flags().FLAG_A2_BUMUZHI_FOUND).toBe(true);
     expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
     expect(manager.getState().modules.notepad.autoEntryIds).toContain('NOTE_A2_T03_001');
     expect(libraryState().excerptedEntryIds).toEqual([]);
+    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('记入调查笔记');
     expect(pick('.act2-library__excerpt-drawer')).toBeNull();
-    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('摘录此段');
-    expect(pick('.investigation-shell__operations [data-action-id="A2_T03_TO_TALES"]')).toBeNull();
-    expect(pick('.act2-library__keyword-list')).toBeNull();
+    expect(pick('.act2-library__afterword')).toBeNull();
+    expect(pick('[data-action-id="A2_T03_TO_TALES"]')).toBeNull();
+
     await click(pick('.act2-library__inpage-excerpt'));
+    expect(libraryState().currentPageId).toBe(libraryTargetPageId);
+    expect(libraryState().excerptedEntryIds).toEqual(['ENTRY_A2_T03_001']);
+    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('✓ 已记录');
+    expect(pick<HTMLButtonElement>('.act2-library__inpage-excerpt')?.disabled).toBe(true);
+    expect(pick('.act2-library__excerpt-drawer')).toBeNull();
+
+    await click(pick('.act2-library__notes-tool'));
     expect(pick('.act2-library__excerpt-drawer')).not.toBeNull();
-    expect(pick('.act2-library__excerpt-status')?.textContent).toBe('本页已登记，可把这段收入笔记');
-    expect(pick('.act2-library__excerpt-button')?.textContent).toBe('摘录到调查笔记');
-    expect(pick('.act2-library__excerpt-source')?.textContent).toContain('县西鸡公岭野祠');
-    expect(pick('.act2-library__excerpt-quote')?.textContent).toContain('黑补母不增不减');
-    expect(pick('.act2-library__conclusion')?.textContent).toContain('缺什么，就用某种东西补什么。');
-    expect(pick('.act2-library__excerpt-drawer [data-action-id="A2_T03_TO_TALES"]')?.textContent).toBe('继续对照三篇志异');
     await click(pick('.act2-library__drawer-tab[aria-selected="false"]'));
     expect(pick('.act2-library__keyword-list')).not.toBeNull();
-    await click(pick('.act2-library__drawer-tab'));
-    await click(pick('.act2-library__excerpt-button'));
-    expect(libraryState().excerptedEntryIds).toEqual(['ENTRY_A2_T03_001']);
-    expect(pick('.act2-library__excerpt-drawer')).toBeNull();
-    expect(pick('.act2-library__excerpt-toast')?.textContent).toBe('✓ 已记入调查笔记');
-    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('✓ 已摘录');
-    expect(pick<HTMLButtonElement>('.act2-library__inpage-excerpt')?.disabled).toBe(true);
-    expect(pick('.act2-library__afterword [data-action-id="A2_T03_TO_TALES"]')?.getAttribute('data-action-state')).toBe('ready');
-    expect(pick('.act2-library__afterword .act2-library__conclusion')?.textContent).toContain('缺什么，就用某种东西补什么。');
   });
 
-  it('lets the player take the story action from the drawer or after closing the book without excerpting', async () => {
+  it('keeps the secondary note drawer save on the same page and closes the drawer', async () => {
+    await setup();
+    await reachTargetPage();
+    await click(pick('.act2-library__notes-tool'));
+    expect(pick('.act2-library__excerpt-button')?.textContent).toBe('摘录到调查笔记');
+    await click(pick('.act2-library__excerpt-button'));
+    expect(libraryState().excerptedEntryIds).toEqual(['ENTRY_A2_T03_001']);
+    expect(libraryState().currentPageId).toBe(libraryTargetPageId);
+    expect(pick('.act2-library__excerpt-drawer')).toBeNull();
+    expect(pick('.act2-library__inpage-excerpt')?.textContent).toBe('✓ 已记录');
+  });
+
+  it('turns the target page directly into the same volume endmatter and acknowledges the T04 card', async () => {
     await setup();
     await reachTargetPage();
     expect(libraryState().excerptedEntryIds).toEqual([]);
-    expect(pick('.investigation-shell__operations [data-action-id="A2_T03_TO_TALES"]')).toBeNull();
-    await click(pick('.act2-library__inpage-excerpt'));
-    await click(pick('.act2-library__excerpt-drawer [data-action-id="A2_T03_TO_TALES"]'));
-    expect(manager.getState().modules.act2Research.stage).toBe('tales');
-  });
+    expect(pick('[data-action-id="A2_T03_TO_TALES"]')).toBeNull();
 
-  it('keeps T03 and opens T04 only after the player chooses the story action', async () => {
-    await setup();
-    await reachTargetPage();
-    expect(manager.getState().modules.act2Research.stage).toBe('library');
-    expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
-    expect(pick('.investigation-shell__operations [data-action-id="A2_T03_TO_TALES"]')).toBeNull();
-    await click(pick('.act2-library__inpage-excerpt'));
-    expect(pick('.act2-library__conclusion')?.textContent).toContain('缺什么，就用某种东西补什么。');
-    await click(pick('.act2-library__excerpt-close'));
-    await click(pick('.act2-library__close-reader'));
-    expect(pick('[data-action-id="A2_T03_TO_TALES"]')?.getAttribute('data-action-state')).toBe('ready');
-    await click(pick('[data-action-id="A2_T03_TO_TALES"]'));
+    await click(pick('[aria-label="翻到下一页（页角）"]'));
     expect(manager.getState().modules.act2Research.stage).toBe('tales');
-    expect(container.querySelector('.act2-library')).not.toBeNull();
+    expect(pick('.act2-library__page')?.getAttribute('data-volume-id')).toBe(TARGET_VOLUME);
+    expect(pick('.act2-library__page')?.getAttribute('data-endmatter-index')).toBe('0');
     expect(container.textContent).toContain('卷末 · 乡录残页');
-    for (const term of LIBRARY_FORBIDDEN_TERMS) expect(container.textContent).not.toContain(term);
+    expect(manager.getState().modules.storyTransitions.seenIds).toContain('TRANSITION_A2_T04');
+    expect(getPendingStoryTransition(manager.getState())).toBeNull();
+    expect(pick('[data-action-id="A2_T03_TO_TALES"]')).toBeNull();
   });
 
   it('exposes an explicit return-to-desktop callback', async () => {

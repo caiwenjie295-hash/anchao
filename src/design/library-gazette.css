@@ -2409,3 +2409,19 @@
   background: #cbb792;
   box-shadow: 0 10px 28px rgba(40, 28, 16, 0.28), 0 0 0 2px #b9a074, 0 0 0 4px #8a6d45;
 }
+
+
+/* Keep the panorama hotspot clear and give it only a restrained brass edge glow. */
+.investigation-shell.investigation-shell--reading:has(.act2-library--view-panorama) .act2-library__consult:hover:not(:disabled),
+.investigation-shell.investigation-shell--reading:has(.act2-library--view-panorama) .act2-library__consult:focus-visible:not(:disabled) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px rgb(225 190 110 / 72%), inset 0 0 22px rgb(225 190 110 / 9%), 0 0 24px rgb(225 190 110 / 27%) !important;
+}
+
+/* Preserve the shelf's warm spine color over the legacy generic button hover. */
+.investigation-shell.investigation-shell--reading:has(.act2-library--view-shelf) button.act2-library__spine--pullable:hover:not(:disabled),
+.investigation-shell.investigation-shell--reading:has(.act2-library--view-shelf) button.act2-library__spine--pullable:focus-visible:not(:disabled) {
+  background-color: #e0d1b0 !important;
+  color: #2a2116 !important;
+}

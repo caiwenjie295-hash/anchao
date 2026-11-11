@@ -199,7 +199,6 @@ export function LibraryResearch({
   const [reducedMotion, setReducedMotion] = useState(readReducedMotion);
   const [pageTurnDir, setPageTurnDir] = useState<'prev' | 'next' | null>(null);
   const [excerptOpen, setExcerptOpen] = useState(false);
-  const [excerptToast, setExcerptToast] = useState<string | null>(null);
   const [drawerPanel, setDrawerPanel] = useState<'excerpt' | 'keywords'>('excerpt');
   const [missingChapterIndex, setMissingChapterIndex] = useState<number | null>(null);
   const [catalogHint, setCatalogHint] = useState<string | null>(null);
@@ -213,7 +212,6 @@ export function LibraryResearch({
   const [supportOpen, setSupportOpen] = useState(false);
   const [finishedTaleIds, setFinishedTaleIds] = useState<string[]>([]);
   const pageTurnTimerRef = useRef<number | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const excerptTabRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
@@ -284,7 +282,6 @@ export function LibraryResearch({
 
   useEffect(() => () => {
     if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
   }, []);
 
@@ -480,8 +477,6 @@ export function LibraryResearch({
   const selectedSourceCount = countDistinctTaleSources(talesProgress.supportingEvidenceIds, taleEvidenceById);
   const hasJudgment = talesProgress.inferenceAcknowledged;
   const inferenceReady = selectedSourceCount >= 2 && talesProgress.selectedInferenceId !== null;
-  const showShellAction = stage === 'library' && ruleKnown && view !== 'reader';
-  const showReaderCta = stage === 'library' && ruleKnown && excerpted && view === 'reader' && !excerptOpen && !endmatterActive;
   const allTaleChunksFinished = tales.every((tale) => finishedTaleIds.includes(tale.id));
   const showJudgmentCta = stage === 'tales' && allTaleChunksFinished && !judgmentOpen;
   const excerptParts = excerptDisplayParts(libraryExcerpt.content);
@@ -525,7 +520,10 @@ export function LibraryResearch({
     setSupportOpen(false);
     setTaleSpreadIndex(0);
     setMissingChapterIndex(null);
-    if (stage === 'library') manager.setAct2Stage('tales');
+    if (stage === 'library') {
+      manager.setAct2Stage('tales');
+      manager.acknowledgeStoryTransition('TRANSITION_A2_T04');
+    }
     const lastGazette = libraryPagesByVolumeId.get(FENGTUZHI_VOLUME_ID)?.[libraryPagesByVolumeId.get(FENGTUZHI_VOLUME_ID)!.length - 1];
     if (lastGazette) setVisualPageId(lastGazette.id);
     setEndmatterIndex(index);
@@ -682,27 +680,22 @@ export function LibraryResearch({
     setView('shelf');
   };
 
-  const goToTales = () => enterEndmatter(0);
-
-  const openExcerptDrawer = () => {
-    setDrawerPanel('excerpt');
-    setExcerptOpen(true);
-  };
   const closeExcerptDrawer = () => {
     setExcerptOpen(false);
     excerptTabRef.current?.focus();
   };
 
+  const openExcerptDrawer = () => {
+    setDrawerPanel('excerpt');
+    setExcerptOpen(true);
+  };
+
   const saveExcerpt = () => {
     if (!excerpted) manager.excerptGazetteEntry(libraryExcerpt.entryId);
-    setExcerptOpen(false);
-    setExcerptToast('\u2713 已记入调查笔记');
-    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => {
-      setExcerptToast(null);
-      toastTimerRef.current = null;
-    }, 2000);
-    excerptTabRef.current?.focus();
+    if (excerptOpen) {
+      setExcerptOpen(false);
+      window.requestAnimationFrame(() => readerRef.current?.focus());
+    }
   };
 
   const volumeInBay = (sectionId: string): LibraryVolume | undefined =>
@@ -737,12 +730,7 @@ export function LibraryResearch({
     }
   };
 
-  const actions: InvestigationAction[] = showShellAction ? [{
-    actionId: 'A2_T03_TO_TALES', kind: 'story', target: 'tales', label: '继续对照三篇志异',
-    state: 'ready',
-    reason: '先在《补母志》目标页读完这段记载；阅读会自动登记来源。',
-    onActivate: goToTales,
-  }] : stage === 'tales' && hasJudgment ? [
+  const actions: InvestigationAction[] = stage === 'tales' && hasJudgment ? [
     {
       actionId: 'A2_T04_TO_SCHOOL', kind: 'move', target: 'school', label: '前往高中调查',
       state: 'ready',
@@ -773,7 +761,7 @@ export function LibraryResearch({
     judgmentOpen ? 'act2-library--judgment-open' : '',
     judgmentOpen && judgmentFit ? 'act2-library--judgment-fit' : '',
     supportOpen ? 'act2-library--excerpt-open act2-library--support-open' : '',
-    (showReaderCta || showJudgmentCta) ? 'act2-library--has-afterword' : '',
+    showJudgmentCta ? 'act2-library--has-afterword' : '',
     showJudgmentCta ? 'act2-library--afterword-compact' : '',
   ].filter(Boolean).join(' ');
 
@@ -997,17 +985,16 @@ export function LibraryResearch({
           ref={excerptTabRef}
           type="button"
           className={`act2-library__inpage-excerpt${excerpted ? ' act2-library__inpage-excerpt--done' : ''}`}
-          aria-label={excerpted ? '已摘录' : '摘录此段'}
-          aria-expanded={excerpted ? undefined : excerptOpen}
+          aria-label={excerpted ? '已记录到调查笔记' : '记录到调查笔记'}
           disabled={excerpted}
-          onClick={excerpted ? undefined : openExcerptDrawer}
+          onClick={excerpted ? undefined : saveExcerpt}
         >
-          {excerpted ? '✓ 已摘录' : (
+          {excerpted ? '✓ 已记录' : (
             <>
               <svg className="act2-library__inpage-excerpt-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path fill="currentColor" d="M12.1 1.4c.5-.5 1.3-.5 1.8 0l.7.7c.5.5.5 1.3 0 1.8l-8.8 8.8-3.2.7.7-3.2 8.8-8.8Zm-7.5 9.3-.2.9.9-.2 6.9-6.9-.7-.7-6.9 6.9Z" />
               </svg>
-              摘录此段
+              记入调查笔记
             </>
           )}
         </button>
@@ -1116,6 +1103,11 @@ export function LibraryResearch({
               {isFengtuzhi && !atTocPage ? (
                 <button type="button" className="act2-library__to-catalog" onClick={goToCatalog}>回目录</button>
               ) : null}
+              {atBumuzhiPage ? (
+                <button type="button" className="act2-library__to-catalog act2-library__notes-tool" onClick={openExcerptDrawer}>
+                  阅读笔记与关键词
+                </button>
+              ) : null}
               <div className="act2-library__tools act2-library__tools--quiet">
                 <button
                   type="button"
@@ -1214,26 +1206,6 @@ export function LibraryResearch({
               <p className="act2-library__ambience">{librarySceneCopy.ambience}</p>
             ) : null}
 
-            {showReaderCta && (
-              <div className="act2-library__afterword">
-                {excerptToast ? <p className="act2-library__excerpt-toast" role="status" aria-live="polite">{excerptToast}</p> : null}
-                <div className="act2-library__conclusion">
-                  <h2>{libraryCompletion.title}</h2>
-                  <p className="act2-library__conclusion-line">{libraryCompletion.conclusion}</p>
-                  <p className="act2-library__conclusion-detail">{libraryCompletion.detail}</p>
-                </div>
-                <button
-                  type="button"
-                  className="act2-library__story-cta"
-                  data-action-id="A2_T03_TO_TALES"
-                  data-action-state="ready"
-                  onClick={goToTales}
-                >
-                  继续对照三篇志异
-                </button>
-              </div>
-            )}
-
             {showJudgmentCta && (
               <div className="act2-library__afterword act2-library__afterword--judgment">
                 {hasJudgment ? <p className="act2-tales__recorded" aria-live="polite">暂定判断已记入调查笔记；旧录尚不能说明来源或机制。</p> : null}
@@ -1310,17 +1282,6 @@ export function LibraryResearch({
                       >
                         {excerpted ? '已记入调查笔记' : '摘录到调查笔记'}
                       </button>
-                      {ruleKnown ? (
-                        <button
-                          type="button"
-                          className="act2-library__story-cta"
-                          data-action-id="A2_T03_TO_TALES"
-                          data-action-state="ready"
-                          onClick={goToTales}
-                        >
-                          继续对照三篇志异
-                        </button>
-                      ) : null}
                     </div>
                   ) : (
                     <div className="act2-library__drawer-panel act2-library__keywords" role="tabpanel">
