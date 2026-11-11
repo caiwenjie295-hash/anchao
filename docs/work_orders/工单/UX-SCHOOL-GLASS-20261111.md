@@ -44,7 +44,7 @@
 
 ## 接线接口与节点顺序
 
-SchoolJourney根.school-journey，data-school-step=memory|teacher|results|notebook|compare|judgment|complete。当前下一步用data-school-action=continue；回看用data-school-go=<step>且不得跳未读后续。末尾保留data-action-id=A2_T05_CONFIRM_TIMELINE与A2_T05_TO_QIMING，判断选项data-school-inference=<原ID>；两原件data-asset-id仍用原ID。SchoolSymbolComparison保留图案range的aria-label与t05-comparison根，可新增data-school-action=confirm-symbol。未到相应步不自动登记后续材料，完成后返回/旧存档可复看。
+SchoolJourney根.school-journey，data-school-step=memory|teacher|results|notebook|compare|judgment|complete。当前下一步用data-school-action=continue；回看用data-school-go=<step>且不得跳未读后续。末尾保留data-action-id=A2_T05_CONFIRM_TIMELINE与A2_T05_TO_QIMING，判断选项data-school-inference=<原ID>；两原件data-asset-id仍用原ID，成绩文字转录用data-school-ranks容器，其中strong为依次七个名次。SchoolSymbolComparison保留图案range的aria-label与t05-comparison根，可新增data-school-action=confirm-symbol。未到相应步不自动登记后续材料，完成后返回/旧存档可复看。
 
 按3个可审查节点提交：A按钮→B光标→C学校。每节点先局部验证与diff-check给SHA，父可先审查真实页面；学校必须新流程/旧存档/未到不登记/错误判断/比较与继续等行为回归，保留原core规则，旧地图UI断言按本需求迁移但不弱化业务断言。动态光标需定位/鼠标离开/重绑/粗指针/reduce/无画布或滤镜回退清理行为测试；纯按钮样式真实页面检查即可，不写镜像CSS单元测试。
 

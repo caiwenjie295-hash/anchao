@@ -620,76 +620,61 @@ async function advanceAct2() {
   assert.equal(state().modules.act2Research.stage, 'school');
   assert.equal(state().game.phase, 'A2_T05');
   assert.equal(state().game.flags.FLAG_A2_SCHOOL_ENTERED, true);
-  assert.ok(query('.t05-school'));
-  assert.equal(query('.t05-school__campus-plan').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_MAP_001');
-  assertLocalImage(query('.t05-school__campus-plan img').src);
-  assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_GATE_001');
-  assertLocalImage(query('.t05-school__backdrop img').src);
+  const schoolRoot = () => query('.school-journey');
+  const schoolStep = () => schoolRoot().getAttribute('data-school-step');
+  assert.equal(schoolStep(), 'memory');
+  assert.notEqual(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true, 'the entry does not read future materials');
+  assert.notEqual(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true);
+  for (const image of schoolRoot().querySelectorAll('img')) assertLocalImage(image.src);
+  assert.ok(schoolRoot().querySelectorAll('img').length >= 2, 'Xiaoyue memories include the original photos');
 
-  const visitedBeforeEnvironment = [...state().modules.act2Research.school.visitedAreaIds];
-  await textButton('室外广场', '.t05-school__campus-plan button');
-  assert.match(query('.t05-school__route-status').textContent, /刚才走过的路线：南门 → 室外广场/);
-  for (const [location, imageId] of [['西操场', 'IMG_A2_SCHOOL_PLAYGROUND_001'], ['东北宿舍', 'IMG_A2_SCHOOL_DORM_001']]) {
-    await textButton(location, '.t05-school__campus-plan button');
-    assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), imageId);
-    assertLocalImage(query('.t05-school__backdrop img').src);
-    assert.deepEqual(state().modules.act2Research.school.visitedAreaIds, visitedBeforeEnvironment, `${location} is browse-only and does not persist a visit`);
-  }
-  await textButton('室外广场', '.t05-school__campus-plan button');
-  await textButton('教学楼', '.t05-school__campus-plan button');
-  assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_BUILDING_001');
-  assertLocalImage(query('.t05-school__backdrop img').src);
-  assert.equal(document().querySelector('.t05-school__indoor-plan'), null, 'arriving at the building must show its exterior before entering');
-  assert.equal(state().game.flags.FLAG_A2_FIRE_HYDRANT_SEEN, undefined);
-  await textButton('进入教学楼走廊', '.t05-school__building-entry');
-  assert.ok(query('.t05-school__indoor-plan'));
-  assert.equal(state().game.flags.FLAG_A2_FIRE_HYDRANT_SEEN, true);
-  assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
-  await textButton('老师办公室', '.t05-school__indoor-plan button');
-  await textButton('听听老师回忆', '.t05-school__image-hotspot');
-  assert.match(query('.t05-school__dialog').textContent, /高二那年休学了两个月/);
-  await textButton('记下老师的回忆', '.t05-school__dialog button');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'teacher');
+  assert.match(schoolRoot().textContent, /高二那年休学了两个月/);
+  assert.equal(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true);
+  assert.notEqual(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true, 'teacher testimony does not pre-read grades');
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_001'));
+  assert.ok(state().modules.act2Research.school.selectedEvidenceIds.includes('teacher-account'));
+  assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
 
-  await textButton('走廊', '.t05-school__indoor-plan button');
-  await textButton('返回校园总图', '.t05-school__map button');
-  await textButton('光荣榜', '.t05-school__campus-plan button');
-  assert.match(query('.t05-school__route-status').textContent, /刚才走过的路线：教学楼 → 室外广场 → 光荣榜/);
-  await textButton('查看历次名次', '.t05-school__image-hotspot');
-  assert.deepEqual([...query('.t05-school__ranks').querySelectorAll('strong')].map((item) => Number(item.textContent)), [600, 400, 300, 130, 88, 53, 20]);
-  await textButton('记下这组名次', '.t05-school__dialog button');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'results');
+  assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_RANK_RECORD_001"] img').src);
+  assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_QIMING_THANKS_001"] img').src);
+  assert.deepEqual([...query('[data-school-ranks]').querySelectorAll('strong')].map((item) => Number(item.textContent)), [600, 400, 300, 130, 88, 53, 20]);
+  assert.match(schoolRoot().textContent, /启明青少年成长中心两个月来对我的教育和培养/);
+  assert.equal(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true);
+  assert.equal(state().game.flags.FLAG_A2_QIMING_NAME_FOUND, true);
+  for (const id of ['NOTE_A2_T05_002', 'NOTE_A2_T05_003']) assert.ok(state().modules.notepad.autoEntryIds.includes(id));
+  assert.notEqual(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true, 'a complete grade document does not inspect the notebook');
 
-  await textButton('教学楼', '.t05-school__campus-plan button');
-  await textButton('进入教学楼走廊', '.t05-school__building-entry');
-  await textButton('小A旧教室', '.t05-school__indoor-plan button');
-  await textButton('翻看学霸笔记', '.t05-school__image-hotspot');
-  assert.ok(query('.t05-school__notebook-page'));
-  await textButton('打开双 S 比对', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'notebook');
+  assert.ok(query('[data-asset-id="IMG_A2_SCHOOL_NOTE_DETAIL_001"]'));
+  assert.equal(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true);
+  assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, false);
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'compare');
   assert.ok(query('.t05-comparison__side'));
-  await textButton('半透明重合');
+  assert.equal(query('[data-school-action="confirm-symbol"]').disabled, false, 'the initial comparison exposes its confirmation');
+  await textButton('半透明重合', '.t05-comparison__toolbar button');
   assert.ok(query('[aria-label="重合图案透明度"]'));
-  await textButton('确认图案一致');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="confirm-symbol"]');
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
+  assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true, 'symbol similarity alone does not prove the timeline');
+  assert.equal(schoolStep(), 'judgment');
+  assert.deepEqual([...state().modules.act2Research.school.selectedEvidenceIds].sort(), ['qiming-thankyou', 'rank-record', 'teacher-account']);
+  await click('[data-school-inference="qiming-caused-change"]');
+  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'blocked');
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
-
-  const schoolMaterials = query('.t05-school__timeline');
-  assert.match(query('.t05-school__timeline-disclosure > summary').textContent, /学校记录/);
-  assert.match(schoolMaterials.textContent, /班主任的回忆/);
-  assert.match(schoolMaterials.textContent, /历次成绩记录/);
-  await textButton('班主任的回忆', '.t05-school__evidence-options button');
-  assert.equal([...schoolMaterials.querySelectorAll('button')].find((button) => button.textContent.includes('班主任的回忆')).getAttribute('aria-pressed'), 'true');
-  await textButton('历次成绩记录', '.t05-school__evidence-options button');
-  assert.equal([...schoolMaterials.querySelectorAll('button')].find((button) => button.textContent.includes('历次成绩记录')).getAttribute('aria-pressed'), 'true');
-  await textButton('休学后他的表现和成绩都有明显变化', '.t05-school__inferences button');
+  await click('[data-school-inference="bounded-timeline"]');
   assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'ready');
   await click('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
   assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_004'));
+  assert.equal(schoolStep(), 'complete');
   await click('.investigation-shell__exit');
-  assert.equal(document().querySelector('.t05-school'), null);
+  assert.equal(document().querySelector('.school-journey'), null);
 }
 
 async function investigateT07() {
@@ -1157,18 +1142,18 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       await advanceAct2();
       // T05 场景返回桌面后，继续入口恢复场景且保留学校阶段。
       await textButton('继续高中调查', '.act2-experience__continue');
-      assert.ok(query('.t05-school'));
+      assert.ok(query('.school-journey'));
       assert.equal(state().modules.act2Research.stage, 'school');
       await click('.investigation-shell__exit');
       assert.equal(state().modules.act2Research.tales.inferenceAcknowledged, true);
-      // 学校阶段存档重载后从南门校园总图恢复。
+      // Reload restores the completed school chapter and its collected source facts.
       await mount(save());
       assert.equal(state().modules.act2Research.stage, 'school');
-      assert.ok(query('.t05-school'), 'reload must resume the school stage');
-      assert.equal(query('.t05-school__campus-plan').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_MAP_001');
-      assertLocalImage(query('.t05-school__campus-plan img').src);
-      assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_GATE_001');
-      assertLocalImage(query('.t05-school__backdrop img').src);
+      assert.ok(query('.school-journey'), 'reload must resume the school stage');
+      assert.equal(query('.school-journey').getAttribute('data-school-step'), 'complete');
+      assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
+      assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
+      assert.equal(new Set(state().modules.act2Research.school.selectedEvidenceIds).size, 3);
       assert.equal(query('main.desktop').getAttribute('aria-hidden'), 'true');
       await click('.investigation-shell__exit');
       // T06 opens only after an active Qiming search; suggestions/results stay hidden before then.
