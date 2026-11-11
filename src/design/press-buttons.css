@@ -1,25 +1,35 @@
-/* Raised archive controls; intentionally scoped away from the virtual desktop. */
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app),
-.investigation-shell,
-.investigation-progress,
-.chapter-navigation:not(.chapter-navigation--taskbar),
-.story-transition,
-.story-transition-launch,
-.journey-transition,
-.act1-ending,
-.act4-ending,
-.field-resource-wait,
-.save-recovery-panel,
-.save-recovery-notice {
-  --press-ink: #233139;
-  --press-edge: #718085;
-  --press-shadow: #495c62;
-  --press-brass: #a98549;
-  --press-brass-shadow: #604925;
+/* Visual reference: Uiverse.io by absoluteSTrange, adapted to the local
+   ink-blue / brass / warm-paper tokens and existing control sizes. */
+:where(
+  .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app),
+  .investigation-shell,
+  .investigation-progress,
+  .chapter-navigation:not(.chapter-navigation--taskbar),
+  .story-transition,
+  .story-transition-launch,
+  .journey-transition,
+  .act1-ending,
+  .act4-ending,
+  .field-resource-wait,
+  .save-recovery-panel,
+  .save-recovery-notice,
+  .scene-clue-focus
+) {
+  --press-paper: #f3efe5;
+  --press-paper-hover: #e9e3d5;
+  --press-ink: #26353b;
+  --press-edge: #8b8b7e;
+  --press-shadow: #4c5b5d;
+  --press-brass: #94713b;
+  --press-brass-hover: #a17d43;
+  --press-brass-edge: #c5a56b;
+  --press-brass-ink: #fff9ed;
+  --press-brass-shadow: #57401f;
 }
 
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.browser-history button):not(.photo-file):not(.photo-viewport__marker):not(.act2-library__page-turn):not(.act2-library__text-link),
-.investigation-shell button:not(.photo-viewport__marker):not(.t05-school__image-hotspot):not(.scene-image-frame button):not(.act2-library__page-turn):not(.act2-shelf-map__hotspots button):not(.act2-library__text-link),
+/* Standard commands: paper face, ink text, six-pixel hard base. */
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(:where(.wechat-conversation, .mail-row__open, .browser-tab__select, .browser-tab__close, .browser-result, .browser-history button, .photo-file, .explorer-app aside > button)),
+.investigation-shell button:not(:where(.photo-viewport__marker, .t05-school__image-hotspot, .t05-school__map button, .scene-hotspot, .scene-image-frame button, .scene-image-fallback__hotspots button, .act2-library__consult, .act2-library__spine, .act2-library__toc-link, .act2-library__tab, .act2-library__page-turn, .act2-library__inpage-excerpt, .act2-library__text-link, .act2-shelf-map__hotspots button)),
 .investigation-progress button,
 .chapter-navigation:not(.chapter-navigation--taskbar) button,
 .story-transition button,
@@ -33,14 +43,19 @@
 .scene-image-fallback > button,
 .field-resource-wait button,
 .save-recovery-panel button,
-.save-recovery-notice button {
-  border-radius: 10px;
-  box-shadow: 0 3px 0 var(--press-shadow);
+.save-recovery-notice button,
+.scene-clue-focus button {
+  border: 1px solid var(--press-edge) !important;
+  border-radius: 8px !important;
+  color: var(--press-ink) !important;
+  background: var(--press-paper) !important;
+  box-shadow: 0 6px 0 var(--press-shadow) !important;
+  transform: translateY(0);
   transition: transform 130ms cubic-bezier(.2,.7,.2,1), box-shadow 130ms ease, border-color 130ms ease, background-color 130ms ease, color 130ms ease;
 }
 
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.browser-history button):not(.photo-file):not(.photo-viewport__marker):not(.act2-library__page-turn):not(.act2-library__text-link):hover:not(:disabled),
-.investigation-shell button:not(.photo-viewport__marker):not(.t05-school__image-hotspot):not(.scene-image-frame button):not(.act2-library__page-turn):not(.act2-shelf-map__hotspots button):not(.act2-library__text-link):hover:not(:disabled),
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(:where(.wechat-conversation, .mail-row__open, .browser-tab__select, .browser-tab__close, .browser-result, .browser-history button, .photo-file, .explorer-app aside > button)):hover:not(:where(:disabled)),
+.investigation-shell button:not(:where(.photo-viewport__marker, .t05-school__image-hotspot, .t05-school__map button, .scene-hotspot, .scene-image-frame button, .scene-image-fallback__hotspots button, .act2-library__consult, .act2-library__spine, .act2-library__toc-link, .act2-library__tab, .act2-library__page-turn, .act2-library__inpage-excerpt, .act2-library__text-link, .act2-shelf-map__hotspots button)):hover:not(:where(:disabled)),
 .investigation-progress button:hover:not(:disabled),
 .chapter-navigation:not(.chapter-navigation--taskbar) button:hover:not(:disabled),
 .story-transition button:hover:not(:disabled),
@@ -54,13 +69,15 @@
 .scene-image-fallback > button:hover:not(:disabled),
 .field-resource-wait button:hover:not(:disabled),
 .save-recovery-panel button:hover:not(:disabled),
-.save-recovery-notice button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 0 var(--press-shadow);
+.save-recovery-notice button:hover:not(:disabled),
+.scene-clue-focus button:hover:not(:disabled) {
+  background: var(--press-paper-hover) !important;
+  box-shadow: 0 4px 0 var(--press-shadow) !important;
+  transform: translateY(0);
 }
 
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.browser-history button):not(.photo-file):not(.photo-viewport__marker):not(.act2-library__page-turn):not(.act2-library__text-link):active:not(:disabled),
-.investigation-shell button:not(.photo-viewport__marker):not(.t05-school__image-hotspot):not(.scene-image-frame button):not(.act2-library__page-turn):not(.act2-shelf-map__hotspots button):not(.act2-library__text-link):active:not(:disabled),
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(:where(.wechat-conversation, .mail-row__open, .browser-tab__select, .browser-tab__close, .browser-result, .browser-history button, .photo-file, .explorer-app aside > button)):active:not(:where(:disabled)),
+.investigation-shell button:not(:where(.photo-viewport__marker, .t05-school__image-hotspot, .t05-school__map button, .scene-hotspot, .scene-image-frame button, .scene-image-fallback__hotspots button, .act2-library__consult, .act2-library__spine, .act2-library__toc-link, .act2-library__tab, .act2-library__page-turn, .act2-library__inpage-excerpt, .act2-library__text-link, .act2-shelf-map__hotspots button)):active:not(:where(:disabled)),
 .investigation-progress button:active:not(:disabled),
 .chapter-navigation:not(.chapter-navigation--taskbar) button:active:not(:disabled),
 .story-transition button:active:not(:disabled),
@@ -74,60 +91,129 @@
 .scene-image-fallback > button:active:not(:disabled),
 .field-resource-wait button:active:not(:disabled),
 .save-recovery-panel button:active:not(:disabled),
-.save-recovery-notice button:active:not(:disabled) {
+.save-recovery-notice button:active:not(:disabled),
+.scene-clue-focus button:active:not(:disabled) {
+  box-shadow: none !important;
   transform: translateY(3px);
-  box-shadow: none;
 }
 
-/* Primary commands use a deeper brass contact shadow; selected controls keep a
-   clear state even when the button is temporarily disabled. */
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child),
-.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"]),
-.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:first-child,
+/* Raised copper commands: 10px resting, 7px hovered, flush and pressed by 5px. */
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .investigation-progress__open-app, .photo-discovery button:last-child),
+.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"], [data-school-action="continue"], [data-school-action="confirm-symbol"], [data-action-id="A2_T05_CONFIRM_TIMELINE"], [data-action-id="A2_T05_TO_QIMING"]),
+.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:last-child:not(.chapter-navigation__danger),
 .story-transition button,
-.story-transition-launch button {
-  --press-shadow: var(--press-brass-shadow, #604925);
-  border-radius: 10px;
-  box-shadow: 0 4px 0 var(--press-shadow);
+.story-transition-launch button,
+.journey-transition__copy > button:not(.journey-transition__cancel),
+.act1-ending__continue,
+.act4-ending__actions button:first-child,
+.act1-scene__footer .scene-continue,
+.field-resource-wait__actions button:not(:last-child) {
+  border-color: var(--press-brass-edge) !important;
+  border-radius: 10px !important;
+  color: var(--press-brass-ink) !important;
+  background: var(--press-brass) !important;
+  box-shadow: 0 10px 0 var(--press-brass-shadow) !important;
 }
 
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):hover:not(:disabled),
-.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"]):hover:not(:disabled),
-.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:first-child:hover:not(:disabled),
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .investigation-progress__open-app, .photo-discovery button:last-child):hover:not(:disabled),
+.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"], [data-school-action="continue"], [data-school-action="confirm-symbol"], [data-action-id="A2_T05_CONFIRM_TIMELINE"], [data-action-id="A2_T05_TO_QIMING"]):hover:not(:disabled),
+.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:last-child:not(.chapter-navigation__danger):hover:not(:disabled),
 .story-transition button:hover:not(:disabled),
-.story-transition-launch button:hover:not(:disabled) {
-  box-shadow: 0 5px 0 var(--press-shadow, #604925);
+.story-transition-launch button:hover:not(:disabled),
+.journey-transition__copy > button:not(.journey-transition__cancel):hover:not(:disabled),
+.act1-ending__continue:hover:not(:disabled),
+.act4-ending__actions button:first-child:hover:not(:disabled),
+.act1-scene__footer .scene-continue:hover:not(:disabled),
+.field-resource-wait__actions button:not(:last-child):hover:not(:disabled) {
+  background: var(--press-brass-hover) !important;
+  box-shadow: 0 7px 0 var(--press-brass-shadow) !important;
 }
 
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):active:not(:disabled),
-.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"]):active:not(:disabled),
-.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:first-child:active:not(:disabled),
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .investigation-progress__open-app, .photo-discovery button:last-child):active:not(:disabled),
+.investigation-shell :is(.investigation-shell__continue, .act2-library__story-cta, .act2-library__excerpt-button, [data-action-emphasis="primary"], [data-school-action="continue"], [data-school-action="confirm-symbol"], [data-action-id="A2_T05_CONFIRM_TIMELINE"], [data-action-id="A2_T05_TO_QIMING"]):active:not(:disabled),
+.chapter-navigation:not(.chapter-navigation--taskbar) .chapter-navigation__confirmation-actions button:last-child:not(.chapter-navigation__danger):active:not(:disabled),
 .story-transition button:active:not(:disabled),
-.story-transition-launch button:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: none;
+.story-transition-launch button:active:not(:disabled),
+.journey-transition__copy > button:not(.journey-transition__cancel):active:not(:disabled),
+.act1-ending__continue:active:not(:disabled),
+.act4-ending__actions button:first-child:active:not(:disabled),
+.act1-scene__footer .scene-continue:active:not(:disabled),
+.field-resource-wait__actions button:not(:last-child):active:not(:disabled) {
+  box-shadow: none !important;
+  transform: translateY(5px);
 }
 
-/* Touch-sized tools stay compact and move only a pixel. */
-.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type),
-.investigation-shell :is(.photo-viewport__controls button, .investigation-shell__header .investigation-progress-trigger, .investigation-navigation__other-actions > summary),
-.act1-scene__header .investigation-progress-trigger,
-.journey-transition__progress-trigger {
-  --press-shadow: #59696c;
-  border-radius: 6px;
-  box-shadow: 0 2px 0 var(--press-shadow);
+/* Compact tools preserve their footprint: 2px resting, 1px hovered, 1px press. */
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .browser-tab__close, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type),
+.investigation-shell :is(.photo-viewport__controls button, .investigation-shell__header .investigation-progress-trigger, .act2-library__close-reader, .act2-library__to-catalog, .act2-library__notes-tool, .act2-library__zoom-in, .act2-library__zoom-out, .act2-library__bookmark, .act2-library__support-tab, .act2-library__excerpt-close, .act2-library__drawer-tab),
+.investigation-progress__close,
+.chapter-navigation:not(.chapter-navigation--taskbar) :is(.chapter-navigation__trigger, .chapter-navigation__close, .chapter-navigation__music-toggle, .chapter-navigation__music-retry),
+.act1-scene__header-actions .investigation-progress-trigger,
+.journey-transition__progress-trigger,
+.act4-ending__skip,
+.scene-clue-focus button[aria-label*="关闭"] {
+  border-radius: 6px !important;
+  box-shadow: 0 2px 0 var(--press-shadow) !important;
 }
 
-.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):active:not(:disabled),
-.investigation-shell :is(.photo-viewport__controls button, .investigation-shell__header .investigation-progress-trigger, .investigation-navigation__other-actions > summary):active:not(:disabled),
-.act1-scene__header .investigation-progress-trigger:active:not(:disabled),
-.journey-transition__progress-trigger:active:not(:disabled) {
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .browser-tab__close, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):hover:not(:disabled),
+.investigation-shell :is(.photo-viewport__controls button, .investigation-shell__header .investigation-progress-trigger, .act2-library__close-reader, .act2-library__to-catalog, .act2-library__notes-tool, .act2-library__zoom-in, .act2-library__zoom-out, .act2-library__bookmark, .act2-library__support-tab, .act2-library__excerpt-close, .act2-library__drawer-tab):hover:not(:disabled),
+.investigation-progress__close:hover:not(:disabled),
+.chapter-navigation:not(.chapter-navigation--taskbar) :is(.chapter-navigation__trigger, .chapter-navigation__close, .chapter-navigation__music-toggle, .chapter-navigation__music-retry):hover:not(:disabled),
+.act1-scene__header-actions .investigation-progress-trigger:hover:not(:disabled),
+.journey-transition__progress-trigger:hover:not(:disabled),
+.act4-ending__skip:hover:not(:disabled),
+.scene-clue-focus button[aria-label*="关闭"]:hover:not(:disabled) {
+  background: var(--press-paper-hover) !important;
+  box-shadow: 0 1px 0 var(--press-shadow) !important;
+  transform: translateY(0);
+}
+
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .browser-tab__close, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):active:not(:disabled),
+.investigation-shell :is(.photo-viewport__controls button, .investigation-shell__header .investigation-progress-trigger, .act2-library__close-reader, .act2-library__to-catalog, .act2-library__notes-tool, .act2-library__zoom-in, .act2-library__zoom-out, .act2-library__bookmark, .act2-library__support-tab, .act2-library__excerpt-close, .act2-library__drawer-tab):active:not(:disabled),
+.investigation-progress__close:active:not(:disabled),
+.chapter-navigation:not(.chapter-navigation--taskbar) :is(.chapter-navigation__trigger, .chapter-navigation__close, .chapter-navigation__music-toggle, .chapter-navigation__music-retry):active:not(:disabled),
+.act1-scene__header-actions .investigation-progress-trigger:active:not(:disabled),
+.journey-transition__progress-trigger:active:not(:disabled),
+.act4-ending__skip:active:not(:disabled),
+.scene-clue-focus button[aria-label*="关闭"]:active:not(:disabled) {
+  box-shadow: none !important;
   transform: translateY(1px);
-  box-shadow: none;
+}
+
+/* Selected and dangerous actions stay distinct from ordinary commands. */
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button[aria-pressed="true"]:not(:disabled),
+.investigation-shell button[aria-pressed="true"]:not(:disabled),
+.chapter-navigation:not(.chapter-navigation--taskbar) button[aria-pressed="true"]:not(:disabled) {
+  border-color: #9c793f !important;
+  box-shadow: 0 6px 0 var(--press-shadow), inset 0 0 0 1px #c3a66c !important;
+}
+
+.app-window .debug-reset__danger,
+.chapter-navigation__confirmation-actions .chapter-navigation__danger,
+.investigation-shell button[data-action-emphasis="danger"] {
+  border-color: #a66c5c !important;
+  color: #fff7f0 !important;
+  background: #834d42 !important;
+  box-shadow: 0 6px 0 #4e302a !important;
+}
+
+.app-window .debug-reset__danger:hover:not(:disabled),
+.chapter-navigation__confirmation-actions .chapter-navigation__danger:hover:not(:disabled),
+.investigation-shell button[data-action-emphasis="danger"]:hover:not(:disabled) {
+  background: #92574b !important;
+  box-shadow: 0 4px 0 #4e302a !important;
+}
+
+.app-window .debug-reset__danger:active:not(:disabled),
+.chapter-navigation__confirmation-actions .chapter-navigation__danger:active:not(:disabled),
+.investigation-shell button[data-action-emphasis="danger"]:active:not(:disabled) {
+  box-shadow: none !important;
+  transform: translateY(3px);
 }
 
 .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:disabled,
-.investigation-shell button:disabled,
+.investigation-shell button:disabled:not(.photo-viewport__marker):not(.t05-school__image-hotspot):not(.act2-library__consult):not(.act2-library__spine):not(.act2-library__toc-link):not(.act2-library__tab):not(.act2-library__page-turn),
 .investigation-progress button:disabled,
 .chapter-navigation:not(.chapter-navigation--taskbar) button:disabled,
 .story-transition button:disabled,
@@ -141,16 +227,14 @@
 .scene-image-fallback > button:disabled,
 .field-resource-wait button:disabled,
 .save-recovery-panel button:disabled,
-.save-recovery-notice button:disabled {
-  transform: none;
-  box-shadow: none;
+.save-recovery-notice button:disabled,
+.scene-clue-focus button:disabled {
+  border-color: #c1beb4 !important;
+  color: #6f7370 !important;
+  background: #e4e2db !important;
+  box-shadow: none !important;
+  transform: none !important;
   cursor: not-allowed;
-}
-
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button[aria-pressed="true"]:not(:disabled),
-.investigation-shell button[aria-pressed="true"]:not(:disabled),
-.chapter-navigation:not(.chapter-navigation--taskbar) button[aria-pressed="true"]:not(:disabled) {
-  border-color: var(--press-brass, #a98549);
 }
 
 .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) :focus-visible:not(.photo-viewport__marker),
@@ -163,9 +247,32 @@
 .act1-scene__footer .scene-camera:focus-visible,
 .act1-scene__footer .scene-continue:focus-visible,
 .field-resource-wait :focus-visible,
-.save-recovery-panel :focus-visible {
-  outline: 3px solid #b89450;
-  outline-offset: 3px;
+.save-recovery-panel :focus-visible,
+.save-recovery-notice :focus-visible,
+.scene-clue-focus :focus-visible {
+  outline: 3px solid #bd9b5b !important;
+  outline-offset: 3px !important;
+}
+
+/* The A3 toolbar has legacy important declarations; only its visible controls
+   are adapted here, leaving photo markers and their coordinate system alone. */
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button {
+  border-color: #8d805f !important;
+  border-radius: 6px !important;
+  color: #26353b !important;
+  background: #f3efe5 !important;
+  box-shadow: 0 2px 0 #59696c !important;
+}
+
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:hover:not(:disabled) {
+  background: #e9e3d5 !important;
+  box-shadow: 0 1px 0 #59696c !important;
+  transform: none;
+}
+
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:active:not(:disabled) {
+  box-shadow: none !important;
+  transform: translateY(1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -184,7 +291,8 @@
   .scene-image-fallback > button,
   .field-resource-wait button,
   .save-recovery-panel button,
-  .save-recovery-notice button {
-    transition: none;
+  .save-recovery-notice button,
+  .scene-clue-focus button {
+    transition: none !important;
   }
 }
