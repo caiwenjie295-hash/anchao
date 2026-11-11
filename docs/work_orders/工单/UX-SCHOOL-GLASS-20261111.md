@@ -40,7 +40,7 @@
 - src/scenes/act2/Act2SpaciousLayout.test.tsx（仅学校用例迁移，桥头用例不改）
 - docs/ux-school-glass-20261111/implementation.md
 
-其他只读，禁止core/data/story生产代码、原素材、Desktop/Taskbar、依赖/锁文件/构建配置与其他历史工作树。父独占当前合同/同目录其他docs/review/导航/进度、scripts/verify-offline.mjs与src/story/act2T01T05.acceptance.test.ts（仅正常UI迁移、保留业务）、docs/ux-casepath-20261003/validation/fixtureCheckpoints.ts与相关测试（只修前序历史A1_SS_FOUND）、QA夹具配置与外层QA目录。
+其他只读，禁止core/data/story生产代码、原素材、Desktop/Taskbar、依赖/锁文件/构建配置与其他历史工作树。父独占当前合同/同目录其他docs/review/导航/进度、scripts/verify-offline.mjs与src/story/act2T01T05.acceptance.test.ts（仅正常UI迁移、保留业务）、docs/ux-casepath-20261003/validation/fixtureCheckpoints.ts、fixtureCheckpoints.test.ts（只修前序历史A1_SS_FOUND）、QA夹具配置与外层QA目录。
 
 ## 接线接口与节点顺序
 
