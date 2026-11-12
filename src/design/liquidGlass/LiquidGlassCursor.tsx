@@ -1,5 +1,8 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import './liquidGlassCursor.css';
+
+const LENS_SIZE = 128;
+const LENS_RADIUS = LENS_SIZE / 2;
 
 export type LiquidGlassMode = 'disabled' | 'refract' | 'frost';
 
@@ -96,6 +99,7 @@ export function LiquidGlassCursor({
   enabled?: boolean;
 }) {
   const lensRef = useRef<HTMLDivElement>(null);
+  const sampleImageRef = useRef<HTMLImageElement>(null);
   const modeRef = useRef<LiquidGlassMode>('disabled');
   const [mode, setMode] = useState<LiquidGlassMode>('disabled');
   const [filterMapUrl, setFilterMapUrl] = useState<string | null>(null);
@@ -120,6 +124,17 @@ export function LiquidGlassCursor({
     let targetY = 0;
     let currentX = 0;
     let currentY = 0;
+    let springVelocityX = 0;
+    let springVelocityY = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    let lastPointerAt = 0;
+    let lastFrameAt = 0;
+    let targetStretch = 0;
+    let currentStretch = 0;
+    let stretchVelocity = 0;
+    let targetAngle = 0;
+    let currentAngle = 0;
     let hasTarget = false;
     const media = [
       window.matchMedia('(hover: hover) and (pointer: fine)'),
@@ -178,26 +193,76 @@ export function LiquidGlassCursor({
     };
     const clear = () => {
       hasTarget = false;
+      lastPointerAt = 0;
+      lastFrameAt = 0;
+      springVelocityX = 0;
+      springVelocityY = 0;
+      targetStretch = 0;
+      currentStretch = 0;
+      stretchVelocity = 0;
+      targetAngle = 0;
+      currentAngle = 0;
       setVisible(lens, false);
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
     };
-    const animate = () => {
+    const animate = (timestamp: number) => {
       frame = 0;
       if (!hasTarget || modeRef.current === 'disabled') return;
-      currentX += (targetX - currentX) * 0.34;
-      currentY += (targetY - currentY) * 0.34;
+      const dt = Math.max(1 / 240, Math.min(0.04, lastFrameAt ? (timestamp - lastFrameAt) / 1000 : 1 / 60));
+      lastFrameAt = timestamp;
+      const accelerationX = (targetX - currentX) * 190 - springVelocityX * 27;
+      const accelerationY = (targetY - currentY) * 190 - springVelocityY * 27;
+      springVelocityX += accelerationX * dt;
+      springVelocityY += accelerationY * dt;
+      currentX += springVelocityX * dt;
+      currentY += springVelocityY * dt;
+
+      targetStretch *= Math.exp(-dt / 0.115);
+      const stretchAcceleration = (targetStretch - currentStretch) * 76 - stretchVelocity * 19;
+      stretchVelocity += stretchAcceleration * dt;
+      currentStretch += stretchVelocity * dt;
+      targetAngle *= Math.exp(-dt / 0.32);
+      const angleDelta = ((targetAngle - currentAngle + 540) % 360) - 180;
+      currentAngle += angleDelta * (1 - Math.exp(-dt * 11));
+
       const rect = host.getBoundingClientRect();
       const relativeX = currentX - rect.left;
       const relativeY = currentY - rect.top;
       const tiltX = ((relativeY / Math.max(rect.height, 1)) - 0.5) * -5;
       const tiltY = ((relativeX / Math.max(rect.width, 1)) - 0.5) * 5;
+      const sampleImage = sampleImageRef.current;
+      const sourceImage = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
+      if (sampleImage && sourceImage?.complete && sourceImage.naturalWidth > 0) {
+        const sourceRect = sourceImage.getBoundingClientRect();
+        const sourceStyle = getComputedStyle(sourceImage);
+        const sourceUrl = sourceImage.currentSrc || sourceImage.src;
+        if (sourceUrl && sampleImage.src !== sourceUrl) sampleImage.src = sourceUrl;
+        sampleImage.style.width = `${sourceRect.width}px`;
+        sampleImage.style.height = `${sourceRect.height}px`;
+        sampleImage.style.left = `${sourceRect.left - rect.left - relativeX + LENS_RADIUS}px`;
+        sampleImage.style.top = `${sourceRect.top - rect.top - relativeY + LENS_RADIUS}px`;
+        sampleImage.style.objectFit = sourceStyle.objectFit;
+        sampleImage.style.objectPosition = sourceStyle.objectPosition;
+        sampleImage.parentElement?.setAttribute('data-sampled', 'true');
+      } else {
+        sampleImage?.parentElement?.setAttribute('data-sampled', 'false');
+      }
       lens.style.setProperty('--glass-x', `${relativeX}px`);
       lens.style.setProperty('--glass-y', `${relativeY}px`);
       lens.style.setProperty('--glass-tilt-x', `${tiltX}deg`);
       lens.style.setProperty('--glass-tilt-y', `${tiltY}deg`);
+      lens.style.setProperty('--glass-angle', `${currentAngle}deg`);
+      lens.style.setProperty('--glass-scale-x', `${1 + currentStretch}`);
+      lens.style.setProperty('--glass-scale-y', `${1 - currentStretch * 0.56}`);
+      lens.style.setProperty('--glass-inverse-scale-x', `${1 / Math.max(0.75, 1 + currentStretch)}`);
+      lens.style.setProperty('--glass-inverse-scale-y', `${1 / Math.max(0.75, 1 - currentStretch * 0.56)}`);
       setVisible(lens, true);
-      if (Math.hypot(targetX - currentX, targetY - currentY) > 0.35) frame = requestAnimationFrame(animate);
+      const positionSettled = Math.hypot(targetX - currentX, targetY - currentY) < 0.1
+        && Math.hypot(springVelocityX, springVelocityY) < 1;
+      const shapeSettled = Math.abs(currentStretch) < 0.001 && Math.abs(stretchVelocity) < 0.008;
+      const angleSettled = Math.abs(targetAngle) < 0.05 && Math.abs(currentAngle) < 0.05;
+      if (!positionSettled || !shapeSettled || !angleSettled) frame = requestAnimationFrame(animate);
     };
     const onPointerMove = (event: PointerEvent) => {
       if (modeRef.current === 'disabled' || (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen')) {
@@ -213,11 +278,32 @@ export function LiquidGlassCursor({
         clear();
         return;
       }
-      targetX = event.clientX;
-      targetY = event.clientY;
+      const nextX = event.clientX;
+      const nextY = event.clientY;
+      const now = performance.now();
+      if (lastPointerAt) {
+        const elapsed = Math.max(1 / 240, Math.min(0.08, (now - lastPointerAt) / 1000));
+        const deltaX = nextX - lastPointerX;
+        const deltaY = nextY - lastPointerY;
+        const speed = Math.hypot(deltaX, deltaY) / elapsed;
+        if (speed > 70) targetAngle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+        targetStretch = Math.min(0.34, Math.max(targetStretch, speed / 2550));
+      }
+      targetX = nextX;
+      targetY = nextY;
+      lastPointerX = nextX;
+      lastPointerY = nextY;
+      lastPointerAt = now;
       if (!hasTarget) {
         currentX = targetX;
         currentY = targetY;
+        springVelocityX = 0;
+        springVelocityY = 0;
+        currentStretch = 0;
+        stretchVelocity = 0;
+        targetStretch = 0;
+        currentAngle = targetAngle;
+        lastFrameAt = 0;
         hasTarget = true;
       }
       if (!frame) frame = requestAnimationFrame(animate);
@@ -276,9 +362,9 @@ export function LiquidGlassCursor({
   if (!enabled) return null;
   return <>
     {mode === 'refract' && filterMapUrl && <svg className="liquid-glass-cursor__filters" aria-hidden="true" focusable="false">
-      <filter id={filterId} x="-12%" y="-12%" width="124%" height="124%" colorInterpolationFilters="sRGB">
-        <feImage href={filterMapUrl} x="0" y="0" width="128" height="128" preserveAspectRatio="none" result="radial-vector-map" />
-        <feDisplacementMap in="SourceGraphic" in2="radial-vector-map" scale="24" xChannelSelector="R" yChannelSelector="G" />
+      <filter id={filterId} x="-12%" y="-12%" width="124%" height="124%" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+        <feImage href={filterMapUrl} x="0" y="0" width={LENS_SIZE} height={LENS_SIZE} preserveAspectRatio="none" result="radial-vector-map" />
+        <feDisplacementMap in="SourceGraphic" in2="radial-vector-map" scale="64" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </svg>}
     <div
@@ -287,10 +373,17 @@ export function LiquidGlassCursor({
       data-visible="false"
       data-mode={mode}
       aria-hidden="true"
-      style={{ '--glass-filter': `url(#${filterId})` } as CSSProperties}
     >
-      <span className="liquid-glass-cursor__rim" />
-      <span className="liquid-glass-cursor__glint" />
+      <span className="liquid-glass-cursor__shape">
+        <span
+          className="liquid-glass-cursor__sample"
+          data-sampled="false"
+          style={mode === 'refract' && filterMapUrl ? { filter: `url(#${filterId}) saturate(1.16) brightness(1.035)` } : undefined}
+        ><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /></span>
+        <span className="liquid-glass-cursor__tint" />
+        <span className="liquid-glass-cursor__rim" />
+        <span className="liquid-glass-cursor__glint" />
+      </span>
     </div>
   </>;
 }

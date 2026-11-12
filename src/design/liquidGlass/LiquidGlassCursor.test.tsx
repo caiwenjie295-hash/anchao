@@ -73,11 +73,18 @@ describe('liquid glass pointer lens', () => {
     await act(async () => root.render(
       <div ref={hostRef} className="photo-host">
         <LiquidGlassCursor hostRef={hostRef} resourceKey={resourceKey} enabled={enabled} />
+        <div className="photo-viewport__plane"><img src="/fixture-photo.jpg" alt="" /></div>
         <div className="photo-viewport__controls"><button type="button">缩放</button></div>
         <button className="photo-viewport__marker" type="button">热点</button>
       </div>,
     ));
     host = container.querySelector<HTMLDivElement>('.photo-host')!;
+    const sourceImage = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img')!;
+    Object.defineProperties(sourceImage, {
+      complete: { configurable: true, value: true },
+      naturalWidth: { configurable: true, value: 220 },
+      naturalHeight: { configurable: true, value: 160 },
+    });
   };
 
   const pointerMove = async (target: Element, x = 150, y = 90, buttons = 0) => {
@@ -97,6 +104,7 @@ describe('liquid glass pointer lens', () => {
     }));
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      if (this.tagName === 'IMG') return { left: 150, top: 80, right: 370, bottom: 240, width: 220, height: 160 } as DOMRect;
       if (!this.classList.contains('photo-host')) return { width: 0, height: 0 } as DOMRect;
       return { left: 100, top: 40, right: 500, bottom: 340, width: 400, height: 300 } as DOMRect;
     });
@@ -133,13 +141,47 @@ describe('liquid glass pointer lens', () => {
     const lens = container.querySelector<HTMLDivElement>('.liquid-glass-cursor')!;
     await vi.waitFor(() => expect(lens.dataset.mode).toBe('refract'));
     expect(lens.dataset.mode).toBe('refract');
-    expect(container.querySelector('feDisplacementMap')).not.toBeNull();
+    const displacement = container.querySelector('feDisplacementMap');
+    expect(displacement?.getAttribute('scale')).toBe('64');
+    expect(container.querySelector('filter')?.getAttribute('primitiveUnits')).toBe('userSpaceOnUse');
 
     await pointerMove(host, 150, 90);
     await act(async () => { rafCallbacks.shift()?.(16); });
     expect(lens.dataset.visible).toBe('true');
     expect(lens.style.getPropertyValue('--glass-x')).toBe('50px');
     expect(lens.style.getPropertyValue('--glass-y')).toBe('50px');
+    const sample = container.querySelector<HTMLElement>('.liquid-glass-cursor__sample')!;
+    const sampleImage = sample.querySelector<HTMLImageElement>('img')!;
+    expect(sample.dataset.sampled).toBe('true');
+    expect(sampleImage.style.left).toBe('64px');
+    expect(sampleImage.style.top).toBe('54px');
+
+    await pointerMove(host, 240, 120);
+    await act(async () => {
+      let timestamp = 32;
+      for (let step = 0; step < 16; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-y'))).toBeLessThan(0.98);
+    expect(lens.style.getPropertyValue('--glass-angle')).not.toBe('0deg');
+    expect(parseFloat(lens.style.getPropertyValue('--glass-inverse-scale-x'))).toBeLessThan(1);
+    await act(async () => {
+      let timestamp = 288;
+      for (let step = 0; step < 80; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeCloseTo(1, 2);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-y'))).toBeCloseTo(1, 2);
+    expect(Math.abs(parseFloat(lens.style.getPropertyValue('--glass-angle')))).toBeLessThan(1);
 
     await pointerMove(host.querySelector('.photo-viewport__controls button')!, 240, 120);
     expect(lens.dataset.visible).toBe('false');

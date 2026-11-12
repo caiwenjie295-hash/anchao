@@ -19,32 +19,50 @@
   transform-origin: center;
   transition: opacity 100ms ease;
   will-change: transform, opacity;
+}
+.liquid-glass-cursor__shape {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   border: 1px solid rgb(246 243 229 / 52%);
   border-radius: 50%;
+  transform: rotateZ(var(--glass-angle, 0deg)) scale(var(--glass-scale-x, 1), var(--glass-scale-y, 1));
+  transform-origin: center;
+  will-change: transform;
   background:
     radial-gradient(ellipse at 28% 20%, rgb(255 255 255 / 48%), transparent 33%),
     radial-gradient(ellipse at 72% 82%, rgb(188 211 214 / 17%), transparent 46%),
     rgb(232 241 237 / 8%);
   box-shadow: inset 0 0 0 1px rgb(25 45 51 / 24%), inset 0 0 22px rgb(255 255 255 / 17%), 0 5px 18px rgb(5 15 20 / 16%);
-  -webkit-backdrop-filter: blur(3px) saturate(1.28);
-  backdrop-filter: blur(3px) saturate(1.28);
 }
 
 .liquid-glass-cursor[data-visible="true"] { opacity: 1; }
 .liquid-glass-cursor[data-mode="disabled"] { display: none; }
-.liquid-glass-cursor[data-mode="refract"] {
-  -webkit-backdrop-filter: var(--glass-filter) saturate(1.32) brightness(1.035);
-  backdrop-filter: var(--glass-filter) saturate(1.32) brightness(1.035);
+.liquid-glass-cursor__sample {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  transform: scale(var(--glass-inverse-scale-x, 1), var(--glass-inverse-scale-y, 1)) rotateZ(calc(0deg - var(--glass-angle, 0deg)));
+  transform-origin: center;
+  filter: saturate(1.16) brightness(1.035);
 }
+.liquid-glass-cursor__sample[data-sampled="false"] { display: none; }
+.liquid-glass-cursor[data-mode="frost"] .liquid-glass-cursor__sample { filter: blur(2px) saturate(1.2) brightness(1.04); }
+.liquid-glass-cursor__sample-image { position: absolute; top: 0; left: 0; display: block; max-width: none; pointer-events: none; user-select: none; }
+.liquid-glass-cursor__tint { position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 28% 20%, rgb(255 255 255 / 31%), transparent 35%), radial-gradient(ellipse at 72% 82%, rgb(188 211 214 / 15%), transparent 48%), rgb(232 241 237 / 7%); pointer-events: none; }
 .liquid-glass-cursor__rim,
 .liquid-glass-cursor__glint { position: absolute; pointer-events: none; }
 .liquid-glass-cursor__rim {
+  z-index: 2;
   inset: 5px;
   border: 1px solid rgb(255 255 255 / 34%);
   border-radius: inherit;
   box-shadow: inset 0 1px 2px rgb(255 255 255 / 34%), inset 0 -2px 4px rgb(28 43 46 / 14%);
 }
 .liquid-glass-cursor__glint {
+  z-index: 2;
   top: 12%;
   left: 21%;
   width: 40%;
