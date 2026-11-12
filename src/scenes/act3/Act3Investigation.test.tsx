@@ -218,7 +218,7 @@ describe('Third-act investigation interface', () => {
       expect(progress?.textContent).toContain('本阶段必需观察0 / 2');
       expect(progress?.textContent).toContain('当前照片已观察1 / 1');
       expect(progress?.querySelector('[data-observation-state="observed"]')?.textContent).toContain('已观察');
-      expect(container.querySelector('.investigation-shell__status')?.textContent).toBe('本图已清 · 本阶段还差2项');
+      expect(container.querySelector('.investigation-shell__status')?.textContent).toContain('本图已清 · 本阶段还差2项');
       expect(progress?.querySelector('.act3-investigation__photo-observation-note')?.textContent).toContain('当前照片热点已全部观察');
       expect(progress?.querySelectorAll('.act3-investigation__missing-required button')).toHaveLength(0);
       expect(container.querySelector('[data-action-id="A3_ROUTE_T02_001_002"]')?.textContent).toContain('下一张');

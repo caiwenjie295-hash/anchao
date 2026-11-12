@@ -7,11 +7,12 @@ export interface InvestigationNavigationProps {
   label?: string;
   compact?: boolean;
   presentation?: 'standard' | 'photo-stage';
+  subtitle?: string;
 }
 
 const idPart = (value: string) => value.replace(/[^a-zA-Z0-9_-]/g, '-');
 
-export function InvestigationNavigation({ actions, label = '可前往地点与主要行动', compact = false, presentation = 'standard' }: InvestigationNavigationProps) {
+export function InvestigationNavigation({ actions, label = '可前往地点与主要行动', compact = false, presentation = 'standard', subtitle }: InvestigationNavigationProps) {
   const [expandedActionId, setExpandedActionId] = useState<string | null>(null);
   const visibleActions = actions.filter((action) => action.state !== 'unavailable');
   const preferredPrimaryAction = visibleActions.find((action) => action.state === 'ready' && action.kind === 'story')
@@ -72,9 +73,11 @@ export function InvestigationNavigation({ actions, label = '可前往地点与�
   if (!visibleActions.length) return null;
 
   if (presentation === 'photo-stage') {
-    const previousAction = visibleActions.find((action) => action.kind === 'return');
-    const nextAction = visibleActions.find((action) => action.kind === 'move');
-    const primaryIds = new Set([previousAction?.actionId, nextAction?.actionId].filter((id): id is string => Boolean(id)));
+    const primaryAction = visibleActions.find((action) => action.state === 'ready' && action.kind === 'story')
+      ?? visibleActions.find((action) => action.state === 'ready' && action.kind === 'memory')
+      ?? visibleActions.find((action) => action.state === 'ready' && action.kind === 'move')
+      ?? visibleActions.find((action) => action.kind === 'story' || action.kind === 'memory' || action.kind === 'move');
+    const primaryIds = new Set([primaryAction?.actionId].filter((id): id is string => Boolean(id)));
     const secondaryActions = visibleActions.filter((action) => !primaryIds.has(action.actionId));
     const extraRouteOrdinals = new Map<string, number>();
     const secondaryLabels = new Map<string, string>();
@@ -87,17 +90,11 @@ export function InvestigationNavigation({ actions, label = '可前往地点与�
     });
     return (
       <nav className="investigation-navigation investigation-navigation--photo-stage" aria-label="现场照片导航与其他行动">
-        <div className="investigation-navigation__photo-pair">
-          {previousAction
-            ? renderAction(previousAction, 'secondary', '上一张')
-            : <button type="button" className="investigation-navigation__photo-empty" disabled aria-label="没有上一张现场照片">上一张</button>}
-          {nextAction
-            ? renderAction(nextAction, 'primary', '下一张')
-            : <button type="button" className="investigation-navigation__photo-empty" disabled aria-label="当前路线没有下一张现场照片">下一张</button>}
-        </div>
+        {subtitle && <p className="investigation-navigation__subtitle">{subtitle}</p>}
+        {primaryAction && renderAction(primaryAction, 'primary', primaryAction.label === '下一张现场照片' ? '下一张' : primaryAction.label)}
         {secondaryActions.length > 0 && <details className="investigation-navigation__other-actions">
-          <summary aria-label={`打开其他地点与行动及阶段动作，共${secondaryActions.length}项`}>
-            <span>更多地点与行动</span><span aria-hidden="true">{secondaryActions.length}</span>
+          <summary aria-label={`打开更多路线与行动，共${secondaryActions.length}项`}>
+            <span>路线</span><span aria-hidden="true">{secondaryActions.length}</span>
           </summary>
           <div className="investigation-navigation__actions">
             {secondaryActions.map((action) => renderAction(action, 'secondary', secondaryLabels.get(action.actionId) ?? action.label))}

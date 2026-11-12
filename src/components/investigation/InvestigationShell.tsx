@@ -15,6 +15,7 @@ export interface InvestigationShellProps {
   className?: string;
   actions?: InvestigationAction[];
   statusMessage?: string;
+  photoSubtitle?: string;
   photoStage?: boolean;
   children: ReactNode;
   onExit: () => void;
@@ -32,6 +33,7 @@ export function InvestigationShell({
   className,
   actions = [],
   statusMessage,
+  photoSubtitle,
   photoStage = false,
   children,
   onExit,
@@ -58,15 +60,16 @@ export function InvestigationShell({
           {contextLabel && <span>{contextLabel}</span>}
         </div>
         {photoStage ? <div className="investigation-shell__photo-header-tools">
-          {helpText && <details className="investigation-shell__photo-help">
-            <summary aria-label="打开看图操作说明"><span>看图操作</span></summary>
-            <div className="investigation-shell__photo-help-panel"><p>{helpText}</p></div>
-          </details>}
           <details className="investigation-shell__photo-tools">
             <summary aria-label="打开现场信息和更多操作">更多</summary>
             <div className="investigation-shell__photo-tools-panel">
               {contextLabel && <p><strong>当前现场</strong><span>{contextLabel}</span></p>}
               <p><strong>当前目标</strong><span>{objective}</span></p>
+              {statusMessage && <p className="investigation-shell__status" role="status" aria-live="polite"><strong>观察进度</strong><span>{statusMessage}</span></p>}
+              {helpText && <details className="investigation-shell__photo-help">
+                <summary aria-label="打开看图操作说明">看图操作</summary>
+                <div className="investigation-shell__photo-help-panel"><p>{helpText}</p></div>
+              </details>}
               <div className="investigation-shell__header-actions investigation-shell__photo-tools-actions">
                 {progressContext && <button type="button" className="investigation-progress-trigger" aria-label="打开调查进度" onClick={(event) => progressContext.openProgress(event.currentTarget)}>调查进度</button>}
                 <button type="button" className="investigation-shell__exit" onClick={onExit}>{exitLabel}</button>
@@ -102,10 +105,10 @@ export function InvestigationShell({
       <main className="investigation-shell__scene">{children}</main>
       {actions.length > 0 && (
         <div className="investigation-shell__operations">
-          <InvestigationNavigation actions={navigationActions} presentation={photoStage ? 'photo-stage' : 'standard'} />
+          <InvestigationNavigation actions={navigationActions} presentation={photoStage ? 'photo-stage' : 'standard'} subtitle={photoSubtitle} />
         </div>
       )}
-      {statusMessage && <p className="investigation-shell__status" role="status" aria-live="polite">{statusMessage}</p>}
+      {!photoStage && statusMessage && <p className="investigation-shell__status" role="status" aria-live="polite">{statusMessage}</p>}
     </section>
   );
 }

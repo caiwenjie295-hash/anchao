@@ -428,6 +428,12 @@
 }
 .act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls--compact-mobile .photo-viewport__adjustments > summary:hover { background: #335f82; }
 .act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls--compact-mobile .photo-viewport__adjustments > summary:focus-visible { outline: 3px solid #eef4f8; outline-offset: 2px; }
+.act3-investigation .photo-viewport__marker--region:not(:hover):not(:focus-visible):not(.photo-viewport__marker--active){border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.act3-investigation .photo-viewport__marker--region:hover,.act3-investigation .photo-viewport__marker--region:focus-visible{border-color:#ffd274!important;background:rgb(255 210 116 / 14%)!important;box-shadow:0 0 26px 7px rgb(255 210 116 / 42%)!important}
+.act3-investigation__hint-button{position:absolute;z-index:8;right:14px;bottom:14px;min-height:40px;padding:0 14px;border:1px solid #b18a4d;border-radius:999px;color:#332814;background:#fff9eb;cursor:pointer}
+.act3-investigation .photo-viewport__marker--hinted{animation:act3-hotspot-hint 650ms ease-in-out 3 alternate!important;border-color:#ffd274!important;background:rgb(255 210 116 / 22%)!important;box-shadow:0 0 0 4px rgb(255 210 116 / 25%),0 0 36px 18px rgb(255 210 116 / 68%)!important}
+@keyframes act3-hotspot-hint{to{filter:brightness(1.8);transform:translate(-50%,-50%) scale(1.16)}}
+@media(prefers-reduced-motion:reduce){.act3-investigation .photo-viewport__marker--hinted{animation:none!important;filter:brightness(1.6)}}
 .act3-investigation .photo-viewport__marker--region{border-color:#ffd274!important;background:rgb(255 210 116 / 2%)!important;box-shadow:0 0 0 1px #142331,inset 0 0 0 1px rgb(255 255 255 / 12%)!important}
 .act3-investigation .photo-viewport__marker--active.photo-viewport__marker--focus-box.photo-viewport__marker--region,
 .act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--focus-box.photo-viewport__marker--region{border:2px solid #d2e2ee!important;border-style:solid!important;background:rgb(36 72 106 / 5%)!important;box-shadow:0 0 0 1px #142331,inset 0 0 0 1px rgb(239 243 247 / 20%)!important}

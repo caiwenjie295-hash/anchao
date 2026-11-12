@@ -72,4 +72,19 @@ describe('Act1SceneExperience transitions', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(stateManager.getState().modules.scene.journeyStarted).toBe(false);
   });
+
+  it('uses the zoomable photo viewport and only offers a temporary hint after twenty seconds', async () => {
+    vi.useFakeTimers();
+    stateManager.startJourney(act1Scenes[0].id);
+    await act(async () => { root.render(<Act1SceneExperience state={stateManager.getState()} />); });
+    expect(container.textContent).not.toContain('需要提示？');
+    await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+    const hint = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === '需要提示？');
+    expect(hint).not.toBeUndefined();
+    const stateBeforeHint = stateManager.getState().modules.scene.inspectedHotspotIds;
+    await act(async () => { hint!.click(); });
+    expect(stateManager.getState().modules.scene.inspectedHotspotIds).toEqual(stateBeforeHint);
+    expect(container.querySelector('.photo-viewport__marker--hinted')).not.toBeNull();
+    vi.useRealTimers();
+  });
 });

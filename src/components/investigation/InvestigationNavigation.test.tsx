@@ -74,7 +74,9 @@ describe('InvestigationNavigation', () => {
 
       const menu = host.querySelector<HTMLDetailsElement>('.investigation-navigation__other-actions')!;
       expect(menu.open).toBe(false);
+      expect(menu.querySelector('summary')?.textContent).toContain('路线');
       expect(host.querySelector('[data-action-id="branch"]')?.closest('details')).toBe(menu);
+      expect(host.querySelector('[data-action-id="back"]')?.closest('details')).toBe(menu);
       await act(async () => { menu.querySelector('summary')?.click(); });
       expect(host.querySelector('[data-action-id="branch"]')?.textContent).toContain('沿山路返回入口');
       expect(host.querySelector('[data-action-id="finish"]')?.textContent).toContain('结束本阶段');
@@ -88,21 +90,19 @@ describe('InvestigationNavigation', () => {
     }
   });
 
-  it('keeps first and last photo placeholders paired with the available route', async () => {
+  it('keeps only the forward action in the photo footer and places return routes in More', async () => {
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
     const route = (actionId: string, kind: 'return' | 'move') => ({ actionId, kind, label: kind === 'return' ? '返回原路' : '下一张现场照片', state: 'ready' as const });
     try {
       await act(async () => root.render(<InvestigationNavigation presentation="photo-stage" actions={[route('first-next', 'move')]} />));
-      expect(host.querySelector('.investigation-navigation__photo-pair')?.children).toHaveLength(2);
-      expect(host.querySelector('.investigation-navigation__photo-empty')?.textContent).toBe('上一张');
       expect(host.querySelector('[data-action-id="first-next"]')?.getAttribute('data-action-emphasis')).toBe('primary');
+      expect(host.querySelector('.investigation-navigation__photo-pair')).toBeNull();
+      expect(host.querySelector('.investigation-navigation__photo-empty')).toBeNull();
 
       await act(async () => root.render(<InvestigationNavigation presentation="photo-stage" actions={[route('last-back', 'return')]} />));
-      expect(host.querySelector('.investigation-navigation__photo-pair')?.children).toHaveLength(2);
-      expect(host.querySelector('.investigation-navigation__photo-empty')?.textContent).toBe('下一张');
-      expect(host.querySelector('[data-action-id="last-back"]')?.getAttribute('data-action-emphasis')).toBe('secondary');
+      expect(host.querySelector('.investigation-navigation__other-actions [data-action-id="last-back"]')).not.toBeNull();
       expect(host.querySelector('[data-action-emphasis="primary"]')).toBeNull();
     } finally {
       await act(async () => root.unmount());

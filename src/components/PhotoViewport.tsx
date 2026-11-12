@@ -9,6 +9,8 @@ import '../design/photo-spotlight.css';
 export interface PhotoMarker {
   id: string;
   label: string;
+  /** Optional spoken name independent of the concise visual marker label. */
+  ariaLabel?: string;
   x: number;
   y: number;
   kind?: 'object' | 'sound' | 'memory' | 'direction';
@@ -49,6 +51,8 @@ export interface PhotoViewportProps {
   /** Optional frame-sized investigation veil. Disabled for all existing callers by default. */
   investigationSpotlight?: boolean;
   onImageAvailabilityChange?: (available: boolean) => void;
+  /** Allow photo-focused callers to retry a failed source without replacing the viewport. */
+  onImageRetry?: () => void;
   /** Opt-in pointer spotlight for investigation photos; existing callers stay unchanged. */
   pointerSpotlight?: boolean;
   /** Opt-out for the liquid-glass cursor; by default it appears only on photos with hotspots. */
@@ -139,7 +143,7 @@ function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallback
   return { width, height };
 }
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange }: PhotoViewportProps) {
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageRetry }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -793,8 +797,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                     } : {}),
                   } as CSSProperties}
                   disabled={marker.disabled}
-                  title={marker.label}
-                  aria-label={marker.label}
+                  title={marker.ariaLabel ?? marker.label}
+                  aria-label={marker.ariaLabel ?? marker.label}
                   onPointerDown={(event) => beginMarkerGesture(event, marker)}
                   onPointerMove={moveMarkerGesture}
                   onPointerUp={(event) => endMarkerGesture(event)}
@@ -850,6 +854,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
       {routeActions.length > 0 && <div className="photo-viewport__fixed-operations"><InvestigationNavigation actions={routeActions} compact /></div>}
       {(!imageUrl || imageFailed || !imageLoaded) && hotspots.length > 0 && (
         <nav className="photo-viewport__fallback" aria-label="无图文字入口">
+          {imageFailed && onImageRetry && <button type="button" className="photo-viewport__retry" onClick={onImageRetry}>重试加载照片</button>}
           {hotspots.map((marker) => (
             <button key={marker.id} type="button" disabled={marker.disabled} onClick={(event) => marker.onActivate(event.currentTarget)}>{marker.label}</button>
           ))}

@@ -33,10 +33,10 @@ describe('SceneClueFocus', () => {
     });
 
     const closeButton = container.querySelector<HTMLButtonElement>('button');
-    const image = container.querySelector<HTMLImageElement>('.scene-clue-focus__image--background img');
+    const image = container.querySelector<HTMLImageElement>('.scene-clue-focus__image--crop img');
     expect(closeButton?.textContent).toContain('关闭特写');
     expect(document.activeElement).toBe(closeButton);
-    expect(image?.style.transformOrigin).toBe('28% 27.5%');
+    expect(image?.style.transform).toContain('translate(49.5%, 50.625%) scale(2.25)');
 
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -75,4 +75,5 @@ describe('SceneClueFocus', () => {
     await act(async () => { root.render(null); });
     expect(document.activeElement).toBe(launcher);
   });
+
 });

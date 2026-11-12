@@ -88,15 +88,15 @@ export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: Sc
             <img key={`${hotspot.id}-${retryAttempt}`} src={imageUrl} alt={hotspot.label} data-asset-id={hotspot.imageAssetId} onError={() => setImageFailed(true)} />
           </PolaroidPhoto>
         ) : imageUrl && !imageFailed && backgroundSrc ? (
-          <figure className="scene-clue-focus__image scene-clue-focus__image--background" aria-label={`${hotspot.label}的局部放大`}>
+          <PolaroidPhoto className="scene-clue-focus__image scene-clue-focus__image--crop" caption={hotspot.label}>
             <img
               key={`${hotspot.id}-${retryAttempt}`}
               src={imageUrl}
               alt=""
-              style={{ transformOrigin: `${focusX}% ${focusY}%` }}
+              style={{ transform: `translate(${Math.round((0.5 - focusX / 100) * 225 * 1000) / 1000}%, ${Math.round((0.5 - focusY / 100) * 225 * 1000) / 1000}%) scale(2.25)` }}
               onError={() => setImageFailed(true)}
             />
-          </figure>
+          </PolaroidPhoto>
         ) : <div className="scene-clue-focus__image-fallback" role="status">
           <p>{imageFailed ? '照片暂时无法显示，下面的观察记录仍可阅读。' : '相关照片暂不可用，下面的观察记录仍可阅读。'}</p>
           {activeImageSrc && <button type="button" onClick={() => { setImageFailed(false); setRetryAttempt((attempt) => attempt + 1); }}>重试加载照片</button>}

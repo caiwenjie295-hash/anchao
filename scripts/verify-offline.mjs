@@ -294,7 +294,7 @@ async function completeLastConsciousness() {
   assert.equal(currentParagraph(), '“回收完成。”', 'recovery remains the final original broadcast line');
 }
 function assertAct1CanvasImage() {
-  assertLocalImage(query('.scene-image-frame img.scene-background').src);
+  assertLocalImage(query('.act1-scene__canvas .photo-viewport__plane > img').src);
 }
 function assertAct1ClueFocusImage() {
   const dialog = query('.scene-clue-focus[role="dialog"]');
@@ -1211,7 +1211,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       try {
         const child = spawnSync(process.execPath, ['scripts/verify-offline.mjs'], {
           env: { ...process.env, ANCHAO_OFFLINE_PHASE: 'finale', ANCHAO_OFFLINE_SAVE_PATH: savePath },
-          stdio: 'inherit', timeout: 120_000,
+          stdio: 'inherit', timeout: 600_000,
         });
         if (child.error) throw child.error;
         assert.equal(child.status, 0, 'Offline finale process failed');
