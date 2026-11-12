@@ -40,7 +40,7 @@
 .school-journey__actions .school-journey__back:hover { background: #e9e0cf; }
 .school-journey__actions button:disabled { opacity: .48; cursor: not-allowed; }
 .school-journey :focus-visible { outline: 2px solid #a67831; outline-offset: 3px; }
-.school-journey h2[tabindex="-1"]:focus-visible { outline: none; }
+.school-journey h2[tabindex="-1"]:focus-visible { outline: none !important; }
 .school-journey__feedback { margin: 0 0 14px; padding: 10px 13px; border-left: 2px solid var(--school-brass); color: #44545a; background: #eee7d9; font: 500 .84rem/1.5 system-ui, sans-serif; }
 
 .school-journey__memory { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, .7fr); gap: clamp(22px, 4vw, 52px); align-items: start; }
