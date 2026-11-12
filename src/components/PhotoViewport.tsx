@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { InvestigationNavigation } from './investigation/InvestigationNavigation';
 import { InvestigationSpotlight } from '../design/photoInteractions/InvestigationSpotlight';
+import { LiquidGlassCursor } from '../design/liquidGlass/LiquidGlassCursor';
 import type { InvestigationAction, InvestigationActionKind, InvestigationActionState } from './investigation/types';
 import './photoViewport.css';
 import '../design/photo-spotlight.css';
@@ -50,6 +51,8 @@ export interface PhotoViewportProps {
   onImageAvailabilityChange?: (available: boolean) => void;
   /** Opt-in pointer spotlight for investigation photos; existing callers stay unchanged. */
   pointerSpotlight?: boolean;
+  /** Opt-out for the liquid-glass cursor; by default it appears only on photos with hotspots. */
+  liquidGlassCursor?: boolean;
 }
 export type PhotoFit = 'contain' | 'cover';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -136,7 +139,7 @@ function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallback
   return { width, height };
 }
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, onImageAvailabilityChange }: PhotoViewportProps) {
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -151,6 +154,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const [failedResourceKey, setFailedResourceKey] = useState<string | null>(null);
   const [handoffImage, setHandoffImage] = useState<{ url: string; width: number; height: number } | null>(null);
   const imageLoaded = Boolean(imageUrl && loadedResourceKey === resourceKey && imageSize.width > 0 && imageSize.height > 0);
+  const showLiquidGlassCursor = liquidGlassCursor ?? hotspots.length > 0;
   const effectiveFit = fullImageView ? 'contain' : fit;
   const imageFailed = Boolean(imageUrl && failedResourceKey === resourceKey);
   const frame = useRef<HTMLDivElement>(null);
@@ -804,6 +808,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           </div>}
         </div>
         {imageLoaded && investigationSpotlight && !pointerSpotlight && <InvestigationSpotlight key={resourceKey} frameRef={frame} />}
+        {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} />}
         {imageUrl && !imageLoaded && <div className="photo-viewport__load-state" role="status">{imageFailed ? `${imageAlt}载入失败。可从下方文字线索继续调查。` : `正在载入${imageAlt}…`}</div>}
         {!imageUrl && <div className="photo-viewport__missing" role="img" aria-label={imageAlt}>眼前的景象隐入暗处。可从文字线索继续调查</div>}
         <div className={'photo-viewport__controls' + (compactMobileControls ? ' photo-viewport__controls--compact-mobile' : '')} aria-label="画面操作" data-photo-control={compactMobileControls ? true : undefined}>

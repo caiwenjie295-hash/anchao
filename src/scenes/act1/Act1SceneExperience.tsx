@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { useInvestigationProgress } from '../../components/InvestigationProgressContext';
 import { stateManager } from '../../core/stateManager';
@@ -7,6 +7,7 @@ import { act1Scenes, hotspotsBySceneId, sceneById, type SceneHotspot, type Scene
 import { SceneClueFocus } from './SceneClueFocus';
 import { useCurtainExit } from '../../components/scenePolish/useCurtainExit';
 import { optionalEnvironmentHint, scenePhotoGuidance } from './act1InteractionGuidance';
+import { LiquidGlassCursor } from '../../design/liquidGlass/LiquidGlassCursor';
 import './act1InteractionGuidance.css';
 
 const startScene = act1Scenes[0];
@@ -53,6 +54,7 @@ function Hotspot({ hotspot, onInspect }: { hotspot: SceneHotspot; onInspect: (ho
 function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { state: AppState; scene: SceneRecord; onSceneTransition?: SceneTransitionRunner; onReturnToDesktop?: () => void }) {
   const progressContext = useInvestigationProgress();
   const [activeHotspot, setActiveHotspot] = useState<SceneHotspot | null>(null);
+  const sceneFrameRef = useRef<HTMLDivElement>(null);
   const [backgroundFailed, setBackgroundFailed] = useState(false);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
   const hotspots = hotspotsBySceneId.get(scene.id) ?? [];
@@ -89,9 +91,10 @@ function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { sta
       </header>
       {optionalHint && <p className="act1-interaction-guidance__optional" role="status">{optionalHint}</p>}
       <div className={`act1-scene__canvas act1-scene__canvas--${scene.visualVariant}${visibleBackground ? ' act1-scene__canvas--image' : ''}`} data-asset-id={scene.backgroundAssetId}>
-        {visibleBackground ? <div className="scene-image-frame">
+        {visibleBackground ? <div ref={sceneFrameRef} className="scene-image-frame">
           <img key={`${scene.backgroundAssetId}-${backgroundRetry}`} className="scene-background" src={`${background}${backgroundRetry ? `${background.includes('?') ? '&' : '?'}retry=${backgroundRetry}` : ''}`} alt={scene.title} onError={() => setBackgroundFailed(true)} />
           {hotspots.map((hotspot) => <Hotspot key={hotspot.id} hotspot={hotspot} onInspect={inspect} />)}
+          <LiquidGlassCursor hostRef={sceneFrameRef} resourceKey={`${scene.backgroundAssetId}:${backgroundRetry}`} />
         </div> : <><div className="act1-scene__atmosphere" aria-hidden="true" />
           <div className="scene-image-fallback"><p role="status">{background ? '场景照片暂时无法显示。你仍可查看场景说明，也可以从下方打开观察记录。' : '场景照片暂不可用。你仍可查看场景说明，也可以从下方打开观察记录。'}</p>{background && <button type="button" onClick={() => { setBackgroundFailed(false); setBackgroundRetry((attempt) => attempt + 1); }}>重试加载照片</button>}
             <div className="scene-image-fallback__hotspots" role="group" aria-label="场景观察位置">{hotspots.map((hotspot, index) => <button key={hotspot.id} type="button" aria-label={`查看第 ${index + 1} 处观察位置`} onClick={() => inspect(hotspot)}>观察位置 {index + 1}</button>)}</div>

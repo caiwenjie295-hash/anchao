@@ -19,7 +19,7 @@ describe('PhotoViewport spotlight opt-in', () => {
     await act(async () => image.dispatchEvent(new Event('load')));
   };
 
-  const render = async (investigationSpotlight?: boolean) => {
+  const render = async (investigationSpotlight?: boolean, liquidGlassCursor?: boolean) => {
     await act(async () => {
       root.render(<PhotoViewport
         sceneKey="lens-one"
@@ -28,6 +28,7 @@ describe('PhotoViewport spotlight opt-in', () => {
         hotspots={[marker]}
         routes={[]}
         {...(investigationSpotlight === undefined ? {} : { investigationSpotlight })}
+        {...(liquidGlassCursor === undefined ? {} : { liquidGlassCursor })}
       />);
     });
     await loadCurrentImage();
@@ -69,6 +70,7 @@ describe('PhotoViewport spotlight opt-in', () => {
     await render();
     expect(container.querySelector('.investigation-spotlight')).toBeNull();
     expect(container.querySelector('[data-clue-id="MARKER"]')).not.toBeNull();
+    expect(container.querySelector('.liquid-glass-cursor')).not.toBeNull();
 
     await render(true);
     const frame = container.querySelector('.photo-viewport__frame')!;
@@ -78,5 +80,8 @@ describe('PhotoViewport spotlight opt-in', () => {
     expect(layer?.textContent).toContain('滑动鼠标调查，点击高亮点查看');
     await act(async () => container.querySelector<HTMLButtonElement>('[data-clue-id="MARKER"]')!.click());
     expect(onActivate).toHaveBeenCalledTimes(1);
+
+    await render(undefined, false);
+    expect(container.querySelector('.liquid-glass-cursor')).toBeNull();
   });
 });
