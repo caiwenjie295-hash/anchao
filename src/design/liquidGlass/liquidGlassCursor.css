@@ -38,6 +38,8 @@
 
 .liquid-glass-cursor[data-visible="true"] { opacity: 1; }
 .liquid-glass-cursor[data-mode="disabled"] { display: none; }
+/* Keep A1's clickable graffiti labels legible above the sampled photo lens. */
+.scene-image-frame > .scene-hotspot { z-index: 4; }
 .liquid-glass-cursor__sample {
   position: absolute;
   inset: 0;
