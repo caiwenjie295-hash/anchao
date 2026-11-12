@@ -2,7 +2,7 @@
 
 ## 2026-11-12 学校流程、液态玻璃与稀疏主按钮（APPROVED，本地）
 
-Luna Max产品已集成至codex/UX-DESIGNEER-20261110-review，最终产品f3b35ea，组合验收冻结ecb95eac（仅后续测试模拟修订）。716项/138文件、网页构建、默认双轮A–K及扩展四幕离线/存档重载/清零/无网络/零运行错误、279文件SHA和Mac Chrome file全部通过；1280×800与1440×900学校从记忆到浏览器实看通过。合同、实施、审查与证据见UX-SCHOOL-GLASS-20261111对应文档；外层03_测试与验收/UX-SCHOOL-GLASS-20261111保存日志/截图。
+Luna Max产品已集成至codex/UX-DESIGNEER-20261110-review，最终产品与完整组合验收冻结19a61e2。716项/138文件、网页构建、默认双轮A–K及扩展四幕离线/存档重载/清零/无网络/零运行错误、279文件SHA和Mac Chrome file全部通过；1280×800与1440×900学校从记忆到浏览器实看通过。合同、实施、审查与证据见UX-SCHOOL-GLASS-20261111对应文档；外层03_测试与验收/UX-SCHOOL-GLASS-20261111保存日志/截图。
 
 定位：src/design/press-buttons.css只覆盖稀疏调查主CTA，10/7/0硬影；桌面15项样式/尺寸与改前完全一致，六应用85个窗口按钮无新增立体效果。src/design/liquidGlass/接A1与有热点PhotoViewport，Chromium实际径向折射；标准滤镜声明须放WebKit之后以防生产压缩丢失，Blob映射随图清理，触屏/reduce禁用，Safari磨砂运动未单独实测。
 

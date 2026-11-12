@@ -1,6 +1,6 @@
 # 按钮、液态玻璃与学校流程最终验收
 
-结论：APPROVED，本地。完整验收冻结ecb95eac59d79959ab177f0f57bf5501dab16636，最终产品f3b35ea；后续只有审查/导航文档提交，不把生成目录作为新交付包。原桌面、拍立得、素材和main保持，未创建ZIP或上传。
+结论：APPROVED，本地。完整验收与最终产品冻结19a61e2aaca82528187fdb1f4416e1bf61a20867；后续只有审查/导航文档提交，不把生成目录作为新交付包。原桌面、拍立得、素材和main保持，未创建ZIP或上传。
 
 ## 完整组合检查
 
@@ -9,10 +9,10 @@ Node24.15.0，ANCHAO_BROWSER为本机Google Chrome，执行npm run quality:gate 
 - 138测试文件、716项：unit180、component505、acceptance31全部通过。
 - TypeScript、网页构建、离线构建通过。
 - 默认双轮A–K流程、四幕新学校/图书馆正常UI路线、照片编辑、存档重载、结束、清零及干净重载通过；没有缩短轮数、移除断言或放宽超时。
-- 本地资源、无外部网络资源、零运行错误通过；279文件、86,765,581 bytes完整性校验通过；真实Mac Chrome以file方式挂载桌面与本地图像通过。
+- 本地资源、无外部网络资源、零运行错误通过；279文件、86,765,591 bytes完整性校验通过；真实Mac Chrome以file方式挂载桌面与本地图像通过。
 - 受保护src/core、src/data、src/assets、Desktop/Taskbar、依赖及锁文件相对8281e5a无变更。
 
-首次门禁quality-gate.log在组件组一项旧PhotoViewport.cover测试失败：mock把全部媒体查询共用一个最后listener，新光标注册覆盖了compact查询模拟。c22b3b4/父ecb95ea将模拟改为按查询缓存和分发监听，原控件/缩放/重置断言均保留，目标16项通过后重跑完整门禁通过。未为测试更改产品行为。现有主chunk警告和JSDOM CSS匹配提示未改阈值。
+首次门禁quality-gate.log在组件组一项旧PhotoViewport.cover测试失败：mock把全部媒体查询共用一个最后listener，新光标注册覆盖了compact查询模拟。c22b3b4/父ecb95ea将模拟改为按查询缓存和分发监听，原控件/缩放/重置断言均保留，目标16项通过后重跑完整门禁通过。未为测试更改产品行为。ecb95eac先前完整门禁已通过；最终补学校标题outline:none的局部!important，避免通用焦点样式覆盖。19a61e2再次完整门禁通过，实际标题outlineStyle=none，按钮焦点不变；最终日志为此次结果，前一通过日志另存quality-gate-ecb95eac.log。现有主chunk警告和JSDOM CSS匹配提示未改阈值。
 
 ## 真实桌面页面
 
