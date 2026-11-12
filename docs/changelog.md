@@ -1,5 +1,16 @@
 # 《暗潮》 Changelog
 
+## 2026-11-12 学校流程、液态玻璃与稀疏主按钮（APPROVED，本地）
+
+Luna Max产品已集成至codex/UX-DESIGNEER-20261110-review，最终产品f3b35ea，组合验收冻结ecb95eac（仅后续测试模拟修订）。716项/138文件、网页构建、默认双轮A–K及扩展四幕离线/存档重载/清零/无网络/零运行错误、279文件SHA和Mac Chrome file全部通过；1280×800与1440×900学校从记忆到浏览器实看通过。合同、实施、审查与证据见UX-SCHOOL-GLASS-20261111对应文档；外层03_测试与验收/UX-SCHOOL-GLASS-20261111保存日志/截图。
+
+定位：src/design/press-buttons.css只覆盖稀疏调查主CTA，10/7/0硬影；桌面15项样式/尺寸与改前完全一致，六应用85个窗口按钮无新增立体效果。src/design/liquidGlass/接A1与有热点PhotoViewport，Chromium实际径向折射；标准滤镜声明须放WebKit之后以防生产压缩丢失，Blob映射随图清理，触屏/reduce禁用，Safari磨砂运动未单独实测。
+
+学校入口SchoolInvestigation.tsx仅薄适配；独立src/scenes/act2/schoolJourney/中SchoolJourney为视图、SchoolMaterials为原件、useSchoolJourneyController为合法API/回看、schoolJourneyModel为已读步骤/幂等来源，schoolJourney.css以.school-journey与独有shell--school-journey限定样式。顺序记忆→老师→完整成绩与落款→旧笔记→双S→边界判断→浏览器；阅读收入来源，玩家选判断。已确认判断不可改，回看比较可返判断，换步重置局部滚动。改风格优先只动该CSS与材料视图，勿改core/schema13/素材/桌面。
+
+旧Terra报告已完成并作为学校方向参考；旧library隔离入口遗漏A1_SS_FOUND已在QA夹具补合法历史，不删除真实A1前置。原拍立得、素材、main与远程保持；用户要求只本地，不ZIP/上传/合main。手机不专项，旧第一幕持续擦除/接近热点白光仍为独立待办，本轮玻璃不冒称完成那项。
+
+
 ## 2026-11-11 支持片段集中到判断页（APPROVED，本地）
 
 产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。

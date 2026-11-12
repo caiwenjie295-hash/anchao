@@ -36,6 +36,7 @@
 - src/App.tsx（只加press-buttons.css import）与src/design/press-buttons.css
 - src/design/liquidGlass/**
 - src/components/PhotoViewport.tsx及src/components/PhotoViewport.test.tsx、src/design/photoInteractions/PhotoViewportSpotlight.test.tsx（仅必要交互兼容）
+- src/components/PhotoViewport.cover.test.tsx（最终组合验收发现旧matchMedia mock把所有查询共用单个listener；仅修为按查询分别分发，不改既有控件/缩放/回焦断言）
 - src/scenes/act1/Act1SceneExperience.tsx及同名test（仅接入光标，不改原状态/布局）
 - src/scenes/act2/SchoolInvestigation.tsx、SchoolInvestigation.test.tsx、SchoolSymbolComparison.tsx、SchoolSymbolComparison.test.tsx
 - src/scenes/act2/schoolJourney/**
