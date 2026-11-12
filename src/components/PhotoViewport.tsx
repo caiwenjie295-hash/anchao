@@ -502,6 +502,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const planeStyle: CSSProperties = fitScale > 0
     ? { width: imageSize.width * fitScale, height: imageSize.height * fitScale }
     : { width: 0, height: 0, visibility: 'hidden' };
+  const worldTransform = 'translate(' + offset.x + 'px, ' + offset.y + 'px) scale(' + zoom + ')';
   const routeActions: InvestigationAction[] = routes.map((route) => ({
     actionId: route.id,
     kind: route.actionKind ?? (route.kind === 'direction' ? 'move' : 'story'),
@@ -712,7 +713,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           leaveSpotlightPointer();
         }}
       >
-        <div className="photo-viewport__world" style={{ transform: 'translate(' + offset.x + 'px, ' + offset.y + 'px) scale(' + zoom + ')' }}>
+        <div className="photo-viewport__world" style={{ transform: worldTransform }}>
           {imageUrl && <div ref={planeRef} className="photo-viewport__plane" style={planeStyle}>
             <img
               key={resourceKey}
@@ -741,50 +742,6 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                 setImageSize({ width: 0, height: 0 });
               }}
             />
-            {imageLoaded && hotspots.map((marker) => (
-              <button
-                key={marker.id}
-                data-clue-id={marker.id}
-                data-region={marker.region ? 'true' : undefined}
-                type="button"
-                className={'photo-viewport__marker photo-viewport__marker--' + (marker.kind ?? 'object') + (marker.presentation === 'focus-box' ? ' photo-viewport__marker--focus-box' : '') + (marker.region ? ' photo-viewport__marker--region' : '') + (marker.active ? ' photo-viewport__marker--active' : '')}
-                style={{
-                  '--marker-x': (marker.x * 100) + '%',
-                  '--marker-y': (marker.y * 100) + '%',
-                  '--marker-scale': marker.region ? 1 : 1 / zoom,
-                  ...(marker.region ? {
-                    '--marker-region-width': (marker.region.width * 100) + '%',
-                    '--marker-region-height': (marker.region.height * 100) + '%',
-                    '--marker-hit-size': (44 / zoom) + 'px',
-                    '--marker-label-scale': 1 / zoom,
-                    '--marker-label-left': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '100%' : '50%',
-                    '--marker-label-shift-x': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '-100%' : '-50%',
-                    '--marker-label-top': marker.y > 0.82 ? 'auto' : 'calc(100% + 2px)',
-                    '--marker-label-bottom': marker.y > 0.82 ? 'calc(100% + 2px)' : 'auto',
-                    '--marker-label-origin': marker.y > 0.82
-                      ? marker.x < 0.18 ? 'bottom left' : marker.x > 0.82 ? 'bottom right' : 'bottom center'
-                      : marker.x < 0.18 ? 'top left' : marker.x > 0.82 ? 'top right' : 'top center',
-                  } : {}),
-                } as CSSProperties}
-                disabled={marker.disabled}
-                title={marker.label}
-                aria-label={marker.label}
-                onPointerDown={(event) => beginMarkerGesture(event, marker)}
-                onPointerMove={moveMarkerGesture}
-                onPointerUp={(event) => endMarkerGesture(event)}
-                onPointerCancel={(event) => endMarkerGesture(event, true)}
-                onLostPointerCapture={(event) => {
-                  markerGestures.current.delete(event.pointerId);
-                  pointers.current.delete(event.pointerId);
-                  pinch.current = null;
-                }}
-                onFocus={(event) => ensureMarkerVisible(event.currentTarget)}
-                onClick={(event) => activateMarker(event, marker)}
-              >
-                <span aria-hidden="true">{marker.presentation === 'focus-box' ? '＋' : marker.kind === 'sound' ? '◖))' : marker.kind === 'memory' ? '◌' : '＋'}</span>
-                <span className="photo-viewport__marker-label">{marker.label}</span>
-              </button>
-            ))}
             {pointerSpotlight && imageLoaded && (
               <canvas ref={spotlightCanvasRef} className="photo-viewport__spotlight" aria-hidden="true" style={{ pointerEvents: 'none' }} />
             )}
@@ -807,6 +764,56 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
             {imageLoaded && imageOverlay && <div className="photo-viewport__image-overlay">{imageOverlay}</div>}
           </div>}
         </div>
+        {imageLoaded && hotspots.length > 0 && (
+          <div className="photo-viewport__marker-layer" style={{ transform: worldTransform }}>
+            <div className="photo-viewport__marker-plane" style={planeStyle}>
+              {hotspots.map((marker) => (
+                <button
+                  key={marker.id}
+                  data-clue-id={marker.id}
+                  data-region={marker.region ? 'true' : undefined}
+                  type="button"
+                  className={'photo-viewport__marker photo-viewport__marker--' + (marker.kind ?? 'object') + (marker.presentation === 'focus-box' ? ' photo-viewport__marker--focus-box' : '') + (marker.region ? ' photo-viewport__marker--region' : '') + (marker.active ? ' photo-viewport__marker--active' : '')}
+                  style={{
+                    '--marker-x': (marker.x * 100) + '%',
+                    '--marker-y': (marker.y * 100) + '%',
+                    '--marker-scale': marker.region ? 1 : 1 / zoom,
+                    ...(marker.region ? {
+                      '--marker-region-width': (marker.region.width * 100) + '%',
+                      '--marker-region-height': (marker.region.height * 100) + '%',
+                      '--marker-hit-size': (44 / zoom) + 'px',
+                      '--marker-label-scale': 1 / zoom,
+                      '--marker-label-left': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '100%' : '50%',
+                      '--marker-label-shift-x': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '-100%' : '-50%',
+                      '--marker-label-top': marker.y > 0.82 ? 'auto' : 'calc(100% + 2px)',
+                      '--marker-label-bottom': marker.y > 0.82 ? 'calc(100% + 2px)' : 'auto',
+                      '--marker-label-origin': marker.y > 0.82
+                        ? marker.x < 0.18 ? 'bottom left' : marker.x > 0.82 ? 'bottom right' : 'bottom center'
+                        : marker.x < 0.18 ? 'top left' : marker.x > 0.82 ? 'top right' : 'top center',
+                    } : {}),
+                  } as CSSProperties}
+                  disabled={marker.disabled}
+                  title={marker.label}
+                  aria-label={marker.label}
+                  onPointerDown={(event) => beginMarkerGesture(event, marker)}
+                  onPointerMove={moveMarkerGesture}
+                  onPointerUp={(event) => endMarkerGesture(event)}
+                  onPointerCancel={(event) => endMarkerGesture(event, true)}
+                  onLostPointerCapture={(event) => {
+                    markerGestures.current.delete(event.pointerId);
+                    pointers.current.delete(event.pointerId);
+                    pinch.current = null;
+                  }}
+                  onFocus={(event) => ensureMarkerVisible(event.currentTarget)}
+                  onClick={(event) => activateMarker(event, marker)}
+                >
+                  <span aria-hidden="true">{marker.presentation === 'focus-box' ? '＋' : marker.kind === 'sound' ? '◖))' : marker.kind === 'memory' ? '◌' : '＋'}</span>
+                  <span className="photo-viewport__marker-label">{marker.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {imageLoaded && investigationSpotlight && !pointerSpotlight && <InvestigationSpotlight key={resourceKey} frameRef={frame} />}
         {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} />}
         {imageUrl && !imageLoaded && <div className="photo-viewport__load-state" role="status">{imageFailed ? `${imageAlt}载入失败。可从下方文字线索继续调查。` : `正在载入${imageAlt}…`}</div>}

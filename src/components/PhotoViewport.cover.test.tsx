@@ -125,10 +125,15 @@ describe('PhotoViewport cover mode', () => {
     await act(async () => { host.querySelector<HTMLButtonElement>('.photo-viewport__zoom-in')!.click(); });
     await act(async () => { host.querySelector<HTMLButtonElement>('.photo-viewport__zoom-in')!.click(); });
     const marker = host.querySelector<HTMLButtonElement>('[data-clue-id="REGION"]')!;
+    const markerLayer = host.querySelector<HTMLElement>('.photo-viewport__marker-layer')!;
+    const markerPlane = host.querySelector<HTMLElement>('.photo-viewport__marker-plane')!;
+    expect(markerPlane.style.width).toBe(plane().style.width);
+    expect(markerLayer.style.transform).toBe(world().style.transform);
     await firePointer(marker, 'pointerdown', 11, 300, 300);
     await firePointer(marker, 'pointermove', 11, 330, 325);
     await firePointer(marker, 'pointerup', 11, 330, 325);
     expect(world().style.transform).toBe('translate(30px, 25px) scale(1.5)');
+    expect(markerLayer.style.transform).toBe(world().style.transform);
     await act(async () => { marker.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
     expect(onActivate).not.toHaveBeenCalled();
 

@@ -40,6 +40,21 @@
 .liquid-glass-cursor[data-mode="disabled"] { display: none; }
 /* Keep A1's clickable graffiti labels legible above the sampled photo lens. */
 .scene-image-frame > .scene-hotspot { z-index: 4; }
+.photo-viewport__marker-layer {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  transform-origin: center center;
+  pointer-events: none;
+}
+.photo-viewport__marker-plane {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.photo-viewport__marker-layer .photo-viewport__marker { pointer-events: auto; }
 .liquid-glass-cursor__sample {
   position: absolute;
   inset: 0;
