@@ -40,6 +40,7 @@
 .school-journey__actions .school-journey__back:hover { background: #e9e0cf; }
 .school-journey__actions button:disabled { opacity: .48; cursor: not-allowed; }
 .school-journey :focus-visible { outline: 2px solid #a67831; outline-offset: 3px; }
+.school-journey h2[tabindex="-1"]:focus-visible { outline: none; }
 .school-journey__feedback { margin: 0 0 14px; padding: 10px 13px; border-left: 2px solid var(--school-brass); color: #44545a; background: #eee7d9; font: 500 .84rem/1.5 system-ui, sans-serif; }
 
 .school-journey__memory { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, .7fr); gap: clamp(22px, 4vw, 52px); align-items: start; }
@@ -100,7 +101,7 @@
 .school-journey__image-stage img { display: inline-block; max-width: none; height: auto; vertical-align: top; }
 
 .school-journey__notebook-document { display: grid; grid-template-columns: minmax(250px, .84fr) minmax(0, 1.16fr); gap: clamp(22px, 4vw, 48px); align-items: center; max-width: 1040px; margin: 0 auto; }
-.school-journey__notebook-paper { position: relative; padding: 18px; background: #e9dec8; box-shadow: 0 3px 13px rgb(56 45 27 / .13); }
+.school-journey__notebook-paper { position: relative; grid-column: 1; grid-row: 1; padding: 18px; background: #e9dec8; box-shadow: 0 3px 13px rgb(56 45 27 / .13); }
 .school-journey__notebook-paper img { display: block; width: 100%; max-height: 470px; object-fit: contain; }
 .school-journey__notebook-transcript { display: grid; gap: 10px; padding: 18px; color: #4a493d; background: #f6edda; font: 400 .92rem/1.6 Georgia, serif; }
 .school-journey__notebook-transcript strong { font-weight: 600; }
