@@ -23,3 +23,13 @@
 - `git diff --check`：通过。
 
 父审负责 App/offline 接线、全量门禁及学校流程真实浏览器验收；本记录不把这些尚未由本分支执行的验证标为已完成。B 的生产滤镜已由父审在实际 Chromium 页面复核，Safari 的磨砂动效未单独验证。
+
+## 2026-11-12 用户纠偏：物理形变与实际底图折射
+
+APPROVED，最终冻结068b230，完整日志glass-physics-gate-final.log以QUALITY GATE PASSED结束。716项/138文件、TypeScript/网页/离线构建、默认双轮A–K与扩展四幕、存档重载/清零/无网络/零运行错误、279文件86,768,887bytes及本机Chrome file全部通过。a69c38c首次物理节点全门禁亦通过，随后补热点分层，再以068b230完成最终全门禁。
+
+前版只有lerp位置与倾斜，没有速度形变；位移强度约4px且依赖backdrop输入，computed字符串不能证明用户看到折射。现以当前真实img的显示bbox/object-fit/object-position复制照片采样，filter primitive显式userSpace并将位移scale提高到64；镜片轮廓随速度旋转拉伸，样本层反向补偿，避免整体照片跟着旋转；角度/形状均停稳后才停帧。仍是前端视觉近似，不声称光学光线追踪。
+
+真实IAB鼠标通过scroll坐标0页仅移动指针，无运行时改DOM伪造：移动捕获scaleX1.115、Y.936，停下回1.00005/.99997，sample=true；保存同一位置无镜片对照、移动及停稳照片。A1提高手写热点层级，避免clone遮字；PhotoViewport将原单实例按钮移到透明marker-layer，复用同一planeStyle/worldTransform，父层pointer-events:none、按钮auto，手势和aria原样。A3真实放大/平移后两个transform一致，热点正常点开原拍立得；源码/定向回归同时核对缩放平移、区域拖动和轻点激活。
+
+证据：screenshots/glass-physics-baseline.png、glass-physics-moving.png、glass-physics-settled.png为位移/回弹初始对照；glass-physics-final-moving.png为热点上层修订后；glass-physics-a3-zoom-pan.png为查看器平移缩放。原生Chrome子代理仅确认照片载入，未捕获动态，不把该结果冒充动态验收；动态证据由父IAB取得。Safari磨砂动态未专项，触屏/reduce保留原回退。原学校/桌面/拍立得/素材/main保持，不打ZIP/上传。

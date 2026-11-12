@@ -1,5 +1,14 @@
 # 《暗潮》当前待办
 
+## 2026-11-12 玻璃物理效果纠偏（APPROVED，本地）
+
+用户纠偏已由Luna Max完成，最终产品/完整门禁068b230（执行bbb603e、9dfb356、c828cd5）。速度驱动dt弹簧追随、方向拉伸和停下回弹；显式复制当前真实照片显示几何，局部SVG位移scale64，形状层与样本逆变换分离，避免照片随轮廓旋转。A1热点在镜片上；PhotoViewport以单独透明marker-layer复用相同planeStyle/worldTransform，保留原按钮、手势、aria与坐标。
+
+主审真实IAB生产页捕获移动scaleX1.115/Y.936，停下回1.00005/.99997，sample=true；无镜片对照与移动/停稳截图见外层QA/glass-physics-*.png。A3放大、平移后两层transform相同，热点能打开原拍立得。716项/138文件、网页/离线构建、默认双轮A–K及扩展四幕/存档/清零/无网络/零运行错误、279文件86,768,887bytes校验、本机Chrome file均通过，最终glass-physics-gate-final.log。旧computed滤镜生效不是折射实测的充分证据，以下前轮记录保留为历史。
+
+定位src/design/liquidGlass/**与PhotoViewport的marker-layer；只显示动态跟随，按键拖动照片时让出操作，未接管拖拽事件。Safari磨砂动态未单独实测，触屏/reduce禁用回退保留；原学校、按钮、桌面、拍立得、素材与main不变。不ZIP、不上传。
+
+
 ## 2026-11-12 学校流程、液态玻璃与稀疏主按钮（APPROVED，本地）
 
 Luna Max产品已集成至codex/UX-DESIGNEER-20261110-review，最终产品与完整组合验收冻结19a61e2。716项/138文件、网页构建、默认双轮A–K及扩展四幕离线/存档重载/清零/无网络/零运行错误、279文件SHA和Mac Chrome file全部通过；1280×800与1440×900学校从记忆到浏览器实看通过。合同、实施、审查与证据见UX-SCHOOL-GLASS-20261111对应文档；外层03_测试与验收/UX-SCHOOL-GLASS-20261111保存日志/截图。

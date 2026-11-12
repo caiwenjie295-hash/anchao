@@ -4,6 +4,12 @@
 
 ## 产品决定
 
+### 2026-11-12 用户追加：玻璃物理感与真实折射（重新实施中）
+
+用户实看反馈现有透镜缺少拖拽形变和底图折射。前轮滤镜computed生效不能作为底图采样正确的充分证明。本次仅重开B，由原Luna Max在原独立执行树修改src/design/liquidGlass/**，必要时可修改PhotoViewport.tsx/test与A1光标接线以传递原图及显示几何，不改变其布局/加载/热点/缩放业务；其他已完成学校/按钮/拍立得/桌面只读。父负责合同、导航与真实生产验收。
+
+验收需观察鼠标快速移动/转向的速度形变与阻尼回弹，并在相同照片位置对比透镜内外纹理的真实位移；静态边框、高光、模糊及computed滤镜字符串不能替代效果验证。缩放/平移后底图采样须对齐，不抢拖动和热点事件；reduce/coarse及不支持环境保留可用回退，资源和监听清理保持。先提交诊断再实施，局部行为回归和生产构建后父实看；不ZIP、不上传。
+
 ### A 低密度关键按钮（按用户最新补充收窄）
 
 用户最新要求桌面控件保持平面，只有调查页等按钮较少时做立体按钮，覆盖此前“所有按钮”说法。采用Uiverse absoluteSTrange参考的主CTA硬阴影10→hover7→active0/下压5px，墨蓝/铜金/暖纸配色，圆角10px；只在低密度关键动作上用，不全局升级按钮。
@@ -36,7 +42,7 @@
 - src/App.tsx（只加press-buttons.css import）与src/design/press-buttons.css
 - src/design/liquidGlass/**
 - src/components/PhotoViewport.tsx及src/components/PhotoViewport.test.tsx、src/design/photoInteractions/PhotoViewportSpotlight.test.tsx（仅必要交互兼容）
-- src/components/PhotoViewport.cover.test.tsx（最终组合验收发现旧matchMedia mock把所有查询共用单个listener；仅修为按查询分别分发，不改既有控件/缩放/回焦断言）
+- src/components/PhotoViewport.cover.test.tsx（最终组合验收发现旧matchMedia mock把所有查询共用单个listener；修为按查询分别分发；后续玻璃分层允许新增照片/marker层几何与变换一致断言，不改既有控件/缩放/回焦/区域拖动断言）
 - src/scenes/act1/Act1SceneExperience.tsx及同名test（仅接入光标，不改原状态/布局）
 - src/scenes/act2/SchoolInvestigation.tsx、SchoolInvestigation.test.tsx、SchoolSymbolComparison.tsx、SchoolSymbolComparison.test.tsx
 - src/scenes/act2/schoolJourney/**
