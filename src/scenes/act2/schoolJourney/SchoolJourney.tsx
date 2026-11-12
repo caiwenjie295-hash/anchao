@@ -35,7 +35,12 @@ export function SchoolJourney({ manager, onReturnToDesktop }: { manager: StateMa
   const selectedSources = controller.school.selectedEvidenceIds;
   const knownSources = SCHOOL_SOURCE_DETAILS.filter((source) => controller.flags[source.flag] === true);
 
-  useEffect(() => { headingRef.current?.focus({ preventScroll: true }); }, [controller.step]);
+  useEffect(() => {
+    const heading = headingRef.current;
+    const scene = heading?.closest<HTMLElement>('.investigation-shell__scene');
+    if (scene) scene.scrollTop = 0;
+    heading?.focus({ preventScroll: true });
+  }, [controller.step]);
 
   return <section className="school-journey" aria-label="高中变化调查" data-school-step={controller.step}>
     <header className="school-journey__heading">

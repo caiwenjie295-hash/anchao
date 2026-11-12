@@ -73,7 +73,10 @@ describe('T05 school evidence journey', () => {
     await act(async () => { root.render(<SchoolInvestigation manager={manager} onReturnToDesktop={onReturnToDesktop} />); });
     for (let index = 0; index < 4; index += 1) await click(container.querySelector('[data-school-action="continue"]'));
     expect(container.querySelector('[data-school-step="compare"]')).not.toBeNull();
+    const scene = container.querySelector<HTMLElement>('.investigation-shell__scene')!;
+    scene.scrollTop = 360;
     await click(container.querySelector('[data-school-action="confirm-symbol"]'));
+    expect(scene.scrollTop).toBe(0);
     expect(manager.getState().modules.act2Research.school.symbolMatchConfirmed).toBe(true);
     expect(container.querySelector('[data-school-step="judgment"]')).not.toBeNull();
     expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account', 'rank-record', 'qiming-thankyou']);
