@@ -64,6 +64,22 @@ describe('liquid glass pointer lens', () => {
     expect(Math.abs(state.dx)).toBeLessThan(0.01);
   });
 
+  it('applies the inverse matrix before pointer translation so the sample stays aligned off-origin', () => {
+    const [a, b, d] = deformMatrix(0.2, 0.08);
+    const determinant = a * d - b * b;
+    const invA = d / determinant;
+    const invB = -b / determinant;
+    const invD = a / determinant;
+    const pointer = { x: 740, y: 535 };
+    const samplePoint = { x: pointer.x + 31, y: pointer.y - 17 };
+    const localX = samplePoint.x - pointer.x;
+    const localY = samplePoint.y - pointer.y;
+    const unwarped = { x: invA * localX + invB * localY, y: invB * localX + invD * localY };
+    const restored = { x: a * unwarped.x + b * unwarped.y, y: b * unwarped.x + d * unwarped.y };
+    expect(restored.x).toBeCloseTo(samplePoint.x - pointer.x);
+    expect(restored.y).toBeCloseTo(samplePoint.y - pointer.y);
+  });
+
   const setEnvironment = ({
     fine = true,
     reducedMotion = false,

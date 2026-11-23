@@ -231,7 +231,6 @@ export function LiquidGlassCursor({
     const overlayImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
     let cachedMarks: HTMLElement[] = [];
     let markStyles: CSSStyleDeclaration[] = [];
-    let markCenters: Array<{ x: number; y: number }> = [];
     let overlayMaskStyle: CSSStyleDeclaration | null = null;
     let hotspotBounds: HotspotTintBounds[] = [];
     let cachedHostRect = host.getBoundingClientRect();
@@ -262,13 +261,11 @@ export function LiquidGlassCursor({
           mirror.textContent = mark.textContent;
           mirror.setAttribute('aria-hidden', 'true');
           syncStoryMarkStyle(mirror, markStyles[index], mark.offsetWidth > 0 ? bounds.width / mark.offsetWidth : 1, mark.offsetHeight > 0 ? bounds.height / mark.offsetHeight : 1, maskOpacity);
+          mirror.style.left = `${bounds.left + bounds.width / 2 - cachedHostRect.left + MAP_W / 2}px`;
+          mirror.style.top = `${bounds.top + bounds.height / 2 - cachedHostRect.top + MAP_H / 2}px`;
           return mirror;
         }));
       }
-      markCenters = cachedMarks.map((mark) => {
-        const bounds = mark.getBoundingClientRect();
-        return { x: bounds.left + bounds.width / 2 - cachedHostRect.left, y: bounds.top + bounds.height / 2 - cachedHostRect.top };
-      });
       hotspotBounds = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
         const bounds = marker.getBoundingClientRect();
         return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
@@ -387,12 +384,6 @@ export function LiquidGlassCursor({
       sampleContent?.style.setProperty('--glass-sample-x', `${-relativeX}px`);
       sampleContent?.style.setProperty('--glass-sample-y', `${-relativeY}px`);
       sample?.setAttribute('data-sampled', backgroundSample?.dataset.ready === 'true' ? 'true' : 'false');
-      cachedMarks.forEach((_mark, index) => {
-        const mirror = markLayer?.children[index] as HTMLSpanElement | undefined;
-        if (!mirror) return;
-        mirror.style.left = `${markCenters[index].x - relativeX + MAP_W / 2}px`;
-        mirror.style.top = `${markCenters[index].y - relativeY + MAP_H / 2}px`;
-      });
       lens.style.setProperty('--glass-x', `${relativeX}px`);
       lens.style.setProperty('--glass-y', `${relativeY}px`);
       const [xx, xy, yy] = deformMatrix(motion.dx, motion.dy);

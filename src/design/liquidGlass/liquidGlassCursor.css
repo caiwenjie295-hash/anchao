@@ -14,7 +14,7 @@
 .act1-scene .photo-viewport__marker--region.photo-viewport__marker--hinted:not(:focus-visible),.act3-investigation .photo-viewport__marker--region.photo-viewport__marker--hinted:not(:focus-visible){border-color:transparent!important;outline:0!important;background:radial-gradient(ellipse at center,rgb(255 211 116 / 18%) 0,transparent 72%)!important;box-shadow:none!important}
 @keyframes soft-hotspot-pulse{to{filter:brightness(1.28);transform:translate(-50%,-50%) scale(1.08)}}
 .liquid-glass-cursor__sample{position:absolute;left:-32px;top:-32px;width:232px;height:164px;overflow:hidden;border-radius:inherit;pointer-events:none;filter:saturate(1.2) brightness(1.035)}
-.liquid-glass-cursor__sample-content{position:absolute;inset:0;transform:translate3d(var(--glass-sample-x,0),var(--glass-sample-y,0),0) matrix(var(--glass-inv-xx,1),var(--glass-inv-xy,0),var(--glass-inv-xy,0),var(--glass-inv-yy,1),0,0);transform-origin:center}
+.liquid-glass-cursor__sample-content{position:absolute;inset:0;transform:matrix(var(--glass-inv-xx,1),var(--glass-inv-xy,0),var(--glass-inv-xy,0),var(--glass-inv-yy,1),0,0) translate3d(var(--glass-sample-x,0),var(--glass-sample-y,0),0);transform-origin:center}
 .liquid-glass-cursor__sample[data-sampled="false"]{display:none}
 .liquid-glass-cursor[data-mode="frost"] .liquid-glass-cursor__sample{filter:blur(2px) saturate(1.2) brightness(1.04)}
 .liquid-glass-cursor__sample-image{position:absolute;top:0;left:0;display:block;max-width:none;pointer-events:none;user-select:none}
