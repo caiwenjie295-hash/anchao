@@ -506,8 +506,8 @@ export function LiquidGlassCursor({
     host.addEventListener('pointerleave', onPointerLeave);
     host.addEventListener('pointercancel', clear);
     host.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointerup', onPointerUp);
-    window.addEventListener('pointercancel', clear);
+    window.addEventListener('pointerup', onPointerUp, true);
+    window.addEventListener('pointercancel', clear, true);
     host.addEventListener('focusin', onFocusIn);
     host.addEventListener('focusout', onFocusOut);
     window.addEventListener('blur', onBlur);
@@ -525,8 +525,8 @@ export function LiquidGlassCursor({
       host.removeEventListener('pointerleave', onPointerLeave);
       host.removeEventListener('pointercancel', clear);
       host.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-      window.removeEventListener('pointercancel', clear);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', clear, true);
       host.removeEventListener('focusin', onFocusIn);
       host.removeEventListener('focusout', onFocusOut);
       window.removeEventListener('blur', onBlur);

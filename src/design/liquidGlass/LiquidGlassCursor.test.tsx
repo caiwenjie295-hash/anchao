@@ -142,7 +142,7 @@ describe('liquid glass pointer lens', () => {
         <div className="photo-viewport__controls"><button type="button">缩放</button></div>
         <div className="photo-viewport__marker-layer">
           <div className="photo-viewport__marker-plane">
-            <button className="photo-viewport__marker" type="button">热点</button>
+            <button className="photo-viewport__marker" type="button" onPointerUp={(event) => event.stopPropagation()}>热点</button>
           </div>
         </div>
       </div>,
@@ -282,7 +282,7 @@ describe('liquid glass pointer lens', () => {
     });
     expect(lens.dataset.visible).toBe('true');
     expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeGreaterThan(1.02);
-    await pointerAction(window.document.body, 'pointerup', 230, 120);
+    await pointerAction(marker, 'pointerup', 230, 120);
     await pointerMove(host, 230, 120, 0);
     await act(async () => {
       let timestamp = 640;
