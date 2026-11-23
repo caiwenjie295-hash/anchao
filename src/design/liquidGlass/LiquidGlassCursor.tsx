@@ -169,7 +169,7 @@ function readMode(): LiquidGlassMode {
     svgDisplacementFilter = typeof CSS !== 'undefined'
       && CSS.supports('filter', 'url(#liquid-glass-displacement)');
   } catch {
-    svgBackdropFilter = false;
+    svgDisplacementFilter = false;
   }
   const radialMapAvailable = typeof document !== 'undefined'
     && typeof HTMLCanvasElement !== 'undefined'
@@ -223,22 +223,43 @@ export function LiquidGlassCursor({
     let currentY = 0;
     let springVelocityX = 0;
     let springVelocityY = 0;
-    let lastPointerX = 0;
-    let lastPointerY = 0;
-    let lastPointerAt = 0;
     let lastFrameAt = 0;
     const motion: LensMotionState = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0 };
     const sourceImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
     const overlayImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
     let cachedMarks: HTMLElement[] = [];
     let markStyles: CSSStyleDeclaration[] = [];
+    let markCenters: Array<{ x: number; y: number }> = [];
     let overlayMaskStyle: CSSStyleDeclaration | null = null;
     let hotspotBounds: HotspotTintBounds[] = [];
+    const markLayer = lens.querySelector<HTMLElement>('.liquid-glass-cursor__sample-marks');
+    const sampleStyleCache = new WeakMap<HTMLImageElement, CSSStyleDeclaration>();
+    if (sourceImageRef) sampleStyleCache.set(sourceImageRef, getComputedStyle(sourceImageRef));
+    if (overlayImageRef) sampleStyleCache.set(overlayImageRef, getComputedStyle(overlayImageRef));
     const refreshGeometryCache = () => {
       cachedMarks = [...host.querySelectorAll<HTMLElement>('.photo-viewport__image-overlay .wide-photo-original__mark')];
       markStyles = cachedMarks.map((mark) => getComputedStyle(mark));
       const overlay = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
       overlayMaskStyle = overlay ? getComputedStyle(overlay) : null;
+      const hostRect = host.getBoundingClientRect();
+      const overlayRect = overlay?.getBoundingClientRect();
+      if (markLayer) {
+        markLayer.replaceChildren(...cachedMarks.map((mark, index) => {
+          const bounds = mark.getBoundingClientRect();
+          const maskOpacity = overlayRect && overlayMaskStyle
+            ? storyMarkEdgeMaskOpacity(overlayMaskStyle.maskImage || overlayMaskStyle.webkitMaskImage, bounds.left + bounds.width / 2, overlayRect.left, overlayRect.width)
+            : 1;
+          const mirror = document.createElement('span');
+          mirror.textContent = mark.textContent;
+          mirror.setAttribute('aria-hidden', 'true');
+          syncStoryMarkStyle(mirror, markStyles[index], mark.offsetWidth > 0 ? bounds.width / mark.offsetWidth : 1, mark.offsetHeight > 0 ? bounds.height / mark.offsetHeight : 1, maskOpacity);
+          return mirror;
+        }));
+      }
+      markCenters = cachedMarks.map((mark) => {
+        const bounds = mark.getBoundingClientRect();
+        return { x: bounds.left + bounds.width / 2 - hostRect.left, y: bounds.top + bounds.height / 2 - hostRect.top };
+      });
       hotspotBounds = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
         const bounds = marker.getBoundingClientRect();
         return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
@@ -254,7 +275,8 @@ export function LiquidGlassCursor({
         return;
       }
       const sourceRect = source.getBoundingClientRect();
-      const sourceStyle = getComputedStyle(source);
+      const sourceStyle = sampleStyleCache.get(source);
+      if (!sourceStyle) return;
       const sourceUrl = source.currentSrc || source.src;
       if (sourceUrl && sample.src !== sourceUrl) sample.src = sourceUrl;
       sample.style.width = `${sourceRect.width}px`;
@@ -326,7 +348,6 @@ export function LiquidGlassCursor({
       dragEligible = false;
       hideWhenSettled = false;
       hasTarget = false;
-      lastPointerAt = 0;
       lastFrameAt = 0;
       springVelocityX = 0;
       springVelocityY = 0;
@@ -355,34 +376,17 @@ export function LiquidGlassCursor({
       const tiltY = ((relativeX / Math.max(rect.width, 1)) - 0.5) * 5;
       const sample = sampleImageRef.current?.parentElement;
       const backgroundSample = sampleImageRef.current;
-      const overlaySample = sample?.querySelector<HTMLImageElement>('.liquid-glass-cursor__sample-overlay-image') ?? null;
+      const overlaySample = sampleImageRef.current?.nextElementSibling as HTMLImageElement | null;
       const sourceImage = sourceImageRef;
       const overlayImage = overlayImageRef;
       syncSampleImage(backgroundSample, sourceImage, rect, relativeX, relativeY);
       syncSampleImage(overlaySample, overlayImage, rect, relativeX, relativeY);
       sample?.setAttribute('data-sampled', backgroundSample?.dataset.ready === 'true' ? 'true' : 'false');
-      const marks = cachedMarks;
-      const markLayer = sample?.querySelector<HTMLElement>('.liquid-glass-cursor__sample-marks');
-      if (markLayer && markLayer.childElementCount !== marks.length) {
-        markLayer.replaceChildren(...marks.map(() => document.createElement('span')));
-      }
-      marks.forEach((mark, index) => {
+      cachedMarks.forEach((_mark, index) => {
         const mirror = markLayer?.children[index] as HTMLSpanElement | undefined;
         if (!mirror) return;
-        const bounds = mark.getBoundingClientRect();
-        const markStyle = markStyles[index];
-        const overlayBounds = overlayImage?.getBoundingClientRect();
-        const maskStyle = overlayImage ? overlayMaskStyle : null;
-        const maskOpacity = overlayBounds && maskStyle
-          ? storyMarkEdgeMaskOpacity(maskStyle.maskImage || maskStyle.webkitMaskImage, bounds.left + bounds.width / 2, overlayBounds.left, overlayBounds.width)
-          : 1;
-        const scaleX = mark.offsetWidth > 0 ? bounds.width / mark.offsetWidth : 1;
-        const scaleY = mark.offsetHeight > 0 ? bounds.height / mark.offsetHeight : 1;
-        mirror.textContent = mark.textContent;
-        mirror.setAttribute('aria-hidden', 'true');
-        syncStoryMarkStyle(mirror, markStyle, scaleX, scaleY, maskOpacity);
-        mirror.style.left = `${bounds.left + bounds.width / 2 - rect.left - relativeX + LENS_RADIUS}px`;
-        mirror.style.top = `${bounds.top + bounds.height / 2 - rect.top - relativeY + LENS_RADIUS}px`;
+        mirror.style.left = `${markCenters[index].x - relativeX + MAP_W / 2}px`;
+        mirror.style.top = `${markCenters[index].y - relativeY + MAP_H / 2}px`;
       });
       lens.style.setProperty('--glass-x', `${relativeX}px`);
       lens.style.setProperty('--glass-y', `${relativeY}px`);
@@ -426,20 +430,8 @@ export function LiquidGlassCursor({
       const nextX = event.clientX;
       const nextY = event.clientY;
       if (event.buttons === 0) hideWhenSettled = false;
-      const now = performance.now();
-      if (lastPointerAt) {
-        const elapsed = Math.max(1 / 240, Math.min(0.08, (now - lastPointerAt) / 1000));
-        const deltaX = nextX - lastPointerX;
-        const deltaY = nextY - lastPointerY;
-        const speed = Math.hypot(deltaX, deltaY) / elapsed;
-        targetX = nextX + deltaX / elapsed * 0.025;
-        targetY = nextY + deltaY / elapsed * 0.025;
-      }
       targetX = nextX;
       targetY = nextY;
-      lastPointerX = nextX;
-      lastPointerY = nextY;
-      lastPointerAt = now;
       if (!hasTarget) {
         currentX = targetX;
         currentY = targetY;
@@ -453,8 +445,10 @@ export function LiquidGlassCursor({
     };
     const onFocusIn = (event: FocusEvent) => {
       const target = event.target;
-      if (target instanceof HTMLElement && target.matches(':focus-visible')) host.dataset.glassKeyboardActive = 'true';
-      clear();
+      if (target instanceof HTMLElement && target.matches(':focus-visible')) {
+        host.dataset.glassKeyboardActive = 'true';
+        clear();
+      } else if (!dragEligible) clear();
     };
     const onFocusOut = () => {
       queueMicrotask(() => {
@@ -476,9 +470,6 @@ export function LiquidGlassCursor({
         springVelocityX = 0;
         springVelocityY = 0;
         motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
-        lastPointerAt = performance.now();
-        lastPointerX = event.clientX;
-        lastPointerY = event.clientY;
         lastFrameAt = 0;
         hasTarget = true;
         lens.style.setProperty('--glass-x', `${event.clientX - rect.left}px`);
@@ -498,6 +489,13 @@ export function LiquidGlassCursor({
     const onPointerLeave = () => { if (!dragEligible) clear(); };
     const onBlur = () => clear();
     const onViewportChange = () => { clear(); refreshGeometryCache(); };
+    const geometryObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
+      if (records.some(({ target }) => target instanceof Element && target.closest('.photo-viewport__plane, .photo-viewport__marker-layer, .photo-viewport__image-overlay'))) refreshGeometryCache();
+    });
+    geometryObserver?.observe(host, { subtree: true, attributes: true, attributeFilter: ['style', 'class', 'disabled', 'src'] });
+    const imageLoad = () => { if (sourceImageRef) sampleStyleCache.set(sourceImageRef, getComputedStyle(sourceImageRef)); if (overlayImageRef) sampleStyleCache.set(overlayImageRef, getComputedStyle(overlayImageRef)); refreshGeometryCache(); };
+    sourceImageRef?.addEventListener('load', imageLoad);
+    overlayImageRef?.addEventListener('load', imageLoad);
 
     updateMode();
     host.addEventListener('pointermove', onPointerMove);
@@ -531,6 +529,9 @@ export function LiquidGlassCursor({
       window.removeEventListener('resize', onViewportChange);
       window.removeEventListener('scroll', onViewportChange, true);
       media.forEach((query) => query.removeEventListener?.('change', updateMode));
+      geometryObserver?.disconnect();
+      sourceImageRef?.removeEventListener('load', imageLoad);
+      overlayImageRef?.removeEventListener('load', imageLoad);
       delete host.dataset.glassKeyboardActive;
     };
   }, [enabled, hostRef, resourceKey, hotspotTint]);

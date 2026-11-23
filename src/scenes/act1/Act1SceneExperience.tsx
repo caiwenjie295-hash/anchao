@@ -160,9 +160,9 @@ function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { sta
       {activeHotspot && <SceneClueFocus
         hotspot={activeHotspot}
         imageSrc={activeHotspot.imageAssetId && assetLoader.isAvailable(activeHotspot.imageAssetId) ? assetLoader.get(activeHotspot.imageAssetId)?.src : undefined}
-        backgroundSrc={visibleBackground}
+        backgroundSrc={background}
         cropFocusPoint={useFullSceneBackground || useWideBackground ? (() => {
-          const marker = photoMarkers.find((item) => item.id === activeHotspot.id);
+          const marker = rawPhotoMarkers.find((item) => item.id === activeHotspot.id);
           return marker ? { x: marker.x, y: marker.y } : undefined;
         })() : undefined}
         onClose={() => setActiveHotspot(null)}

@@ -518,10 +518,8 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
         stage={stage}
         hotspot={lensHotspot}
         lens={lens}
-        sceneSrc={useFullScene ? displayedPhotoSrc : assetSrc}
-        photoPoint={useFullScene
-          ? photoHotspots.find((marker) => marker.id === lensHotspot.clueId)
-          : act3PhotoLayout[lens.id]?.[lensHotspot.clueId]}
+        sceneSrc={assetSrc}
+        photoPoint={act3PhotoLayout[lens.id]?.[lensHotspot.clueId]}
       />
       {lensHotspot.observation
         ? <p>{lensHotspot.observation}</p>
