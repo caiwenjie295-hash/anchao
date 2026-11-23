@@ -423,8 +423,8 @@ export function LiquidGlassCursor({
     const onPointerDown = (event: PointerEvent) => {
       delete host.dataset.glassKeyboardActive;
       const target = event.target;
-      const photoSurface = target instanceof Element && target.closest('.photo-viewport__plane, .scene-image-frame');
-      const blockedTarget = target instanceof Element && target.closest('button, summary, a, input, select, textarea, [role="button"], [data-photo-control], .photo-viewport__overlay, .photo-viewport__controls, .photo-viewport__marker, .scene-hotspot');
+      const photoSurface = target instanceof Element && target.closest('.photo-viewport__plane, .scene-image-frame, .photo-viewport__marker-layer');
+      const blockedTarget = target instanceof Element && target.closest('button:not(.photo-viewport__marker), summary, a, input, select, textarea, [role="button"], [data-photo-control], .photo-viewport__overlay, .photo-viewport__controls, .scene-hotspot');
       if (event.button === 0 && photoSurface && !blockedTarget) {
         dragEligible = true;
         const rect = host.getBoundingClientRect();

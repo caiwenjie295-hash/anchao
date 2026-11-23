@@ -98,7 +98,11 @@ describe('liquid glass pointer lens', () => {
         <div className="photo-viewport__plane"><img src="/fixture-photo.jpg" alt="" /></div>
         <div className="photo-viewport__image-overlay"><div className="wide-photo-original"><img src="/fixture-original.jpg" alt="" /><span className="wide-photo-original__mark">启明</span></div></div>
         <div className="photo-viewport__controls"><button type="button">缩放</button></div>
-        <button className="photo-viewport__marker" type="button">热点</button>
+        <div className="photo-viewport__marker-layer">
+          <div className="photo-viewport__marker-plane">
+            <button className="photo-viewport__marker" type="button">热点</button>
+          </div>
+        </div>
       </div>,
     ));
     host = container.querySelector<HTMLDivElement>('.photo-host')!;
@@ -223,9 +227,31 @@ describe('liquid glass pointer lens', () => {
 
     await pointerMove(host.querySelector('.photo-viewport__controls button')!, 240, 120);
     expect(lens.dataset.visible).toBe('false');
-    await pointerMove(host.querySelector('.photo-viewport__marker')!, 150, 90);
-    await act(async () => { rafCallbacks.shift()?.(32); });
+    const marker = host.querySelector<HTMLButtonElement>('.photo-viewport__marker')!;
+    await pointerAction(marker, 'pointerdown', 160, 100);
+    await pointerMove(marker, 230, 120, 1);
+    await act(async () => {
+      let timestamp = 320;
+      for (let step = 0; step < 18; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
     expect(lens.dataset.visible).toBe('true');
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
+    await pointerAction(window.document.body, 'pointerup', 230, 120);
+    await act(async () => {
+      let timestamp = 640;
+      for (let step = 0; step < 80; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
+    expect(lens.dataset.visible).toBe('false');
     await pointerMove(host, 260, 140, 1);
     expect(lens.dataset.visible).toBe('false');
 
