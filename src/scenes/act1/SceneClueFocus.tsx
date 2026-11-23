@@ -7,11 +7,12 @@ export interface SceneClueFocusProps {
   hotspot: SceneHotspot;
   imageSrc?: string;
   backgroundSrc?: string;
+  cropFocusPoint?: { x: number; y: number };
   onClose: () => void;
 }
 
 /** A transient, non-persisted close-up for a scene observation. */
-export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: SceneClueFocusProps) {
+export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, cropFocusPoint, onClose }: SceneClueFocusProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
@@ -21,13 +22,16 @@ export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: Sc
   onCloseRef.current = onClose;
   const titleId = `scene-clue-focus-${hotspot.id}`;
   const descriptionId = `${titleId}-description`;
-  const focusX = hotspot.position.x + hotspot.position.width / 2;
-  const focusY = hotspot.position.y + hotspot.position.height / 2;
+  const focusX = cropFocusPoint?.x ?? (hotspot.position.x + hotspot.position.width / 2) / 100;
+  const focusY = cropFocusPoint?.y ?? (hotspot.position.y + hotspot.position.height / 2) / 100;
   const isIndependentImage = Boolean(imageSrc);
   const activeImageSrc = isIndependentImage ? imageSrc : backgroundSrc;
   const imageUrl = activeImageSrc && retryAttempt > 0
     ? `${activeImageSrc}${activeImageSrc.includes('?') ? '&' : '?'}retry=${retryAttempt}`
     : activeImageSrc;
+  const needsWallMarkOverlay = hotspot.sceneId === 'SCENE_A1_H_001'
+    && (hotspot.hotspotKind === 'graffiti' || hotspot.hotspotKind === 'aw-mark')
+    && !isIndependentImage;
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -93,9 +97,10 @@ export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: Sc
               key={`${hotspot.id}-${retryAttempt}`}
               src={imageUrl}
               alt=""
-              style={{ transform: `translate(${Math.round((0.5 - focusX / 100) * 225 * 1000) / 1000}%, ${Math.round((0.5 - focusY / 100) * 225 * 1000) / 1000}%) scale(2.25)` }}
+              style={{ transform: `translate(${Math.round((0.5 - focusX) * 225 * 1000) / 1000}%, ${Math.round((0.5 - focusY) * 225 * 1000) / 1000}%) scale(2.25)` }}
               onError={() => setImageFailed(true)}
             />
+            {needsWallMarkOverlay && <span className="scene-clue-focus__mark-overlay" aria-hidden="true">{hotspot.label}</span>}
           </PolaroidPhoto>
         ) : <div className="scene-clue-focus__image-fallback" role="status">
           <p>{imageFailed ? '照片暂时无法显示，下面的观察记录仍可阅读。' : '相关照片暂不可用，下面的观察记录仍可阅读。'}</p>

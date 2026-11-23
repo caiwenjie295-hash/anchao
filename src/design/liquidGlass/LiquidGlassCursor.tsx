@@ -3,6 +3,56 @@ import './liquidGlassCursor.css';
 
 const LENS_SIZE = 128;
 const LENS_RADIUS = LENS_SIZE / 2;
+const HOTSPOT_TINT_RANGE = 230;
+
+export function storyMarkEdgeMaskOpacity(maskImage: string, x: number, imageLeft: number, imageWidth: number): number {
+  if (maskImage === 'none' || imageWidth <= 0 || !/linear-gradient\(\s*90deg/i.test(maskImage) || !/transparent/i.test(maskImage)) return 1;
+  const stops = [...maskImage.matchAll(/([\d.]+)%/g)].map((match) => Number(match[1]) / 100);
+  if (stops.length < 4) return 1;
+  const fadeInEnd = stops[1];
+  const fadeOutStart = stops[stops.length - 2];
+  const point = (x - imageLeft) / imageWidth;
+  if (point <= 0 || point >= 1) return 0;
+  return Math.max(0, Math.min(1, point / fadeInEnd, (1 - point) / (1 - fadeOutStart)));
+}
+
+export function syncStoryMarkStyle(mirror: HTMLSpanElement, computed: CSSStyleDeclaration, scaleX: number, scaleY: number, maskOpacity = 1) {
+  mirror.style.fontFamily = computed.fontFamily;
+  mirror.style.fontSize = computed.fontSize;
+  mirror.style.fontWeight = computed.fontWeight;
+  mirror.style.fontStyle = computed.fontStyle;
+  mirror.style.fontStretch = computed.fontStretch;
+  mirror.style.lineHeight = computed.lineHeight;
+  mirror.style.letterSpacing = computed.letterSpacing;
+  mirror.style.wordSpacing = computed.wordSpacing;
+  mirror.style.color = computed.color;
+  mirror.style.textShadow = computed.textShadow;
+  mirror.style.textDecoration = computed.textDecoration;
+  mirror.style.textTransform = computed.textTransform;
+  mirror.style.whiteSpace = computed.whiteSpace;
+  mirror.style.fontKerning = computed.fontKerning;
+  mirror.style.fontFeatureSettings = computed.fontFeatureSettings;
+  mirror.style.fontVariant = computed.fontVariant;
+  mirror.style.webkitTextStroke = computed.webkitTextStroke;
+  mirror.style.opacity = String(Number(computed.opacity || 1) * maskOpacity);
+  mirror.style.position = 'absolute';
+  mirror.style.transform = `translate(-50%, -50%) scale(${scaleX}, ${scaleY})`;
+  mirror.style.transformOrigin = 'center';
+  mirror.style.zIndex = '1';
+  mirror.style.pointerEvents = 'none';
+}
+
+export interface HotspotTintBounds { left: number; right: number; top: number; bottom: number }
+
+export function hotspotTintProximity(x: number, y: number, targets: HotspotTintBounds[], range = HOTSPOT_TINT_RANGE): number {
+  if (!targets.length || range <= 0) return 0;
+  const distance = targets.reduce((nearest, target) => {
+    const dx = Math.max(target.left - x, 0, x - target.right);
+    const dy = Math.max(target.top - y, 0, y - target.bottom);
+    return Math.min(nearest, Math.hypot(dx, dy));
+  }, Number.POSITIVE_INFINITY);
+  return Math.max(0, Math.min(1, 1 - distance / range));
+}
 
 export type LiquidGlassMode = 'disabled' | 'refract' | 'frost';
 
@@ -93,10 +143,12 @@ export function LiquidGlassCursor({
   hostRef,
   resourceKey,
   enabled = true,
+  hotspotTint = false,
 }: {
   hostRef: RefObject<HTMLElement | null>;
   resourceKey: string;
   enabled?: boolean;
+  hotspotTint?: boolean;
 }) {
   const lensRef = useRef<HTMLDivElement>(null);
   const sampleImageRef = useRef<HTMLImageElement>(null);
@@ -136,6 +188,27 @@ export function LiquidGlassCursor({
     let targetAngle = 0;
     let currentAngle = 0;
     let hasTarget = false;
+    let dragEligible = false;
+    let hideWhenSettled = false;
+    const syncSampleImage = (sample: HTMLImageElement | null, source: HTMLImageElement | null, frameRect: DOMRect, relativeX: number, relativeY: number) => {
+      if (!sample || !source || !source.complete || source.naturalWidth <= 0) {
+        sample?.setAttribute('data-ready', 'false');
+        return;
+      }
+      const sourceRect = source.getBoundingClientRect();
+      const sourceStyle = getComputedStyle(source);
+      const sourceUrl = source.currentSrc || source.src;
+      if (sourceUrl && sample.src !== sourceUrl) sample.src = sourceUrl;
+      sample.style.width = `${sourceRect.width}px`;
+      sample.style.height = `${sourceRect.height}px`;
+      sample.style.left = `${sourceRect.left - frameRect.left - relativeX + LENS_RADIUS}px`;
+      sample.style.top = `${sourceRect.top - frameRect.top - relativeY + LENS_RADIUS}px`;
+      sample.style.objectFit = sourceStyle.objectFit;
+      sample.style.objectPosition = sourceStyle.objectPosition;
+      sample.style.maskImage = sourceStyle.maskImage;
+      sample.style.webkitMaskImage = sourceStyle.webkitMaskImage;
+      sample.setAttribute('data-ready', 'true');
+    };
     const media = [
       window.matchMedia('(hover: hover) and (pointer: fine)'),
       window.matchMedia('(prefers-reduced-motion: reduce)'),
@@ -192,6 +265,8 @@ export function LiquidGlassCursor({
       }
     };
     const clear = () => {
+      dragEligible = false;
+      hideWhenSettled = false;
       hasTarget = false;
       lastPointerAt = 0;
       lastFrameAt = 0;
@@ -231,28 +306,47 @@ export function LiquidGlassCursor({
       const relativeY = currentY - rect.top;
       const tiltX = ((relativeY / Math.max(rect.height, 1)) - 0.5) * -5;
       const tiltY = ((relativeX / Math.max(rect.width, 1)) - 0.5) * 5;
-      const sampleImage = sampleImageRef.current;
+      const sample = sampleImageRef.current?.parentElement;
+      const backgroundSample = sampleImageRef.current;
+      const overlaySample = sample?.querySelector<HTMLImageElement>('.liquid-glass-cursor__sample-overlay-image') ?? null;
       const sourceImage = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
-      if (sampleImage && sourceImage?.complete && sourceImage.naturalWidth > 0) {
-        const sourceRect = sourceImage.getBoundingClientRect();
-        const sourceStyle = getComputedStyle(sourceImage);
-        const sourceUrl = sourceImage.currentSrc || sourceImage.src;
-        if (sourceUrl && sampleImage.src !== sourceUrl) sampleImage.src = sourceUrl;
-        sampleImage.style.width = `${sourceRect.width}px`;
-        sampleImage.style.height = `${sourceRect.height}px`;
-        sampleImage.style.left = `${sourceRect.left - rect.left - relativeX + LENS_RADIUS}px`;
-        sampleImage.style.top = `${sourceRect.top - rect.top - relativeY + LENS_RADIUS}px`;
-        sampleImage.style.objectFit = sourceStyle.objectFit;
-        sampleImage.style.objectPosition = sourceStyle.objectPosition;
-        sampleImage.parentElement?.setAttribute('data-sampled', 'true');
-      } else {
-        sampleImage?.parentElement?.setAttribute('data-sampled', 'false');
+      const overlayImage = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
+      syncSampleImage(backgroundSample, sourceImage, rect, relativeX, relativeY);
+      syncSampleImage(overlaySample, overlayImage, rect, relativeX, relativeY);
+      sample?.setAttribute('data-sampled', backgroundSample?.dataset.ready === 'true' ? 'true' : 'false');
+      const marks = [...host.querySelectorAll<HTMLElement>('.photo-viewport__image-overlay .wide-photo-original__mark')];
+      const markLayer = sample?.querySelector<HTMLElement>('.liquid-glass-cursor__sample-marks');
+      if (markLayer && markLayer.childElementCount !== marks.length) {
+        markLayer.replaceChildren(...marks.map(() => document.createElement('span')));
       }
+      marks.forEach((mark, index) => {
+        const mirror = markLayer?.children[index] as HTMLSpanElement | undefined;
+        if (!mirror) return;
+        const bounds = mark.getBoundingClientRect();
+        const markStyle = getComputedStyle(mark);
+        const overlayBounds = overlayImage?.getBoundingClientRect();
+        const maskStyle = overlayImage ? getComputedStyle(overlayImage) : null;
+        const maskOpacity = overlayBounds && maskStyle
+          ? storyMarkEdgeMaskOpacity(maskStyle.maskImage || maskStyle.webkitMaskImage, bounds.left + bounds.width / 2, overlayBounds.left, overlayBounds.width)
+          : 1;
+        const scaleX = mark.offsetWidth > 0 ? bounds.width / mark.offsetWidth : 1;
+        const scaleY = mark.offsetHeight > 0 ? bounds.height / mark.offsetHeight : 1;
+        mirror.textContent = mark.textContent;
+        mirror.setAttribute('aria-hidden', 'true');
+        syncStoryMarkStyle(mirror, markStyle, scaleX, scaleY, maskOpacity);
+        mirror.style.left = `${bounds.left + bounds.width / 2 - rect.left - relativeX + LENS_RADIUS}px`;
+        mirror.style.top = `${bounds.top + bounds.height / 2 - rect.top - relativeY + LENS_RADIUS}px`;
+      });
       lens.style.setProperty('--glass-x', `${relativeX}px`);
       lens.style.setProperty('--glass-y', `${relativeY}px`);
       lens.style.setProperty('--glass-tilt-x', `${tiltX}deg`);
       lens.style.setProperty('--glass-tilt-y', `${tiltY}deg`);
       lens.style.setProperty('--glass-angle', `${currentAngle}deg`);
+      const hotspotTargets = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
+        const markerRect = marker.getBoundingClientRect();
+        return { left: markerRect.left, right: markerRect.right, top: markerRect.top, bottom: markerRect.bottom };
+      }) : [];
+      lens.style.setProperty('--glass-hotspot-proximity', `${hotspotTintProximity(currentX, currentY, hotspotTargets)}`);
       lens.style.setProperty('--glass-scale-x', `${1 + currentStretch}`);
       lens.style.setProperty('--glass-scale-y', `${1 - currentStretch * 0.56}`);
       lens.style.setProperty('--glass-inverse-scale-x', `${1 / Math.max(0.75, 1 + currentStretch)}`);
@@ -263,13 +357,18 @@ export function LiquidGlassCursor({
       const shapeSettled = Math.abs(currentStretch) < 0.001 && Math.abs(stretchVelocity) < 0.008;
       const angleSettled = Math.abs(targetAngle) < 0.05 && Math.abs(currentAngle) < 0.05;
       if (!positionSettled || !shapeSettled || !angleSettled) frame = requestAnimationFrame(animate);
+      else if (hideWhenSettled && !dragEligible) {
+        hasTarget = false;
+        hideWhenSettled = false;
+        setVisible(lens, false);
+      }
     };
     const onPointerMove = (event: PointerEvent) => {
       if (modeRef.current === 'disabled' || (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen')) {
         clear();
         return;
       }
-      if (event.buttons !== 0 || host.dataset.glassKeyboardActive === 'true') {
+      if ((event.buttons !== 0 && !dragEligible) || host.dataset.glassKeyboardActive === 'true') {
         clear();
         return;
       }
@@ -280,6 +379,7 @@ export function LiquidGlassCursor({
       }
       const nextX = event.clientX;
       const nextY = event.clientY;
+      if (event.buttons === 0) hideWhenSettled = false;
       const now = performance.now();
       if (lastPointerAt) {
         const elapsed = Math.max(1 / 240, Math.min(0.08, (now - lastPointerAt) / 1000));
@@ -320,18 +420,51 @@ export function LiquidGlassCursor({
         }
       });
     };
-    const onPointerDown = () => {
+    const onPointerDown = (event: PointerEvent) => {
       delete host.dataset.glassKeyboardActive;
+      const target = event.target;
+      const photoSurface = target instanceof Element && target.closest('.photo-viewport__plane, .scene-image-frame');
+      const blockedTarget = target instanceof Element && target.closest('button, summary, a, input, select, textarea, [role="button"], [data-photo-control], .photo-viewport__overlay, .photo-viewport__controls, .photo-viewport__marker, .scene-hotspot');
+      if (event.button === 0 && photoSurface && !blockedTarget) {
+        dragEligible = true;
+        const rect = host.getBoundingClientRect();
+        targetX = currentX = event.clientX;
+        targetY = currentY = event.clientY;
+        springVelocityX = 0;
+        springVelocityY = 0;
+        currentStretch = targetStretch = stretchVelocity = 0;
+        currentAngle = targetAngle = 0;
+        lastPointerAt = performance.now();
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+        lastFrameAt = 0;
+        hasTarget = true;
+        lens.style.setProperty('--glass-x', `${event.clientX - rect.left}px`);
+        lens.style.setProperty('--glass-y', `${event.clientY - rect.top}px`);
+        setVisible(lens, true);
+        return;
+      }
       clear();
     };
+    const onPointerUp = () => {
+      if (!dragEligible) return;
+      dragEligible = false;
+      hideWhenSettled = true;
+      targetStretch = 0;
+      targetAngle = 0;
+      if (!frame && hasTarget) frame = requestAnimationFrame(animate);
+    };
+    const onPointerLeave = () => { if (!dragEligible) clear(); };
     const onBlur = () => clear();
     const onViewportChange = () => clear();
 
     updateMode();
     host.addEventListener('pointermove', onPointerMove);
-    host.addEventListener('pointerleave', clear);
+    host.addEventListener('pointerleave', onPointerLeave);
     host.addEventListener('pointercancel', clear);
     host.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', clear);
     host.addEventListener('focusin', onFocusIn);
     host.addEventListener('focusout', onFocusOut);
     window.addEventListener('blur', onBlur);
@@ -346,9 +479,11 @@ export function LiquidGlassCursor({
       activeMapUrl = null;
       clear();
       host.removeEventListener('pointermove', onPointerMove);
-      host.removeEventListener('pointerleave', clear);
+      host.removeEventListener('pointerleave', onPointerLeave);
       host.removeEventListener('pointercancel', clear);
       host.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', clear);
       host.removeEventListener('focusin', onFocusIn);
       host.removeEventListener('focusout', onFocusOut);
       window.removeEventListener('blur', onBlur);
@@ -357,7 +492,7 @@ export function LiquidGlassCursor({
       media.forEach((query) => query.removeEventListener?.('change', updateMode));
       delete host.dataset.glassKeyboardActive;
     };
-  }, [enabled, hostRef, resourceKey]);
+  }, [enabled, hostRef, resourceKey, hotspotTint]);
 
   if (!enabled) return null;
   return <>
@@ -379,7 +514,7 @@ export function LiquidGlassCursor({
           className="liquid-glass-cursor__sample"
           data-sampled="false"
           style={mode === 'refract' && filterMapUrl ? { filter: `url(#${filterId}) saturate(1.16) brightness(1.035)` } : undefined}
-        ><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /></span>
+        ><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /><img className="liquid-glass-cursor__sample-image liquid-glass-cursor__sample-overlay-image" alt="" aria-hidden="true" draggable="false" /><span className="liquid-glass-cursor__sample-marks" aria-hidden="true" /></span>
         <span className="liquid-glass-cursor__tint" />
         <span className="liquid-glass-cursor__rim" />
         <span className="liquid-glass-cursor__glint" />

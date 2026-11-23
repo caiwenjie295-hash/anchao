@@ -87,4 +87,23 @@ describe('Act1SceneExperience transitions', () => {
     expect(container.querySelector('.photo-viewport__marker--hinted')).not.toBeNull();
     vi.useRealTimers();
   });
+
+  it('retries the full-scene source first after both it and the original photo fail', async () => {
+    stateManager.startJourney(act1Scenes[0].id);
+    await act(async () => { root.render(<Act1SceneExperience state={stateManager.getState()} />); });
+    const photo = () => container.querySelector<HTMLImageElement>('.photo-viewport__plane img')!;
+    expect(photo().getAttribute('src')).toContain('IMG_A1_G_001');
+    expect(photo().getAttribute('src')).toContain('ux-photo-full-20261115');
+
+    await act(async () => { photo().dispatchEvent(new Event('error')); });
+    expect(photo().getAttribute('src')).toContain('compressed');
+    expect(photo().getAttribute('src')).not.toContain('ux-photo-full-20261115');
+
+    await act(async () => { photo().dispatchEvent(new Event('error')); });
+    const retry = container.querySelector<HTMLButtonElement>('.photo-viewport__retry');
+    expect(retry?.textContent).toBe('重试加载照片');
+    await act(async () => { retry!.click(); });
+    expect(photo().getAttribute('src')).toContain('ux-photo-full-20261115');
+    expect(photo().getAttribute('src')).toContain('retry=1');
+  });
 });

@@ -118,6 +118,8 @@ describe('PolaroidPhoto', () => {
     const card = render();
     expect(card.querySelector('img')?.getAttribute('alt')).toBe('现场纸片近景');
     expect(card.querySelector('figcaption')?.textContent).toBe('实物细节');
+    expect(card.querySelector('.polaroid-photo__viewport')?.contains(card.querySelector('img'))).toBe(true);
+    expect(card.querySelector('.polaroid-photo__viewport')?.contains(card.querySelector('figcaption'))).toBe(false);
     move(card, 900, -50);
     flushAnimationFrame();
     expect(card.style.getPropertyValue('--polaroid-tilt-x')).toBe('3.00deg');

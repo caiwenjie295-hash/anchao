@@ -24,16 +24,17 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border: 1px solid rgb(246 243 229 / 52%);
+  border: 1px solid color-mix(in srgb, rgb(246 243 229 / 52%), rgb(255 190 65 / calc(var(--glass-hotspot-proximity, 0) * 100%)));
   border-radius: 50%;
   transform: rotateZ(var(--glass-angle, 0deg)) scale(var(--glass-scale-x, 1), var(--glass-scale-y, 1));
   transform-origin: center;
   will-change: transform;
   background:
+    radial-gradient(circle at center, rgb(255 194 71 / calc(var(--glass-hotspot-proximity, 0) * .34)), transparent 76%),
     radial-gradient(ellipse at 28% 20%, rgb(255 255 255 / 48%), transparent 33%),
     radial-gradient(ellipse at 72% 82%, rgb(188 211 214 / 17%), transparent 46%),
     rgb(232 241 237 / 8%);
-  box-shadow: inset 0 0 0 1px rgb(25 45 51 / 24%), inset 0 0 22px rgb(255 255 255 / 17%), 0 5px 18px rgb(5 15 20 / 16%);
+  box-shadow: inset 0 0 0 1px rgb(25 45 51 / 24%), inset 0 0 22px rgb(255 255 255 / 17%), 0 5px 18px rgb(5 15 20 / 16%), 0 0 calc(var(--glass-hotspot-proximity, 0) * 24px) rgb(255 190 65 / calc(var(--glass-hotspot-proximity, 0) * .62));
 }
 
 .liquid-glass-cursor[data-visible="true"] { opacity: 1; }
@@ -55,6 +56,47 @@
   pointer-events: none;
 }
 .photo-viewport__marker-layer .photo-viewport__marker { pointer-events: auto; }
+/* Act 1 and 3 photo clues are discovered by the glass lens, not persistent target boxes. */
+.act1-scene .photo-viewport__marker,
+.act1-scene .photo-viewport__marker:hover,
+.act1-scene .photo-viewport__marker:active,
+.act3-investigation .photo-viewport__marker,
+.act3-investigation .photo-viewport__marker:hover,
+.act3-investigation .photo-viewport__marker:active,
+.act3-investigation .photo-viewport__marker--active {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.act1-scene .photo-viewport__marker > span:first-child,
+.act3-investigation .photo-viewport__marker > span:first-child { display: none; }
+.act1-scene .photo-viewport__marker:focus-visible,
+.act3-investigation .photo-viewport__marker:focus-visible {
+  border-color: transparent !important;
+  outline: 3px solid #fff !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #17231d, 0 0 0 7px #e5b45d !important;
+}
+.act1-scene .photo-viewport__marker--hinted,
+.act3-investigation .photo-viewport__marker--hinted {
+  border-color: transparent !important;
+  background: radial-gradient(ellipse, rgb(255 211 116 / 28%) 0, transparent 72%) !important;
+  box-shadow: 0 0 34px 18px rgb(255 211 116 / 48%) !important;
+}
+.act1-scene .photo-viewport__marker--region:not(:hover):not(:focus-visible).photo-viewport__marker--hinted,
+.act3-investigation .photo-viewport__marker--region:not(:hover):not(:focus-visible).photo-viewport__marker--hinted {
+  border-color: transparent !important;
+  background: radial-gradient(ellipse, rgb(255 211 116 / 30%) 0, transparent 72%) !important;
+  box-shadow: 0 0 34px 18px rgb(255 211 116 / 50%) !important;
+}
+.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--focus-box:not(:disabled):not(:focus-visible),
+.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--focus-box:not(:disabled):not(:focus-visible):hover,
+.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--focus-box:not(:disabled):not(:focus-visible):active {
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
 .liquid-glass-cursor__sample {
   position: absolute;
   inset: 0;
@@ -68,6 +110,8 @@
 .liquid-glass-cursor__sample[data-sampled="false"] { display: none; }
 .liquid-glass-cursor[data-mode="frost"] .liquid-glass-cursor__sample { filter: blur(2px) saturate(1.2) brightness(1.04); }
 .liquid-glass-cursor__sample-image { position: absolute; top: 0; left: 0; display: block; max-width: none; pointer-events: none; user-select: none; }
+.liquid-glass-cursor__sample-overlay-image[data-ready="false"] { display: none; }
+.liquid-glass-cursor__sample-marks { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .liquid-glass-cursor__tint { position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 28% 20%, rgb(255 255 255 / 31%), transparent 35%), radial-gradient(ellipse at 72% 82%, rgb(188 211 214 / 15%), transparent 48%), rgb(232 241 237 / 7%); pointer-events: none; }
 .liquid-glass-cursor__rim,
 .liquid-glass-cursor__glint { position: absolute; pointer-events: none; }

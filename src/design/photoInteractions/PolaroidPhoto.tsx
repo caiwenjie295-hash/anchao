@@ -116,7 +116,7 @@ export function PolaroidPhoto({ children, caption, className = '' }: PolaroidPho
     data-follow-pointer="false"
     data-pointer-active="false"
   >
-    {children}
+    <div className="polaroid-photo__viewport">{children}</div>
     <figcaption>{caption}</figcaption>
   </figure>;
 }

@@ -7,6 +7,9 @@
 .act3-investigation__header h1{margin:0;color:var(--ui-text,#1f1f1f);font-size:1.15rem}
 .act3-investigation__header span{font-size:.82rem;color:var(--ui-text-muted,#595959)}
 .act3-investigation__header button{flex:none}
+.act3-investigation__sign-detail{position:relative;width:fit-content;max-width:100%;margin:0 auto;line-height:0}
+.act3-investigation__sign-detail>img{display:block;width:auto;max-width:100%;height:auto;max-height:min(54dvh,560px);object-fit:contain}
+.act3-investigation__sign-detail>span{position:absolute;left:80%;top:53%;transform:translate(-50%,-50%);color:#28241f;font:600 clamp(8px,.68vw,12px)/1.1 system-ui,sans-serif;letter-spacing:.12em;text-shadow:none;white-space:nowrap}
 .act3-investigation__lens{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ui-page,#f5f5f5)}
 .act3-investigation__lens>.photo-viewport{flex:1;min-height:0}
 .act3-investigation__lens--temple-compare{overflow-y:auto}
@@ -428,13 +431,11 @@
 }
 .act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls--compact-mobile .photo-viewport__adjustments > summary:hover { background: #335f82; }
 .act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls--compact-mobile .photo-viewport__adjustments > summary:focus-visible { outline: 3px solid #eef4f8; outline-offset: 2px; }
-.act3-investigation .photo-viewport__marker--region:not(:hover):not(:focus-visible):not(.photo-viewport__marker--active){border-color:transparent!important;background:transparent!important;box-shadow:none!important}
-.act3-investigation .photo-viewport__marker--region:hover,.act3-investigation .photo-viewport__marker--region:focus-visible{border-color:#ffd274!important;background:rgb(255 210 116 / 14%)!important;box-shadow:0 0 26px 7px rgb(255 210 116 / 42%)!important}
+.act3-investigation .photo-viewport__marker--region{border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.act3-investigation .photo-viewport__marker--region:not(:focus-visible){border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.act3-investigation .photo-viewport__marker--region:hover:not(:focus-visible){border-color:transparent!important;background:transparent!important;box-shadow:none!important}
+.act3-investigation .photo-viewport__marker--region:focus-visible{border-color:transparent!important;background:transparent!important;outline:3px solid #eef4f8!important;outline-offset:3px;box-shadow:0 0 0 2px #142331,0 0 0 7px #77a7c9!important}
 .act3-investigation__hint-button{position:absolute;z-index:8;right:14px;bottom:14px;min-height:40px;padding:0 14px;border:1px solid #b18a4d;border-radius:999px;color:#332814;background:#fff9eb;cursor:pointer}
-.act3-investigation .photo-viewport__marker--hinted{animation:act3-hotspot-hint 650ms ease-in-out 3 alternate!important;border-color:#ffd274!important;background:rgb(255 210 116 / 22%)!important;box-shadow:0 0 0 4px rgb(255 210 116 / 25%),0 0 36px 18px rgb(255 210 116 / 68%)!important}
+.act3-investigation .photo-viewport__marker--hinted{animation:act3-hotspot-hint 650ms ease-in-out 3 alternate!important;border-color:transparent!important;background:radial-gradient(ellipse,rgb(255 210 116 / 32%) 0,transparent 72%)!important;box-shadow:0 0 36px 18px rgb(255 210 116 / 68%)!important}
 @keyframes act3-hotspot-hint{to{filter:brightness(1.8);transform:translate(-50%,-50%) scale(1.16)}}
 @media(prefers-reduced-motion:reduce){.act3-investigation .photo-viewport__marker--hinted{animation:none!important;filter:brightness(1.6)}}
-.act3-investigation .photo-viewport__marker--region{border-color:#ffd274!important;background:rgb(255 210 116 / 2%)!important;box-shadow:0 0 0 1px #142331,inset 0 0 0 1px rgb(255 255 255 / 12%)!important}
-.act3-investigation .photo-viewport__marker--active.photo-viewport__marker--focus-box.photo-viewport__marker--region,
-.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--focus-box.photo-viewport__marker--region{border:2px solid #d2e2ee!important;border-style:solid!important;background:rgb(36 72 106 / 5%)!important;box-shadow:0 0 0 1px #142331,inset 0 0 0 1px rgb(239 243 247 / 20%)!important}
-.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__marker--active.photo-viewport__marker--region:focus-visible{outline:3px solid #eef4f8!important;outline-offset:2px;box-shadow:0 0 0 2px #142331,0 0 0 7px #77a7c9!important}

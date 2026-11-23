@@ -51,6 +51,8 @@ export interface PhotoViewportProps {
   /** Optional frame-sized investigation veil. Disabled for all existing callers by default. */
   investigationSpotlight?: boolean;
   onImageAvailabilityChange?: (available: boolean) => void;
+  /** Lets photo-led callers fall back from an optional wide variant to its original. */
+  onImageError?: () => void;
   /** Allow photo-focused callers to retry a failed source without replacing the viewport. */
   onImageRetry?: () => void;
   /** Opt-in pointer spotlight for investigation photos; existing callers stay unchanged. */
@@ -58,7 +60,7 @@ export interface PhotoViewportProps {
   /** Opt-out for the liquid-glass cursor; by default it appears only on photos with hotspots. */
   liquidGlassCursor?: boolean;
 }
-export type PhotoFit = 'contain' | 'cover';
+export type PhotoFit = 'contain' | 'cover' | 'adaptive';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 export const calculatePhotoPanLimits = (planeWidth: number, planeHeight: number, frameWidth: number, frameHeight: number, scale: number) => ({
   x: Math.max(0, (planeWidth * scale - frameWidth) / 2),
@@ -143,7 +145,7 @@ function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallback
   return { width, height };
 }
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageRetry }: PhotoViewportProps) {
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -159,7 +161,11 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const [handoffImage, setHandoffImage] = useState<{ url: string; width: number; height: number } | null>(null);
   const imageLoaded = Boolean(imageUrl && loadedResourceKey === resourceKey && imageSize.width > 0 && imageSize.height > 0);
   const showLiquidGlassCursor = liquidGlassCursor ?? hotspots.length > 0;
-  const effectiveFit = fullImageView ? 'contain' : fit;
+  const adaptiveFit = frameSize.width > 0 && frameSize.height > 0 && imageSize.width > 0 && imageSize.height > 0
+    ? frameSize.width / frameSize.height < imageSize.width / imageSize.height ? 'contain' : 'cover'
+    : 'cover';
+  const effectiveFit = fullImageView ? 'contain' : fit === 'adaptive' ? adaptiveFit : fit;
+  const fullImageControlVisible = fit === 'cover' || (fit === 'adaptive' && (effectiveFit === 'cover' || fullImageView));
   const imageFailed = Boolean(imageUrl && failedResourceKey === resourceKey);
   const frame = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -744,6 +750,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                 setFailedResourceKey(resourceKey);
                 setLoadedResourceKey(null);
                 setImageSize({ width: 0, height: 0 });
+                onImageError?.();
               }}
             />
             {pointerSpotlight && imageLoaded && (
@@ -819,13 +826,13 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           </div>
         )}
         {imageLoaded && investigationSpotlight && !pointerSpotlight && <InvestigationSpotlight key={resourceKey} frameRef={frame} />}
-        {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} />}
+        {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} hotspotTint={pointerSpotlight} />}
         {imageUrl && !imageLoaded && <div className="photo-viewport__load-state" role="status">{imageFailed ? `${imageAlt}载入失败。可从下方文字线索继续调查。` : `正在载入${imageAlt}…`}</div>}
         {!imageUrl && <div className="photo-viewport__missing" role="img" aria-label={imageAlt}>眼前的景象隐入暗处。可从文字线索继续调查</div>}
         <div className={'photo-viewport__controls' + (compactMobileControls ? ' photo-viewport__controls--compact-mobile' : '')} aria-label="画面操作" data-photo-control={compactMobileControls ? true : undefined}>
           {compactMobileControls ? <>
-            <button type="button" className={fit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={fit === 'cover' ? '放大画面' : '放大'} title={fit === 'cover' ? '放大画面' : undefined}>{fit === 'cover' ? '放大' : '＋'}</button>
-            {fit === 'cover' && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
+            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
+            {fullImageControlVisible && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
             <details
               className="photo-viewport__adjustments"
               open={!compactViewport || adjustmentsOpen}
@@ -843,8 +850,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           </> : <>
             <button type="button" onClick={() => changeZoom(zoom - 0.25)} aria-label="缩小">−</button>
             <span>{Math.round(zoom * 100)}%</span>
-            <button type="button" className={fit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={fit === 'cover' ? '放大画面' : '放大'} title={fit === 'cover' ? '放大画面' : undefined}>{fit === 'cover' ? '放大' : '＋'}</button>
-            {fit === 'cover' && <button type="button" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
+            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
+            {fullImageControlVisible && <button type="button" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
             <button type="button" onClick={() => { setFullImageView(false); changeZoom(1); setOffset({ x: 0, y: 0 }); }}>复位</button>
           </>}
         </div>

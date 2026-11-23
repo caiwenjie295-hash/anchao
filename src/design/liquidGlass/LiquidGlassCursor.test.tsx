@@ -1,7 +1,7 @@
 import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LiquidGlassCursor, resolveLiquidGlassMode } from './LiquidGlassCursor';
+import { LiquidGlassCursor, resolveLiquidGlassMode, storyMarkEdgeMaskOpacity, syncStoryMarkStyle } from './LiquidGlassCursor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -15,6 +15,28 @@ describe('liquid glass pointer lens', () => {
   const canvasContextDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
   const canvasBlobDescriptor = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'toBlob');
   let revokeMapSpy = vi.fn();
+
+  it('copies computed story-mark typography, scale, and edge-mask opacity into the lens', () => {
+    const source = document.createElement('span');
+    source.textContent = '补';
+    source.style.cssText = 'font: 600 18px/1.2 cursive; letter-spacing: 2px; color: rgb(241, 229, 189); text-shadow: 0 1px 2px #211c18; opacity: 0.92; white-space: nowrap;';
+    document.body.append(source);
+    const mirror = document.createElement('span');
+    syncStoryMarkStyle(mirror, getComputedStyle(source), 1.5, 1.25, 0.5);
+
+    expect(mirror.style.fontSize).toBe('18px');
+    expect(mirror.style.fontFamily).toContain('cursive');
+    expect(mirror.style.color).toBe('rgb(241, 229, 189)');
+    expect(mirror.style.textShadow).toContain('211c18');
+    expect(mirror.style.whiteSpace).toBe('nowrap');
+    expect(mirror.style.transform).toBe('translate(-50%, -50%) scale(1.5, 1.25)');
+    expect(mirror.style.opacity).toBe('0.46');
+    expect(storyMarkEdgeMaskOpacity('linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%)', 1.5, 0, 100)).toBeCloseTo(0.5);
+    expect(storyMarkEdgeMaskOpacity('linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%)', 50, 0, 100)).toBe(1);
+    expect(storyMarkEdgeMaskOpacity('linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%)', 98.5, 0, 100)).toBeCloseTo(0.5);
+    expect(storyMarkEdgeMaskOpacity('none', 1, 0, 100)).toBe(1);
+    source.remove();
+  });
 
   const setEnvironment = ({
     fine = true,
@@ -74,6 +96,7 @@ describe('liquid glass pointer lens', () => {
       <div ref={hostRef} className="photo-host">
         <LiquidGlassCursor hostRef={hostRef} resourceKey={resourceKey} enabled={enabled} />
         <div className="photo-viewport__plane"><img src="/fixture-photo.jpg" alt="" /></div>
+        <div className="photo-viewport__image-overlay"><div className="wide-photo-original"><img src="/fixture-original.jpg" alt="" /><span className="wide-photo-original__mark">启明</span></div></div>
         <div className="photo-viewport__controls"><button type="button">缩放</button></div>
         <button className="photo-viewport__marker" type="button">热点</button>
       </div>,
@@ -85,11 +108,22 @@ describe('liquid glass pointer lens', () => {
       naturalWidth: { configurable: true, value: 220 },
       naturalHeight: { configurable: true, value: 160 },
     });
+    const overlayImage = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img')!;
+    Object.defineProperties(overlayImage, {
+      complete: { configurable: true, value: true },
+      naturalWidth: { configurable: true, value: 220 },
+      naturalHeight: { configurable: true, value: 160 },
+    });
   };
 
   const pointerMove = async (target: Element, x = 150, y = 90, buttons = 0) => {
     const event = new Event('pointermove', { bubbles: true });
     Object.assign(event, { pointerType: 'mouse', clientX: x, clientY: y, buttons });
+    await act(async () => target.dispatchEvent(event));
+  };
+  const pointerAction = async (target: Element, type: 'pointerdown' | 'pointerup', x = 150, y = 90, button = 0) => {
+    const event = new Event(type, { bubbles: true });
+    Object.assign(event, { pointerType: 'mouse', clientX: x, clientY: y, button, buttons: type === 'pointerdown' ? 1 : 0 });
     await act(async () => target.dispatchEvent(event));
   };
 
@@ -148,6 +182,10 @@ describe('liquid glass pointer lens', () => {
     await pointerMove(host, 150, 90);
     await act(async () => { rafCallbacks.shift()?.(16); });
     expect(lens.dataset.visible).toBe('true');
+    const sampledImages = [...container.querySelectorAll<HTMLImageElement>('.liquid-glass-cursor__sample-image')];
+    expect(sampledImages[0]?.src).toContain('/fixture-photo.jpg');
+    expect(sampledImages[1]?.src).toContain('/fixture-original.jpg');
+    expect(container.querySelector('.liquid-glass-cursor__sample-marks')?.textContent).toBe('启明');
     expect(lens.style.getPropertyValue('--glass-x')).toBe('50px');
     expect(lens.style.getPropertyValue('--glass-y')).toBe('50px');
     const sample = container.querySelector<HTMLElement>('.liquid-glass-cursor__sample')!;
@@ -189,6 +227,35 @@ describe('liquid glass pointer lens', () => {
     await act(async () => { rafCallbacks.shift()?.(32); });
     expect(lens.dataset.visible).toBe('true');
     await pointerMove(host, 260, 140, 1);
+    expect(lens.dataset.visible).toBe('false');
+
+    const photo = host.querySelector('.photo-viewport__plane img')!;
+    await pointerAction(photo, 'pointerdown', 160, 100);
+    await pointerMove(host, 230, 120, 1);
+    await act(async () => {
+      let timestamp = 400;
+      for (let step = 0; step < 18; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
+    expect(lens.dataset.visible).toBe('true');
+    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
+    await pointerAction(window.document.body, 'pointerup', 230, 120);
+    await act(async () => {
+      let timestamp = 720;
+      for (let step = 0; step < 80; step += 1) {
+        const callback = rafCallbacks.shift();
+        if (!callback) break;
+        callback(timestamp);
+        timestamp += 16;
+      }
+    });
+    expect(lens.dataset.visible).toBe('false');
+
+    await pointerAction(host.querySelector('.photo-viewport__controls button')!, 'pointerdown', 240, 120);
     expect(lens.dataset.visible).toBe('false');
 
     await act(async () => host.dispatchEvent(new Event('pointerleave')));
