@@ -1,7 +1,7 @@
 import { act, createRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LiquidGlassCursor, resolveLiquidGlassMode, storyMarkEdgeMaskOpacity, syncStoryMarkStyle } from './LiquidGlassCursor';
+import { buildDisplacementMap, deformMatrix, DISP_SCALE, LENS_H, LENS_PAD, LENS_W, MAP_H, MAP_W, LiquidGlassCursor, resolveLiquidGlassMode, stepLens, storyMarkEdgeMaskOpacity, syncStoryMarkStyle } from './LiquidGlassCursor';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -36,6 +36,32 @@ describe('liquid glass pointer lens', () => {
     expect(storyMarkEdgeMaskOpacity('linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%)', 98.5, 0, 100)).toBeCloseTo(0.5);
     expect(storyMarkEdgeMaskOpacity('none', 1, 0, 100)).toBe(1);
     source.remove();
+  });
+
+  it('builds a padded rounded capsule map with neutral center and a narrow refractive bezel', () => {
+    expect([LENS_W, LENS_H, LENS_PAD, MAP_W, MAP_H]).toEqual([168, 100, 32, 232, 164]);
+    const map = buildDisplacementMap();
+    const pixel = (x: number, y: number) => [...map.data.slice((y * MAP_W + x) * 4, (y * MAP_W + x) * 4 + 4)];
+    expect(pixel(0, 0)).toEqual([128, 128, 128, 255]);
+    expect(pixel(MAP_W / 2, MAP_H / 2)).toEqual([128, 128, 128, 255]);
+    expect(pixel(MAP_W / 2, LENS_PAD + 1)[1]).toBeLessThan(128);
+    expect(pixel(MAP_W / 2, LENS_PAD + LENS_H / 2)[1]).toBe(128);
+    expect(DISP_SCALE).toBeCloseTo(28.11, 1);
+  });
+
+  it('keeps the vector deformation continuous through direction changes and settles with spring damping', () => {
+    const forward = deformMatrix(0.2, 0);
+    const diagonal = deformMatrix(0.2, 0.001);
+    expect(forward[0]).toBeGreaterThan(1);
+    expect(forward[2]).toBeLessThan(1);
+    expect(Math.abs(diagonal[1])).toBeLessThan(0.01);
+    const state = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0 };
+    for (let i = 0; i < 36; i += 1) stepLens(state, 120, 0, 1 / 120);
+    expect(state.x).toBeGreaterThan(120);
+    expect(state.dx).toBeGreaterThan(0);
+    for (let i = 0; i < 240; i += 1) stepLens(state, 120, 0, 1 / 120);
+    expect(state.x).toBeCloseTo(120, 0);
+    expect(Math.abs(state.dx)).toBeLessThan(0.01);
   });
 
   const setEnvironment = ({
@@ -180,7 +206,7 @@ describe('liquid glass pointer lens', () => {
     await vi.waitFor(() => expect(lens.dataset.mode).toBe('refract'));
     expect(lens.dataset.mode).toBe('refract');
     const displacement = container.querySelector('feDisplacementMap');
-    expect(displacement?.getAttribute('scale')).toBe('64');
+    expect(Number(displacement?.getAttribute('scale'))).toBeCloseTo(DISP_SCALE * 0.94);
     expect(container.querySelector('filter')?.getAttribute('primitiveUnits')).toBe('userSpaceOnUse');
 
     await pointerMove(host, 150, 90);
@@ -195,8 +221,8 @@ describe('liquid glass pointer lens', () => {
     const sample = container.querySelector<HTMLElement>('.liquid-glass-cursor__sample')!;
     const sampleImage = sample.querySelector<HTMLImageElement>('img')!;
     expect(sample.dataset.sampled).toBe('true');
-    expect(sampleImage.style.left).toBe('64px');
-    expect(sampleImage.style.top).toBe('54px');
+    expect(sampleImage.style.left).toBe('116px');
+    expect(sampleImage.style.top).toBe('72px');
 
     await pointerMove(host, 240, 120);
     await act(async () => {
@@ -208,10 +234,10 @@ describe('liquid glass pointer lens', () => {
         timestamp += 16;
       }
     });
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-y'))).toBeLessThan(0.98);
-    expect(lens.style.getPropertyValue('--glass-angle')).not.toBe('0deg');
-    expect(parseFloat(lens.style.getPropertyValue('--glass-inverse-scale-x'))).toBeLessThan(1);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeGreaterThan(1.02);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-yy'))).toBeLessThan(0.98);
+    expect(lens.style.getPropertyValue('--glass-xy')).not.toBe('0');
+    expect(parseFloat(lens.style.getPropertyValue('--glass-inv-xx'))).toBeLessThan(1);
     await act(async () => {
       let timestamp = 288;
       for (let step = 0; step < 80; step += 1) {
@@ -221,9 +247,8 @@ describe('liquid glass pointer lens', () => {
         timestamp += 16;
       }
     });
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeCloseTo(1, 2);
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-y'))).toBeCloseTo(1, 2);
-    expect(Math.abs(parseFloat(lens.style.getPropertyValue('--glass-angle')))).toBeLessThan(1);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeCloseTo(1, 2);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-yy'))).toBeCloseTo(1, 2);
 
     await pointerMove(host.querySelector('.photo-viewport__controls button')!, 240, 120);
     expect(lens.dataset.visible).toBe('false');
@@ -240,7 +265,7 @@ describe('liquid glass pointer lens', () => {
       }
     });
     expect(lens.dataset.visible).toBe('true');
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeGreaterThan(1.02);
     await pointerAction(window.document.body, 'pointerup', 230, 120);
     await act(async () => {
       let timestamp = 640;
@@ -268,7 +293,7 @@ describe('liquid glass pointer lens', () => {
       }
     });
     expect(lens.dataset.visible).toBe('true');
-    expect(parseFloat(lens.style.getPropertyValue('--glass-scale-x'))).toBeGreaterThan(1.05);
+    expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeGreaterThan(1.02);
     await pointerAction(window.document.body, 'pointerup', 230, 120);
     await act(async () => {
       let timestamp = 720;

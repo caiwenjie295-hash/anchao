@@ -1,9 +1,71 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import './liquidGlassCursor.css';
 
-const LENS_SIZE = 128;
-const LENS_RADIUS = LENS_SIZE / 2;
+export const LENS_W = 168;
+export const LENS_H = 100;
+export const LENS_PAD = 32;
+export const MAP_W = LENS_W + LENS_PAD * 2;
+export const MAP_H = LENS_H + LENS_PAD * 2;
+export const LENS_RADIUS = MAP_W / 2;
+const SDF_RADIUS = 46;
+const BEZEL = 20;
+const MAX_SHIFT = 14;
+export const DISP_SCALE = MAX_SHIFT * 255 / 127;
 const HOTSPOT_TINT_RANGE = 230;
+
+export interface LensMotionState { x: number; y: number; vx: number; vy: number; dx: number; dy: number; dvx: number; dvy: number }
+
+export function deformMatrix(dx: number, dy: number): [number, number, number] {
+  const magnitude = Math.hypot(dx, dy);
+  if (magnitude < 1e-4) return [1, 0, 1];
+  const ux = dx / magnitude;
+  const uy = dy / magnitude;
+  const along = 1 + magnitude;
+  const across = 1 - magnitude * 0.55;
+  return [along * ux * ux + across * uy * uy, (along - across) * ux * uy, along * uy * uy + across * ux * ux];
+}
+
+export function stepLens(s: LensMotionState, tx: number, ty: number, dt: number) {
+  s.vx += ((tx - s.x) * 230 - s.vx * 20) * dt;
+  s.vy += ((ty - s.y) * 230 - s.vy * 20) * dt;
+  s.x += s.vx * dt;
+  s.y += s.vy * dt;
+  const magnitude = Math.hypot(s.vx * 0.00032, s.vy * 0.00032);
+  const scale = magnitude > 0.26 ? 0.26 / magnitude : 1;
+  const gx = s.vx * 0.00032 * scale;
+  const gy = s.vy * 0.00032 * scale;
+  s.dvx += ((gx - s.dx) * 260 - s.dvx * 16) * dt;
+  s.dvy += ((gy - s.dy) * 260 - s.dvy * 16) * dt;
+  s.dx += s.dvx * dt;
+  s.dy += s.dvy * dt;
+}
+
+export function buildDisplacementMap(): ImageData {
+  const image = { width: MAP_W, height: MAP_H, colorSpace: 'srgb', data: new Uint8ClampedArray(MAP_W * MAP_H * 4) } as ImageData;
+  const sdf = (x: number, y: number) => {
+    const qx = Math.abs(x - MAP_W / 2) - (LENS_W / 2 - SDF_RADIUS);
+    const qy = Math.abs(y - MAP_H / 2) - (LENS_H / 2 - SDF_RADIUS);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - SDF_RADIUS;
+  };
+  for (let y = 0; y < MAP_H; y += 1) for (let x = 0; x < MAP_W; x += 1) {
+    const px = x + 0.5, py = y + 0.5, distance = -sdf(px, py);
+    let ox = 0, oy = 0;
+    if (distance > 0 && distance < BEZEL) {
+      const nx = sdf(px + 0.75, py) - sdf(px - 0.75, py);
+      const ny = sdf(px, py + 0.75) - sdf(px, py - 0.75);
+      const length = Math.hypot(nx, ny) || 1;
+      const strength = ((1 - distance / BEZEL) ** 2.4) / length;
+      ox = nx * strength;
+      oy = ny * strength;
+    }
+    const i = (y * MAP_W + x) * 4;
+    image.data[i] = Math.round(128 + ox * 127);
+    image.data[i + 1] = Math.round(128 + oy * 127);
+    image.data[i + 2] = 128;
+    image.data[i + 3] = 255;
+  }
+  return image;
+}
 
 export function storyMarkEdgeMaskOpacity(maskImage: string, x: number, imageLeft: number, imageWidth: number): number {
   if (maskImage === 'none' || imageWidth <= 0 || !/linear-gradient\(\s*90deg/i.test(maskImage) || !/transparent/i.test(maskImage)) return 1;
@@ -68,12 +130,11 @@ export function resolveLiquidGlassMode(options: {
   return options.chromium && options.svgBackdropFilter && options.radialMapAvailable ? 'refract' : 'frost';
 }
 
-async function createRadialDisplacementMapUrl(): Promise<string | null> {
+async function createDisplacementMapUrl(): Promise<string | null> {
   if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function' || typeof URL.revokeObjectURL !== 'function') return null;
   const canvas = document.createElement('canvas');
-  const size = 128;
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = MAP_W;
+  canvas.height = MAP_H;
   let context: CanvasRenderingContext2D | null = null;
   try {
     context = canvas.getContext('2d');
@@ -82,24 +143,8 @@ async function createRadialDisplacementMapUrl(): Promise<string | null> {
   }
   if (!context || typeof canvas.toBlob !== 'function') return null;
 
-  const image = context.createImageData(size, size);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const dx = (x + 0.5 - size / 2) / (size / 2);
-      const dy = (y + 0.5 - size / 2) / (size / 2);
-      const radius = Math.min(Math.hypot(dx, dy), 1);
-      const angleX = radius > 0 ? dx / radius : 0;
-      const angleY = radius > 0 ? dy / radius : 0;
-      const edge = Math.max(0, Math.min(1, (radius - 0.34) / 0.66));
-      const easedEdge = edge * edge * (3 - 2 * edge);
-      const deflection = 46 * easedEdge;
-      const index = (y * size + x) * 4;
-      image.data[index] = Math.max(0, Math.min(255, Math.round(128 + angleX * deflection)));
-      image.data[index + 1] = Math.max(0, Math.min(255, Math.round(128 + angleY * deflection)));
-      image.data[index + 2] = 128;
-      image.data[index + 3] = 255;
-    }
-  }
+  const image = context.createImageData(MAP_W, MAP_H);
+  image.data.set(buildDisplacementMap().data);
   context.putImageData(image, 0, 0);
   return new Promise((resolve) => {
     canvas.toBlob((blob) => {
@@ -119,10 +164,10 @@ function readMode(): LiquidGlassMode {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reducedTransparency = window.matchMedia('(prefers-reduced-transparency: reduce)').matches;
   const chromium = /(?:Chrome|Chromium|CriOS|Edg)\//.test(navigator.userAgent);
-  let svgBackdropFilter = false;
+  let svgDisplacementFilter = false;
   try {
-    svgBackdropFilter = typeof CSS !== 'undefined'
-      && CSS.supports('backdrop-filter', 'url(#liquid-glass-displacement)');
+    svgDisplacementFilter = typeof CSS !== 'undefined'
+      && CSS.supports('filter', 'url(#liquid-glass-displacement)');
   } catch {
     svgBackdropFilter = false;
   }
@@ -131,7 +176,7 @@ function readMode(): LiquidGlassMode {
     && typeof HTMLCanvasElement.prototype.toBlob === 'function'
     && typeof URL.createObjectURL === 'function'
     && typeof URL.revokeObjectURL === 'function';
-  return resolveLiquidGlassMode({ finePointer, reducedMotion, reducedTransparency, chromium, svgBackdropFilter, radialMapAvailable });
+  return resolveLiquidGlassMode({ finePointer, reducedMotion, reducedTransparency, chromium, svgBackdropFilter: svgDisplacementFilter, radialMapAvailable });
 }
 
 function setVisible(lens: HTMLDivElement | null, visible: boolean) {
@@ -182,11 +227,24 @@ export function LiquidGlassCursor({
     let lastPointerY = 0;
     let lastPointerAt = 0;
     let lastFrameAt = 0;
-    let targetStretch = 0;
-    let currentStretch = 0;
-    let stretchVelocity = 0;
-    let targetAngle = 0;
-    let currentAngle = 0;
+    const motion: LensMotionState = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0 };
+    const sourceImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
+    const overlayImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
+    let cachedMarks: HTMLElement[] = [];
+    let markStyles: CSSStyleDeclaration[] = [];
+    let overlayMaskStyle: CSSStyleDeclaration | null = null;
+    let hotspotBounds: HotspotTintBounds[] = [];
+    const refreshGeometryCache = () => {
+      cachedMarks = [...host.querySelectorAll<HTMLElement>('.photo-viewport__image-overlay .wide-photo-original__mark')];
+      markStyles = cachedMarks.map((mark) => getComputedStyle(mark));
+      const overlay = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
+      overlayMaskStyle = overlay ? getComputedStyle(overlay) : null;
+      hotspotBounds = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
+        const bounds = marker.getBoundingClientRect();
+        return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
+      }) : [];
+    };
+    refreshGeometryCache();
     let hasTarget = false;
     let dragEligible = false;
     let hideWhenSettled = false;
@@ -201,8 +259,8 @@ export function LiquidGlassCursor({
       if (sourceUrl && sample.src !== sourceUrl) sample.src = sourceUrl;
       sample.style.width = `${sourceRect.width}px`;
       sample.style.height = `${sourceRect.height}px`;
-      sample.style.left = `${sourceRect.left - frameRect.left - relativeX + LENS_RADIUS}px`;
-      sample.style.top = `${sourceRect.top - frameRect.top - relativeY + LENS_RADIUS}px`;
+      sample.style.left = `${sourceRect.left - frameRect.left - relativeX + MAP_W / 2}px`;
+      sample.style.top = `${sourceRect.top - frameRect.top - relativeY + MAP_H / 2}px`;
       sample.style.objectFit = sourceStyle.objectFit;
       sample.style.objectPosition = sourceStyle.objectPosition;
       sample.style.maskImage = sourceStyle.maskImage;
@@ -227,7 +285,7 @@ export function LiquidGlassCursor({
         if (mapPending) return;
         mapPending = true;
         const request = ++mapRequest;
-        void createRadialDisplacementMapUrl().then((url) => {
+        void createDisplacementMapUrl().then((url) => {
           if (!alive || request !== mapRequest) {
             if (url) URL.revokeObjectURL(url);
             return;
@@ -272,11 +330,7 @@ export function LiquidGlassCursor({
       lastFrameAt = 0;
       springVelocityX = 0;
       springVelocityY = 0;
-      targetStretch = 0;
-      currentStretch = 0;
-      stretchVelocity = 0;
-      targetAngle = 0;
-      currentAngle = 0;
+      motion.vx = motion.vy = motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
       setVisible(lens, false);
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -284,22 +338,15 @@ export function LiquidGlassCursor({
     const animate = (timestamp: number) => {
       frame = 0;
       if (!hasTarget || modeRef.current === 'disabled') return;
-      const dt = Math.max(1 / 240, Math.min(0.04, lastFrameAt ? (timestamp - lastFrameAt) / 1000 : 1 / 60));
+      const elapsed = lastFrameAt ? Math.max(1 / 240, (timestamp - lastFrameAt) / 1000) : 1 / 60;
+      const steps = Math.max(1, Math.ceil(elapsed / (1 / 120)));
+      const dt = elapsed / steps;
       lastFrameAt = timestamp;
-      const accelerationX = (targetX - currentX) * 190 - springVelocityX * 27;
-      const accelerationY = (targetY - currentY) * 190 - springVelocityY * 27;
-      springVelocityX += accelerationX * dt;
-      springVelocityY += accelerationY * dt;
-      currentX += springVelocityX * dt;
-      currentY += springVelocityY * dt;
-
-      targetStretch *= Math.exp(-dt / 0.115);
-      const stretchAcceleration = (targetStretch - currentStretch) * 76 - stretchVelocity * 19;
-      stretchVelocity += stretchAcceleration * dt;
-      currentStretch += stretchVelocity * dt;
-      targetAngle *= Math.exp(-dt / 0.32);
-      const angleDelta = ((targetAngle - currentAngle + 540) % 360) - 180;
-      currentAngle += angleDelta * (1 - Math.exp(-dt * 11));
+      const state = { ...motion, x: currentX, y: currentY, vx: springVelocityX, vy: springVelocityY };
+      for (let index = 0; index < steps; index += 1) stepLens(state, targetX, targetY, dt);
+      currentX = state.x; currentY = state.y;
+      springVelocityX = state.vx; springVelocityY = state.vy;
+      motion.dx = state.dx; motion.dy = state.dy; motion.dvx = state.dvx; motion.dvy = state.dvy;
 
       const rect = host.getBoundingClientRect();
       const relativeX = currentX - rect.left;
@@ -309,12 +356,12 @@ export function LiquidGlassCursor({
       const sample = sampleImageRef.current?.parentElement;
       const backgroundSample = sampleImageRef.current;
       const overlaySample = sample?.querySelector<HTMLImageElement>('.liquid-glass-cursor__sample-overlay-image') ?? null;
-      const sourceImage = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
-      const overlayImage = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
+      const sourceImage = sourceImageRef;
+      const overlayImage = overlayImageRef;
       syncSampleImage(backgroundSample, sourceImage, rect, relativeX, relativeY);
       syncSampleImage(overlaySample, overlayImage, rect, relativeX, relativeY);
       sample?.setAttribute('data-sampled', backgroundSample?.dataset.ready === 'true' ? 'true' : 'false');
-      const marks = [...host.querySelectorAll<HTMLElement>('.photo-viewport__image-overlay .wide-photo-original__mark')];
+      const marks = cachedMarks;
       const markLayer = sample?.querySelector<HTMLElement>('.liquid-glass-cursor__sample-marks');
       if (markLayer && markLayer.childElementCount !== marks.length) {
         markLayer.replaceChildren(...marks.map(() => document.createElement('span')));
@@ -323,9 +370,9 @@ export function LiquidGlassCursor({
         const mirror = markLayer?.children[index] as HTMLSpanElement | undefined;
         if (!mirror) return;
         const bounds = mark.getBoundingClientRect();
-        const markStyle = getComputedStyle(mark);
+        const markStyle = markStyles[index];
         const overlayBounds = overlayImage?.getBoundingClientRect();
-        const maskStyle = overlayImage ? getComputedStyle(overlayImage) : null;
+        const maskStyle = overlayImage ? overlayMaskStyle : null;
         const maskOpacity = overlayBounds && maskStyle
           ? storyMarkEdgeMaskOpacity(maskStyle.maskImage || maskStyle.webkitMaskImage, bounds.left + bounds.width / 2, overlayBounds.left, overlayBounds.width)
           : 1;
@@ -341,22 +388,21 @@ export function LiquidGlassCursor({
       lens.style.setProperty('--glass-y', `${relativeY}px`);
       lens.style.setProperty('--glass-tilt-x', `${tiltX}deg`);
       lens.style.setProperty('--glass-tilt-y', `${tiltY}deg`);
-      lens.style.setProperty('--glass-angle', `${currentAngle}deg`);
-      const hotspotTargets = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
-        const markerRect = marker.getBoundingClientRect();
-        return { left: markerRect.left, right: markerRect.right, top: markerRect.top, bottom: markerRect.bottom };
-      }) : [];
+      const [xx, xy, yy] = deformMatrix(motion.dx, motion.dy);
+      const determinant = xx * yy - xy * xy;
+      lens.style.setProperty('--glass-xx', `${xx}`);
+      lens.style.setProperty('--glass-xy', `${xy}`);
+      lens.style.setProperty('--glass-yy', `${yy}`);
+      lens.style.setProperty('--glass-inv-xx', `${yy / determinant}`);
+      lens.style.setProperty('--glass-inv-xy', `${-xy / determinant}`);
+      lens.style.setProperty('--glass-inv-yy', `${xx / determinant}`);
+      const hotspotTargets = hotspotBounds;
       lens.style.setProperty('--glass-hotspot-proximity', `${hotspotTintProximity(currentX, currentY, hotspotTargets)}`);
-      lens.style.setProperty('--glass-scale-x', `${1 + currentStretch}`);
-      lens.style.setProperty('--glass-scale-y', `${1 - currentStretch * 0.56}`);
-      lens.style.setProperty('--glass-inverse-scale-x', `${1 / Math.max(0.75, 1 + currentStretch)}`);
-      lens.style.setProperty('--glass-inverse-scale-y', `${1 / Math.max(0.75, 1 - currentStretch * 0.56)}`);
       setVisible(lens, true);
       const positionSettled = Math.hypot(targetX - currentX, targetY - currentY) < 0.1
         && Math.hypot(springVelocityX, springVelocityY) < 1;
-      const shapeSettled = Math.abs(currentStretch) < 0.001 && Math.abs(stretchVelocity) < 0.008;
-      const angleSettled = Math.abs(targetAngle) < 0.05 && Math.abs(currentAngle) < 0.05;
-      if (!positionSettled || !shapeSettled || !angleSettled) frame = requestAnimationFrame(animate);
+      const shapeSettled = Math.hypot(motion.dx, motion.dy) < 0.001 && Math.hypot(motion.dvx, motion.dvy) < 0.008;
+      if (!positionSettled || !shapeSettled) frame = requestAnimationFrame(animate);
       else if (hideWhenSettled && !dragEligible) {
         hasTarget = false;
         hideWhenSettled = false;
@@ -386,8 +432,8 @@ export function LiquidGlassCursor({
         const deltaX = nextX - lastPointerX;
         const deltaY = nextY - lastPointerY;
         const speed = Math.hypot(deltaX, deltaY) / elapsed;
-        if (speed > 70) targetAngle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
-        targetStretch = Math.min(0.34, Math.max(targetStretch, speed / 2550));
+        targetX = nextX + deltaX / elapsed * 0.025;
+        targetY = nextY + deltaY / elapsed * 0.025;
       }
       targetX = nextX;
       targetY = nextY;
@@ -399,10 +445,7 @@ export function LiquidGlassCursor({
         currentY = targetY;
         springVelocityX = 0;
         springVelocityY = 0;
-        currentStretch = 0;
-        stretchVelocity = 0;
-        targetStretch = 0;
-        currentAngle = targetAngle;
+        motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
         lastFrameAt = 0;
         hasTarget = true;
       }
@@ -432,8 +475,7 @@ export function LiquidGlassCursor({
         targetY = currentY = event.clientY;
         springVelocityX = 0;
         springVelocityY = 0;
-        currentStretch = targetStretch = stretchVelocity = 0;
-        currentAngle = targetAngle = 0;
+        motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
         lastPointerAt = performance.now();
         lastPointerX = event.clientX;
         lastPointerY = event.clientY;
@@ -450,13 +492,12 @@ export function LiquidGlassCursor({
       if (!dragEligible) return;
       dragEligible = false;
       hideWhenSettled = true;
-      targetStretch = 0;
-      targetAngle = 0;
+      motion.vx = motion.vy = 0;
       if (!frame && hasTarget) frame = requestAnimationFrame(animate);
     };
     const onPointerLeave = () => { if (!dragEligible) clear(); };
     const onBlur = () => clear();
-    const onViewportChange = () => clear();
+    const onViewportChange = () => { clear(); refreshGeometryCache(); };
 
     updateMode();
     host.addEventListener('pointermove', onPointerMove);
@@ -497,9 +538,16 @@ export function LiquidGlassCursor({
   if (!enabled) return null;
   return <>
     {mode === 'refract' && filterMapUrl && <svg className="liquid-glass-cursor__filters" aria-hidden="true" focusable="false">
-      <filter id={filterId} x="-12%" y="-12%" width="124%" height="124%" filterUnits="objectBoundingBox" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
-        <feImage href={filterMapUrl} x="0" y="0" width={LENS_SIZE} height={LENS_SIZE} preserveAspectRatio="none" result="radial-vector-map" />
-        <feDisplacementMap in="SourceGraphic" in2="radial-vector-map" scale="64" xChannelSelector="R" yChannelSelector="G" />
+      <filter id={filterId} x="0" y="0" width={MAP_W} height={MAP_H} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
+        <feImage href={filterMapUrl} x="0" y="0" width={MAP_W} height={MAP_H} preserveAspectRatio="none" result="vector-map" />
+        <feDisplacementMap in="SourceGraphic" in2="vector-map" scale={DISP_SCALE * 0.94} xChannelSelector="R" yChannelSelector="G" result="red-shift" />
+        <feColorMatrix in="red-shift" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="red" />
+        <feDisplacementMap in="SourceGraphic" in2="vector-map" scale={DISP_SCALE} xChannelSelector="R" yChannelSelector="G" result="green-shift" />
+        <feColorMatrix in="green-shift" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="green" />
+        <feDisplacementMap in="SourceGraphic" in2="vector-map" scale={DISP_SCALE * 1.08} xChannelSelector="R" yChannelSelector="G" result="blue-shift" />
+        <feColorMatrix in="blue-shift" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="blue" />
+        <feBlend in="red" in2="green" mode="screen" result="rg" />
+        <feBlend in="rg" in2="blue" mode="screen" />
       </filter>
     </svg>}
     <div
@@ -513,9 +561,8 @@ export function LiquidGlassCursor({
         <span
           className="liquid-glass-cursor__sample"
           data-sampled="false"
-          style={mode === 'refract' && filterMapUrl ? { filter: `url(#${filterId}) saturate(1.16) brightness(1.035)` } : undefined}
+          style={mode === 'refract' && filterMapUrl ? { filter: `url(#${filterId}) saturate(1.2) brightness(1.035)` } : undefined}
         ><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /><img className="liquid-glass-cursor__sample-image liquid-glass-cursor__sample-overlay-image" alt="" aria-hidden="true" draggable="false" /><span className="liquid-glass-cursor__sample-marks" aria-hidden="true" /></span>
-        <span className="liquid-glass-cursor__tint" />
         <span className="liquid-glass-cursor__rim" />
         <span className="liquid-glass-cursor__glint" />
       </span>
