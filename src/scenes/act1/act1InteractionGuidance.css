@@ -22,10 +22,10 @@ html:has(.act1-scene .act1-scene__more[open]) .chapter-navigation--header .chapt
 .act1-scene__detail>div{padding:8px 0}
 .act1-scene__detail-guide{margin:10px 0 0;padding-top:8px;border-top:1px solid rgb(242 245 239 / 20%);font-size:12px;line-height:1.5;opacity:.88}
 .act1-scene__hint-button{min-height:40px;padding:0 14px;border:1px solid #a7834e;border-radius:999px;color:#4b3a20;background:#fff9eb;cursor:pointer}
-.act1-scene .photo-viewport__marker--region:not(:hover):not(:focus-visible){border-color:transparent!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+.act1-scene .photo-viewport__marker--region:not(:hover):not(:focus-visible):not(.photo-viewport__marker--hinted){border-color:transparent!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
 .act1-scene .photo-viewport__marker--region:hover{border-color:transparent!important;background:transparent!important;box-shadow:none!important}
 .act1-scene .photo-viewport__marker--region:focus-visible{border-color:transparent!important;background:transparent!important;outline:3px solid #fff!important;outline-offset:3px;box-shadow:0 0 0 2px #17231d,0 0 0 7px #e5b45d!important}
-.act1-scene .photo-viewport__marker--hinted{border-color:transparent!important;background:radial-gradient(ellipse,rgb(255 211 116 / 28%) 0,transparent 72%)!important;box-shadow:0 0 34px 18px rgb(255 211 116 / 48%)!important}
+.act1-scene .photo-viewport__marker--hinted:not(:focus-visible){border-color:transparent!important;background:radial-gradient(ellipse at center,rgb(255 211 116 / 22%) 0,transparent 72%)!important;box-shadow:none!important;animation:soft-hotspot-pulse 700ms ease-in-out 2 alternate!important}
 .act1-scene__story-marks{position:absolute;inset:0;pointer-events:none}
 /* Photo-led A1 scenes use the surrounding page color for any unused aspect space. */
 .act1-scene .act1-scene__canvas--image{background:transparent}

@@ -221,8 +221,8 @@ describe('liquid glass pointer lens', () => {
     const sample = container.querySelector<HTMLElement>('.liquid-glass-cursor__sample')!;
     const sampleImage = sample.querySelector<HTMLImageElement>('img')!;
     expect(sample.dataset.sampled).toBe('true');
-    expect(sampleImage.style.left).toBe('116px');
-    expect(sampleImage.style.top).toBe('72px');
+    expect(sampleImage.style.left).toBe('166px');
+    expect(sampleImage.style.top).toBe('122px');
 
     await pointerMove(host, 240, 120);
     await act(async () => {
@@ -267,6 +267,7 @@ describe('liquid glass pointer lens', () => {
     expect(lens.dataset.visible).toBe('true');
     expect(parseFloat(lens.style.getPropertyValue('--glass-xx'))).toBeGreaterThan(1.02);
     await pointerAction(window.document.body, 'pointerup', 230, 120);
+    await pointerMove(host, 230, 120, 0);
     await act(async () => {
       let timestamp = 640;
       for (let step = 0; step < 80; step += 1) {

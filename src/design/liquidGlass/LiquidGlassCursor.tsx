@@ -223,6 +223,8 @@ export function LiquidGlassCursor({
     let currentY = 0;
     let springVelocityX = 0;
     let springVelocityY = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
     let lastFrameAt = 0;
     const motion: LensMotionState = { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, dvx: 0, dvy: 0 };
     const sourceImageRef = host.querySelector<HTMLImageElement>('.photo-viewport__plane > img, img.scene-background');
@@ -232,6 +234,8 @@ export function LiquidGlassCursor({
     let markCenters: Array<{ x: number; y: number }> = [];
     let overlayMaskStyle: CSSStyleDeclaration | null = null;
     let hotspotBounds: HotspotTintBounds[] = [];
+    let cachedHostRect = host.getBoundingClientRect();
+    const sampleGeometry = new Map<HTMLImageElement, { left: number; top: number; width: number; height: number; style: CSSStyleDeclaration }>();
     const markLayer = lens.querySelector<HTMLElement>('.liquid-glass-cursor__sample-marks');
     const sampleStyleCache = new WeakMap<HTMLImageElement, CSSStyleDeclaration>();
     if (sourceImageRef) sampleStyleCache.set(sourceImageRef, getComputedStyle(sourceImageRef));
@@ -241,7 +245,12 @@ export function LiquidGlassCursor({
       markStyles = cachedMarks.map((mark) => getComputedStyle(mark));
       const overlay = host.querySelector<HTMLImageElement>('.photo-viewport__image-overlay img');
       overlayMaskStyle = overlay ? getComputedStyle(overlay) : null;
-      const hostRect = host.getBoundingClientRect();
+      cachedHostRect = host.getBoundingClientRect();
+      for (const source of [sourceImageRef, overlayImageRef]) if (source?.complete && source.naturalWidth > 0) {
+        const bounds = source.getBoundingClientRect();
+        const style = sampleStyleCache.get(source);
+        if (style) sampleGeometry.set(source, { left: bounds.left - cachedHostRect.left + MAP_W / 2, top: bounds.top - cachedHostRect.top + MAP_H / 2, width: bounds.width, height: bounds.height, style });
+      }
       const overlayRect = overlay?.getBoundingClientRect();
       if (markLayer) {
         markLayer.replaceChildren(...cachedMarks.map((mark, index) => {
@@ -258,37 +267,38 @@ export function LiquidGlassCursor({
       }
       markCenters = cachedMarks.map((mark) => {
         const bounds = mark.getBoundingClientRect();
-        return { x: bounds.left + bounds.width / 2 - hostRect.left, y: bounds.top + bounds.height / 2 - hostRect.top };
+        return { x: bounds.left + bounds.width / 2 - cachedHostRect.left, y: bounds.top + bounds.height / 2 - cachedHostRect.top };
       });
       hotspotBounds = hotspotTint ? [...host.querySelectorAll<HTMLElement>('.photo-viewport__marker:not(:disabled)')].map((marker) => {
         const bounds = marker.getBoundingClientRect();
         return { left: bounds.left, right: bounds.right, top: bounds.top, bottom: bounds.bottom };
       }) : [];
     };
-    refreshGeometryCache();
     let hasTarget = false;
     let dragEligible = false;
     let hideWhenSettled = false;
-    const syncSampleImage = (sample: HTMLImageElement | null, source: HTMLImageElement | null, frameRect: DOMRect, relativeX: number, relativeY: number) => {
+    const syncSampleImage = (sample: HTMLImageElement | null, source: HTMLImageElement | null) => {
       if (!sample || !source || !source.complete || source.naturalWidth <= 0) {
         sample?.setAttribute('data-ready', 'false');
         return;
       }
-      const sourceRect = source.getBoundingClientRect();
-      const sourceStyle = sampleStyleCache.get(source);
-      if (!sourceStyle) return;
+      const geometry = sampleGeometry.get(source);
+      if (!geometry) return;
       const sourceUrl = source.currentSrc || source.src;
       if (sourceUrl && sample.src !== sourceUrl) sample.src = sourceUrl;
-      sample.style.width = `${sourceRect.width}px`;
-      sample.style.height = `${sourceRect.height}px`;
-      sample.style.left = `${sourceRect.left - frameRect.left - relativeX + MAP_W / 2}px`;
-      sample.style.top = `${sourceRect.top - frameRect.top - relativeY + MAP_H / 2}px`;
-      sample.style.objectFit = sourceStyle.objectFit;
-      sample.style.objectPosition = sourceStyle.objectPosition;
-      sample.style.maskImage = sourceStyle.maskImage;
-      sample.style.webkitMaskImage = sourceStyle.webkitMaskImage;
+      sample.style.width = `${geometry.width}px`;
+      sample.style.height = `${geometry.height}px`;
+      sample.style.left = `${geometry.left}px`;
+      sample.style.top = `${geometry.top}px`;
+      sample.style.objectFit = geometry.style.objectFit;
+      sample.style.objectPosition = geometry.style.objectPosition;
+      sample.style.maskImage = geometry.style.maskImage;
+      sample.style.webkitMaskImage = geometry.style.webkitMaskImage;
       sample.setAttribute('data-ready', 'true');
     };
+    refreshGeometryCache();
+    syncSampleImage(sampleImageRef.current, sourceImageRef);
+    syncSampleImage(sampleImageRef.current?.nextElementSibling as HTMLImageElement | null, overlayImageRef);
     const media = [
       window.matchMedia('(hover: hover) and (pointer: fine)'),
       window.matchMedia('(prefers-reduced-motion: reduce)'),
@@ -369,18 +379,13 @@ export function LiquidGlassCursor({
       springVelocityX = state.vx; springVelocityY = state.vy;
       motion.dx = state.dx; motion.dy = state.dy; motion.dvx = state.dvx; motion.dvy = state.dvy;
 
-      const rect = host.getBoundingClientRect();
-      const relativeX = currentX - rect.left;
-      const relativeY = currentY - rect.top;
-      const tiltX = ((relativeY / Math.max(rect.height, 1)) - 0.5) * -5;
-      const tiltY = ((relativeX / Math.max(rect.width, 1)) - 0.5) * 5;
-      const sample = sampleImageRef.current?.parentElement;
+      const relativeX = currentX - cachedHostRect.left;
+      const relativeY = currentY - cachedHostRect.top;
+      const sampleContent = sampleImageRef.current?.parentElement;
+      const sample = sampleContent?.parentElement;
       const backgroundSample = sampleImageRef.current;
-      const overlaySample = sampleImageRef.current?.nextElementSibling as HTMLImageElement | null;
-      const sourceImage = sourceImageRef;
-      const overlayImage = overlayImageRef;
-      syncSampleImage(backgroundSample, sourceImage, rect, relativeX, relativeY);
-      syncSampleImage(overlaySample, overlayImage, rect, relativeX, relativeY);
+      sampleContent?.style.setProperty('--glass-sample-x', `${-relativeX}px`);
+      sampleContent?.style.setProperty('--glass-sample-y', `${-relativeY}px`);
       sample?.setAttribute('data-sampled', backgroundSample?.dataset.ready === 'true' ? 'true' : 'false');
       cachedMarks.forEach((_mark, index) => {
         const mirror = markLayer?.children[index] as HTMLSpanElement | undefined;
@@ -390,8 +395,6 @@ export function LiquidGlassCursor({
       });
       lens.style.setProperty('--glass-x', `${relativeX}px`);
       lens.style.setProperty('--glass-y', `${relativeY}px`);
-      lens.style.setProperty('--glass-tilt-x', `${tiltX}deg`);
-      lens.style.setProperty('--glass-tilt-y', `${tiltY}deg`);
       const [xx, xy, yy] = deformMatrix(motion.dx, motion.dy);
       const determinant = xx * yy - xy * xy;
       lens.style.setProperty('--glass-xx', `${xx}`);
@@ -414,6 +417,7 @@ export function LiquidGlassCursor({
       }
     };
     const onPointerMove = (event: PointerEvent) => {
+      if (sourceImageRef?.complete && sourceImageRef.naturalWidth > 0 && sampleImageRef.current?.dataset.ready !== 'true') refreshAndSyncGeometry();
       if (modeRef.current === 'disabled' || (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen')) {
         clear();
         return;
@@ -429,12 +433,16 @@ export function LiquidGlassCursor({
       }
       const nextX = event.clientX;
       const nextY = event.clientY;
-      if (event.buttons === 0) hideWhenSettled = false;
+      if (event.buttons === 0 && hideWhenSettled && Math.hypot(nextX - lastPointerX, nextY - lastPointerY) > 1) hideWhenSettled = false;
+      lastPointerX = nextX;
+      lastPointerY = nextY;
       targetX = nextX;
       targetY = nextY;
       if (!hasTarget) {
         currentX = targetX;
         currentY = targetY;
+        lastPointerX = nextX;
+        lastPointerY = nextY;
         springVelocityX = 0;
         springVelocityY = 0;
         motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
@@ -467,6 +475,8 @@ export function LiquidGlassCursor({
         const rect = host.getBoundingClientRect();
         targetX = currentX = event.clientX;
         targetY = currentY = event.clientY;
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
         springVelocityX = 0;
         springVelocityY = 0;
         motion.dx = motion.dy = motion.dvx = motion.dvy = 0;
@@ -479,8 +489,10 @@ export function LiquidGlassCursor({
       }
       clear();
     };
-    const onPointerUp = () => {
+    const onPointerUp = (event: PointerEvent) => {
       if (!dragEligible) return;
+      lastPointerX = event.clientX;
+      lastPointerY = event.clientY;
       dragEligible = false;
       hideWhenSettled = true;
       motion.vx = motion.vy = 0;
@@ -488,12 +500,13 @@ export function LiquidGlassCursor({
     };
     const onPointerLeave = () => { if (!dragEligible) clear(); };
     const onBlur = () => clear();
-    const onViewportChange = () => { clear(); refreshGeometryCache(); };
+    const refreshAndSyncGeometry = () => { refreshGeometryCache(); syncSampleImage(sampleImageRef.current, sourceImageRef); syncSampleImage(sampleImageRef.current?.nextElementSibling as HTMLImageElement | null, overlayImageRef); };
+    const onViewportChange = () => { clear(); refreshAndSyncGeometry(); };
     const geometryObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
-      if (records.some(({ target }) => target instanceof Element && target.closest('.photo-viewport__plane, .photo-viewport__marker-layer, .photo-viewport__image-overlay'))) refreshGeometryCache();
+      if (records.some(({ target }) => target instanceof Element && target.closest('.photo-viewport__plane, .photo-viewport__marker-layer, .photo-viewport__image-overlay'))) refreshAndSyncGeometry();
     });
     geometryObserver?.observe(host, { subtree: true, attributes: true, attributeFilter: ['style', 'class', 'disabled', 'src'] });
-    const imageLoad = () => { if (sourceImageRef) sampleStyleCache.set(sourceImageRef, getComputedStyle(sourceImageRef)); if (overlayImageRef) sampleStyleCache.set(overlayImageRef, getComputedStyle(overlayImageRef)); refreshGeometryCache(); };
+    const imageLoad = () => { if (sourceImageRef) sampleStyleCache.set(sourceImageRef, getComputedStyle(sourceImageRef)); if (overlayImageRef) sampleStyleCache.set(overlayImageRef, getComputedStyle(overlayImageRef)); refreshAndSyncGeometry(); };
     sourceImageRef?.addEventListener('load', imageLoad);
     overlayImageRef?.addEventListener('load', imageLoad);
 
@@ -563,7 +576,7 @@ export function LiquidGlassCursor({
           className="liquid-glass-cursor__sample"
           data-sampled="false"
           style={mode === 'refract' && filterMapUrl ? { filter: `url(#${filterId}) saturate(1.2) brightness(1.035)` } : undefined}
-        ><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /><img className="liquid-glass-cursor__sample-image liquid-glass-cursor__sample-overlay-image" alt="" aria-hidden="true" draggable="false" /><span className="liquid-glass-cursor__sample-marks" aria-hidden="true" /></span>
+      ><span className="liquid-glass-cursor__sample-content"><img ref={sampleImageRef} className="liquid-glass-cursor__sample-image" alt="" aria-hidden="true" draggable="false" /><img className="liquid-glass-cursor__sample-image liquid-glass-cursor__sample-overlay-image" alt="" aria-hidden="true" draggable="false" /><span className="liquid-glass-cursor__sample-marks" aria-hidden="true" /></span></span>
         <span className="liquid-glass-cursor__rim" />
         <span className="liquid-glass-cursor__glint" />
       </span>
