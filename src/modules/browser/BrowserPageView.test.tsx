@@ -97,7 +97,7 @@ describe('WB-0009 browser page layouts', () => {
         manager,
         onStartQimingCase: (person) => started.push(person),
       })); });
-      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('复制姓名只用于手动搜索');
+      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('先选择一位学员');
       expect(host.querySelectorAll('.browser-page__case-entry')).toHaveLength(2);
       expect(host.querySelector('.browser-page__actions button')?.textContent).toBe('复制黄子山');
       await act(async () => {

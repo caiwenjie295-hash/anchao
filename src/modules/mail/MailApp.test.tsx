@@ -38,7 +38,7 @@ describe('MailApp first act search handoff', () => {
     row!.click();
   });
 
-  it('does not search automatically, then sends a one-shot request from the opened old email', async () => {
+  it('does not search automatically, then prefills the search without submitting it', async () => {
     await render();
     await openXiaoaMail();
     expect(host.querySelector('.mail-detail__investigation-step')).not.toBeNull();
@@ -47,8 +47,9 @@ describe('MailApp first act search handoff', () => {
 
     await act(async () => { host.querySelector<HTMLButtonElement>('.mail-detail__investigation-step button')!.click(); });
 
-    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('XX县失踪');
-    expect(manager.getState().modules.browser.queryHistory).toEqual(['XX县失踪']);
+    expect((host.querySelector('#browser-search') as HTMLInputElement).value).toBe('XX县');
+    expect(host.querySelector('.browser-results')).toBeNull();
+    expect(manager.getState().modules.browser.queryHistory).toEqual([]);
   });
 
   it('does not offer the cross-app search outside the valid first-act window', async () => {

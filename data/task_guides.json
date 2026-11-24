@@ -65,16 +65,16 @@
         "FLAG_A1_NEWS_FOUND",
         "FLAG_A1_ROUTE_INFO_FOUND"
       ],
-      "summary": "打开浏览器搜索“XX县失踪”并读一篇旧报道，再查鸡公岭徒步路线的长度和难度",
+      "summary": "查小 A 失联后的消息，再核对进山路线",
       "steps": [
         {
-          "label": "在浏览器搜索“XX县失踪”，打开并阅读旧报道",
+          "label": "查查小 A 失联后有没有报道",
           "completionFlag": "FLAG_A1_NEWS_FOUND",
           "appId": "browser",
           "hint": "核对报道中的失联时间和搜寻范围。"
         },
         {
-          "label": "在浏览器搜索“鸡公岭徒步”，打开路线资料核对长度和难度",
+          "label": "查查从小 A 最后出现的地方怎么进山",
           "completionFlag": "FLAG_A1_ROUTE_INFO_FOUND",
           "appId": "browser",
           "hint": "核对路线长度和难度后，再决定是否出发。"

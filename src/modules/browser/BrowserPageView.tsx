@@ -231,21 +231,24 @@ type BrowserPageViewProps = {
   searchGuidance?: readonly SearchGuidance[];
   onSearch?: (query: string) => void;
   onReturnToCurrentTask?: () => void;
+  onFindQimingFollowup?: (person: QimingCaseId) => void;
+  investigationExit?: import('react').ReactNode;
 };
 
-function QimingCasePath({ page, person, onStart, onReturn, onOpenSource, manager }: {
+function QimingCasePath({ page, person, onStart, onReturn, onOpenSource, onFindFollowup, manager }: {
   page: BrowserPage;
   person?: QimingCaseId;
   onStart?: (person: QimingCaseId) => void;
   onReturn?: (person: QimingCaseId) => void;
   onOpenSource?: (person: QimingCaseId, pageId: string) => void;
+  onFindFollowup?: (person: QimingCaseId) => void;
   manager: StateManager;
 }) {
   const relatedPerson = person ?? (page.id === 'PAGE_A2_T06_008' ? 'huang' : page.id === 'PAGE_A2_T06_009' ? 'zhong' : undefined);
   if (page.id !== 'PAGE_A2_T06_004' && page.id !== 'PAGE_A2_T06_008' && page.id !== 'PAGE_A2_T06_009') return null;
   if (page.id === 'PAGE_A2_T06_004' && !relatedPerson && onStart) return <aside className="browser-page__case-path" aria-label="启明实名调查入口">
     <h2>从宣传案例开始核对</h2>
-    <p>这份宣传记录同时提到黄子山和钟子月。选择一人进入材料核对；复制姓名只用于手动搜索，也可以直接开始调查。</p>
+    <p>先选择一位学员，看看后来有哪些消息。</p>
     <div className="browser-page__case-entries">
       <button type="button" className="browser-page__case-entry" onClick={() => onStart('huang')}>调查黄子山材料</button>
       <button type="button" className="browser-page__case-entry" onClick={() => onStart('zhong')}>调查钟子月材料</button>
@@ -267,13 +270,15 @@ function QimingCasePath({ page, person, onStart, onReturn, onOpenSource, manager
       <li><span>{name}后续报道</span><strong>{followupVisited ? '已打开' : '待打开'}</strong></li>
     </ul>
     <div className="browser-page__case-path-actions">
-      {nextSourceId && onOpenSource && <button type="button" onClick={() => onOpenSource(relatedPerson, nextSourceId)}>{nextSourceLabel}</button>}
+      {nextSourceId === followupId && onFindFollowup
+        ? <button type="button" onClick={() => onFindFollowup(relatedPerson)}>查找{name}的后续资料</button>
+        : nextSourceId && onOpenSource && <button type="button" onClick={() => onOpenSource(relatedPerson, nextSourceId)}>{nextSourceLabel}</button>}
       <button type="button" className="browser-page__case-context-return" onClick={() => onReturn(relatedPerson)}>{`返回${name}材料核对`}</button>
     </div>
   </aside>;
 }
 
-export function BrowserPageView({ page, manager, copyContextKey, casePerson, onStartQimingCase, onReturnToQimingCase, onOpenQimingSource, searchGuidance = [], onSearch = () => undefined, onReturnToCurrentTask }: BrowserPageViewProps) {
+export function BrowserPageView({ page, manager, copyContextKey, casePerson, onStartQimingCase, onReturnToQimingCase, onOpenQimingSource, onFindQimingFollowup, investigationExit, searchGuidance = [], onSearch = () => undefined, onReturnToCurrentTask }: BrowserPageViewProps) {
   const [copyStatus, setCopyStatus] = useState<{ tone: 'success' | 'failure'; text: string } | null>(null);
   useEffect(() => setCopyStatus(null), [page?.id, copyContextKey]);
   const visited = manager.getState().modules.browser.visitedPageIds;
@@ -299,8 +304,9 @@ export function BrowserPageView({ page, manager, copyContextKey, casePerson, onS
   return <article className={`browser-page browser-page--${page.pageType}`} style={{ '--browser-site-hue': identity.hue } as unknown as CSSProperties}>
     <SiteMasthead identity={identity} crumbs={urlCrumbs(page.url)} />
     <Template page={page} identity={identity} />
-    <QimingCasePath page={page} person={casePerson} onStart={onStartQimingCase} onReturn={onReturnToQimingCase} onOpenSource={onOpenQimingSource} manager={manager} />
-    {onReturnToCurrentTask && <aside className="browser-page__current-task" aria-label="当前调查入口">
+    <QimingCasePath page={page} person={casePerson} onStart={onStartQimingCase} onReturn={onReturnToQimingCase} onOpenSource={onOpenQimingSource} onFindFollowup={onFindQimingFollowup} manager={manager} />
+    {investigationExit}
+    {!investigationExit && onReturnToCurrentTask && <aside className="browser-page__current-task" aria-label="当前调查入口">
       <div><p className="browser-page__current-task-eyebrow">当前调查</p><h2>从这里继续</h2></div>
       {searchGuidance.length > 0
         ? <SearchGuidancePanel guidance={searchGuidance} onSearch={onSearch} />

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import type { Act2Stage } from '../../core/types';
 import type { SearchGuidance } from '../../data/searchGuidance';
@@ -44,12 +44,13 @@ export function SearchGuidancePanel({ guidance, onSearch, className = '' }: { gu
   </aside>;
 }
 
-export function BrowserSearchResults({ query, stage, onOpen, searchGuidance = [], onSearch = () => undefined }: {
+export function BrowserSearchResults({ query, stage, onOpen, searchGuidance = [], onSearch = () => undefined, continuation }: {
   query: string;
   stage: Act2Stage | null;
   onOpen: (pageId: string) => void;
   searchGuidance?: readonly SearchGuidance[];
   onSearch?: (query: string) => void;
+  continuation?: ReactNode;
 }) {
   const results = getResultsForQuery(query, stage);
   const sourceCount = new Set(results.map((page) => page.domain)).size;
@@ -62,8 +63,8 @@ export function BrowserSearchResults({ query, stage, onOpen, searchGuidance = []
         {results.length > 0 && <span>来自 {sourceCount} 个来源</span>}
       </p>
     </header>
-    <SearchGuidancePanel guidance={searchGuidance} onSearch={onSearch} />
+    {continuation ?? <SearchGuidancePanel guidance={searchGuidance} onSearch={onSearch} />}
     {results.length > 0 && <ol className="browser-results__list">{results.map((page) => <li key={page.id}><ResultItem page={page} onOpen={onOpen} /></li>)}</ol>}
-    {results.length === 0 && <p className="browser-empty">{searchGuidance.length ? '没有找到当前问题需要的材料。上方已列出本阶段可用的搜索词，可直接选择后重试。' : stage === 'search' ? '可以缩短关键词、交换词序，或先记下疑问再向当地人求证。' : '可以缩短关键词、交换词序，或回到当前任务查看已出现的搜索词。'}</p>}
+    {results.length === 0 && !continuation && <p className="browser-empty">{searchGuidance.length ? '没有找到当前问题需要的材料。上方已列出本阶段可用的搜索词，可直接选择后重试。' : stage === 'search' ? '可以缩短关键词、交换词序，或先记下疑问再向当地人求证。' : '可以缩短关键词、交换词序，或回到当前任务查看已出现的搜索词。'}</p>}
   </section>;
 }

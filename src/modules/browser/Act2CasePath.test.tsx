@@ -79,7 +79,7 @@ describe('T06 visible case path', () => {
     vi.restoreAllMocks();
   });
 
-  it('completes a person-specific route without clipboard or forum access and keeps the source gate', async () => {
+  it('returns from a forum detour to the same person and keeps the source gate', async () => {
     await search('启明 钟子月');
     expect(manager.getState().modules.act2Research.stage).toBe('qiming');
     const officialResult = findButton('.browser-result', '学员黄子山、钟子月的成长记录');
@@ -99,14 +99,20 @@ describe('T06 visible case path', () => {
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
     expect(host.querySelector('.browser-case-review__case[aria-label="钟子月材料"]')).not.toBeNull();
     expect(host.querySelector('.browser-case-review__choices')).toBeNull();
-    expect(findButton('.browser-case-review__step-action', '钟子月后续报道')).not.toBeNull();
+    expect(findButton('.browser-case-review__step-action', '查找钟子月的后续资料')).not.toBeNull();
     expect(manager.reviewAct2QimingCase('zhong', ['PAGE_A2_T06_004', 'PAGE_A2_T06_009'], 'public-claims-and-followup-differ')).toBe('missing-source');
     expect(manager.reviewAct2QimingCase('zhong', ['PAGE_A2_T06_004', 'PAGE_A2_T06_008'], 'public-claims-and-followup-differ')).toBe('invalid-source');
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
 
     await click(findButton('.browser-qiming-toolbar button', '查看已读网页'));
     expect(host.querySelector('.browser-page__case-path[aria-label="正在调查钟子月"]')).not.toBeNull();
-    await click(findButton('.browser-page__case-path-actions button', '打开钟子月后续报道'));
+    await click(findButton('.browser-page__case-path-actions button', '查找钟子月的后续资料'));
+    await click(findButton('.browser-clue-search button', '论坛'));
+    await click(host.querySelector('.browser-clue-search button[type="submit"]'));
+    await click(findButton('.browser-result', '旧帖：那阵子'));
+    expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
+    await click(findButton('.browser-search-recovery button', '用钟子月的全名查后续'));
+    await click(findButton('.browser-result', '钟子月后续：'));
     expect(host.querySelector('.browser-page__case-context-return')?.textContent).toBe('返回钟子月材料核对');
     expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('当前来源：钟子月后续报道');
     await click(host.querySelector('.browser-page__case-context-return'));
@@ -130,8 +136,11 @@ describe('T06 visible case path', () => {
 
     await click(findButton('.browser-case-review__next-person button', '继续核对黄子山'));
     const huangCase = host.querySelector<HTMLElement>('.browser-case-review__case[aria-label="黄子山材料"]')!;
-    expect(findButton('.browser-case-review__step-action', '黄子山后续报道')).not.toBeNull();
-    await click(findButton('.browser-case-review__step-action', '黄子山后续报道'));
+    expect(findButton('.browser-case-review__step-action', '查找黄子山的后续资料')).not.toBeNull();
+    await click(findButton('.browser-case-review__step-action', '查找黄子山的后续资料'));
+    await click(findButton('.browser-clue-search button', '后续报道'));
+    await click(host.querySelector('.browser-clue-search button[type="submit"]'));
+    await click(findButton('.browser-result', '黄子山后续：'));
     expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：黄子山');
     await click(host.querySelector('.browser-page__case-context-return'));
     const huangChoices = [...huangCase.querySelectorAll<HTMLInputElement>('.browser-case-review__choices input[type="radio"]')];
@@ -140,7 +149,8 @@ describe('T06 visible case path', () => {
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['zhong', 'huang']);
     expect(manager.getState().game.flags.FLAG_A2_OTHER_CASES_ABNORMAL).toBe(true);
     expect(manager.getState().modules.notepad.autoEntryIds).toContain('NOTE_A2_T06_004');
-    expect(manager.getState().modules.browser.visitedPageIds).not.toContain('PAGE_A2_T06_006');
+    expect(manager.getState().modules.browser.visitedPageIds).toContain('PAGE_A2_T06_006');
+    expect(manager.getState().modules.act2Research.t06.nicknameAssessment).toBeNull();
     expect(manager.getState().modules.browser.visitedPageIds).not.toContain('PAGE_A2_T06_007');
     expect(manager.getState().modules.act2Research.stage).toBe('qiming');
     expect(host.querySelector('[data-case-action="continue"]')?.textContent).toBe('与小月继续核对资料');

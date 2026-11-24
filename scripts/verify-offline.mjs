@@ -1170,7 +1170,10 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       await textButton('打开共用宣传案例（黄子山）', '.browser-case-review__step-action[data-case-action="open-official"]');
       assert.match(query('.browser-page__case-path').textContent, /正在调查：黄子山/);
       assert.equal(state().game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ, true);
-      await textButton('打开黄子山后续报道', '.browser-page__case-path-actions button');
+      await textButton('查找黄子山的后续资料', '.browser-page__case-path-actions button');
+      await textButton('后续报道', '.browser-clue-search button');
+      await click('.browser-clue-search button[type="submit"]');
+      await textButton('黄子山后续：家属多年未能联系上', '.browser-result');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_008'));
       await textButton('返回黄子山材料核对', '.browser-page__case-context-return');
       const huangCase = '.browser-case-review__case[aria-label="黄子山材料"]';
@@ -1181,7 +1184,10 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       await click(`${huangCase} .browser-case-review__submit`);
       assert.deepEqual(state().modules.act2Research.t06.reviewedCases.map((review) => review.caseId), ['huang']);
       await textButton('继续核对钟子月', '.browser-case-review__next-person [data-case-action="next-person"]');
-      await textButton('打开钟子月后续报道', '.browser-case-review__step-action[data-case-action="open-followup"]');
+      await textButton('查找钟子月的后续资料', '.browser-case-review__step-action[data-case-action="open-followup"]');
+      await textButton('后续报道', '.browser-clue-search button');
+      await click('.browser-clue-search button[type="submit"]');
+      await textButton('钟子月后续：离家后一直没有确切消息', '.browser-result');
       assert.match(query('.browser-page__case-path').textContent, /正在调查：钟子月/);
       await textButton('返回钟子月材料核对', '.browser-page__case-context-return');
       const zhongCase = '.browser-case-review__case[aria-label="钟子月材料"]';

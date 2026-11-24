@@ -39,12 +39,12 @@ describe('desktop task guides', () => {
   it('shows a usable query for the active first-act browser step', () => {
     const newsSearch = getCurrentTaskGuide(withFlags({ FLAG_A1_MAIL_XIAOA_OPENED: true }, 'C'));
     expect(newsSearch?.id).toBe('GUIDE_A1_003');
-    expect(newsSearch?.steps.find((step) => step.current)?.label).toContain('XX县失踪');
+    expect(newsSearch?.steps.find((step) => step.current)?.label).toContain('小 A 失联后');
     expect(newsSearch?.steps.find((step) => step.current)?.hint).toContain('失联时间');
 
     const routeSearch = getCurrentTaskGuide(withFlags({ FLAG_A1_MAIL_XIAOA_OPENED: true, FLAG_A1_NEWS_FOUND: true }, 'D'));
     expect(routeSearch?.id).toBe('GUIDE_A1_003');
-    expect(routeSearch?.steps.find((step) => step.current)?.label).toContain('鸡公岭徒步');
+    expect(routeSearch?.steps.find((step) => step.current)?.label).toContain('怎么进山');
     expect(routeSearch?.steps.find((step) => step.current)?.hint).toContain('长度和难度');
   });
 

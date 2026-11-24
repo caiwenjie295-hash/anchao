@@ -3,13 +3,13 @@ import { createDefaultState } from '../core/defaultState';
 import { getSearchGuidance } from './searchGuidance';
 
 describe('stage-aware search guidance', () => {
-  it('shows one direct first-act query at a time', () => {
+  it('leaves first-act search guidance to the browser clue controls', () => {
     const state = createDefaultState();
     state.game.phase = 'C';
     state.game.flags.FLAG_A1_MAIL_XIAOA_OPENED = true;
-    expect(getSearchGuidance(state)).toEqual([{ query: 'XX县失踪', prompt: '先搜索“XX县失踪”，打开并阅读一篇旧报道。' }]);
+    expect(getSearchGuidance(state)).toEqual([]);
     state.game.flags.FLAG_A1_NEWS_FOUND = true;
-    expect(getSearchGuidance(state)).toEqual([{ query: '鸡公岭徒步', prompt: '接着搜索“鸡公岭徒步”，打开路线资料核对长度和难度。' }]);
+    expect(getSearchGuidance(state)).toEqual([]);
     state.game.flags.FLAG_A1_ROUTE_INFO_FOUND = true;
     expect(getSearchGuidance(state)).toEqual([]);
   });
@@ -34,7 +34,7 @@ describe('stage-aware search guidance', () => {
     state.modules.act2Research.stage = 'qiming';
     expect(getSearchGuidance(state).map(({ query }) => query)).toEqual(['启明青少年成长中心']);
     state.game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ = true;
-    expect(getSearchGuidance(state).map(({ query }) => query)).toEqual(['启明青少年成长中心', '启明 黄子山', '启明 钟子月']);
+    expect(getSearchGuidance(state).map(({ query }) => query)).toEqual([]);
     state.game.flags.FLAG_A2_SS_MATCH_CONFIRMED = false;
     expect(getSearchGuidance(state)).toEqual([]);
   });

@@ -1,3 +1,4 @@
+import { findFirstActClueQuery } from './searchClues';
 import pagesDocument from '../../data/browser_pages.json';
 import queriesDocument from '../../data/search_queries.json';
 import flagsDocument from '../../data/flags.json';
@@ -127,7 +128,8 @@ const findAct2T01SearchQuery = (query: string): SearchQuery | undefined => {
 };
 
 export const findSearchQuery = (query: string): SearchQuery | undefined =>
-  searchQueryByNormalizedTerm.get(normalizeSearchQuery(query)) ?? findAct2T01SearchQuery(query);
+  searchQueryByNormalizedTerm.get(normalizeSearchQuery(query)) ?? findAct2T01SearchQuery(query)
+  ?? searchQueryByNormalizedTerm.get(normalizeSearchQuery(findFirstActClueQuery(query) ?? ''));
 export const isAct2T06Query = (query: string): boolean => {
   const definition = findSearchQuery(query);
   return definition !== undefined && isAct2T06Record(definition);
