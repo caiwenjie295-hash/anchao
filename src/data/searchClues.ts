@@ -1,8 +1,8 @@
 import type { AppState } from '../core/types';
 
 export const firstActClues = {
-  missing: { question: '小 A 去了 XX县，之后有没有消息？', terms: ['XX县', '4月19日', '失联'], fallback: 'XX县 失联' },
-  route: { question: '从小 A 最后出现的入口进山，要走多远？', terms: ['鸡公岭北侧入口', '北线', '徒步'], fallback: '鸡公岭 徒步' },
+  missing: { seed: 'XX县', pageId: 'PAGE_A1_E_001' },
+  route: { seed: '鸡公岭北侧入口', pageId: 'PAGE_A1_E_002' },
 } as const;
 
 export type FirstActClueSearch = (typeof firstActClues)[keyof typeof firstActClues];
@@ -28,12 +28,4 @@ export function findFirstActClueQuery(value: string): string | undefined {
   if (/4月19日|2020/u.test(input) && /xx县|失踪|失联/u.test(input)) return '2020 XX县失踪';
   if (/失踪|失联/u.test(input)) return input.includes('xx县') ? 'XX县失踪' : '徒步失踪';
   if (/xx县|4月19日|2020/u.test(input)) return 'XX县 鸡公岭';
-}
-
-export function getSearchRefinement(query: string, clues: FirstActClueSearch): { label: string; query: string } | undefined {
-  const definition = findFirstActClueQuery(query);
-  if (!definition) return;
-  if (clues === firstActClues.missing && definition === 'XX县 鸡公岭') return { label: '加上「失联」，缩小范围', query: `${query} 失联` };
-  if (clues === firstActClues.missing && definition === '徒步失踪') return { label: '加上「XX县」，缩小范围', query: clues.fallback };
-  if (clues === firstActClues.route && definition === '鸡公岭') return { label: '加上「徒步」，查路线', query: `${query} 徒步` };
 }

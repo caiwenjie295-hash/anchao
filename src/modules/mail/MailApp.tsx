@@ -79,7 +79,7 @@ function MailDetail({ mail, starred, onBack, onToggleStar, searchClues, onSearch
       </div>
       <div className="mail-detail__body">{mail.body}</div>
       {searchClues && <aside className="mail-detail__investigation-step" aria-label="当前调查的下一步">
-        <button type="button" onClick={() => onSearch(searchClues.terms[0])}>带上「{searchClues.terms[0]}」打开浏览器</button>
+        <button type="button" onClick={() => onSearch(searchClues.seed)}>带上「{searchClues.seed}」打开浏览器</button>
       </aside>}
       {mail.attachmentIds.length > 0 && (
         <section className="mail-attachments" aria-label="附件">

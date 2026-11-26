@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
 
-export function BrowserClueSearch({ question, children }: { question: string; children: ReactNode }) {
-  return <section className="browser-clue-search" aria-label="线索搜索">
-    <h2>{question}</h2>
-    <div className="browser-clue-search__actions">{children}</div>
-  </section>;
-}
-
 export function BrowserSearchRecovery({ children, label, onRecover }: {
   children: ReactNode;
   label: string;

@@ -112,54 +112,17 @@
 .app-window--mail .mail-attachment { grid-template-columns: 28px minmax(0, 1fr); border: 0; border-bottom: 1px solid #dedacf; border-radius: 0; background: transparent; }
 .app-window--mail .mail-attachment b { color: #8b7040; }
 
-/* Browser: restrained dark chrome outside, paper research pages inside. */
-.app-window--browser .browser-app { color: #28373d; background: #f2f0e8; }
-.app-window--browser .browser-tabs { min-height: 42px; border-bottom-color: #2c414b; background: #132934; }
-.app-window--browser .browser-tab { min-height: 42px; border-right-color: #3b515a; color: #b7c2c0; background: #1a333e; }
-.app-window--browser .browser-tab--active { color: #27373e; background: #f4f2ea; }
-.app-window--browser .browser-tab__select { min-height: 42px; }
-.app-window--browser .browser-tab__close { color: inherit; }
-.app-window--browser .browser-tab__close:hover { color: #fff; background: #39515a; }
-.app-window--browser .browser-tab--active .browser-tab__close:hover { color: #28383e; background: #e4e0d4; }
-.app-window--browser .browser-new-tab { border: 0; color: #e3e4dc; background: #132934; }
-.app-window--browser .browser-toolbar { min-height: 54px; padding: 5px 12px; border-bottom-color: #ccd0c8; background: #e7e6dd; }
-.app-window--browser .browser-toolbar__nav { gap: 4px; }
-.app-window--browser .browser-toolbar__nav button { border: 1px solid #a8a79b; border-radius: 2px; color: #38464a; background: #f6f4ec; }
-.app-window--browser .browser-toolbar__nav button:disabled { border-color: #d2cfc5; color: #7b8483; background: #e8e6de; }
-.app-window--browser .browser-address { min-height: 40px; border-color: #a5a699; border-radius: 2px; background: #fbfaf5; }
-.app-window--browser .browser-address:focus-within { border-color: #947747; box-shadow: 0 0 0 2px #e9e0cd; }
-.app-window--browser .browser-history-button { min-height: 44px; }
-.app-window--browser .browser-toolbar__source { color: #536268; }
-.app-window--browser .browser-content { background: #f3f1e9; }
-.app-window--browser .browser-home { justify-items: start; padding: clamp(30px, 6vw, 72px); color: #27373d; background: #f3f1e9; text-align: left; }
-.app-window--browser .browser-home > div { width: min(560px, 100%); }
-.app-window--browser .browser-home__eyebrow { color: #806a40; letter-spacing: .12em; }
-.app-window--browser .browser-home h2 { color: #23353d; font-family: var(--font-reader); font-size: clamp(26px, 3vw, 36px); font-weight: 500; }
-.app-window--browser .browser-home p:not(.browser-home__eyebrow) { max-width: 56ch; line-height: 1.7; }
-.app-window--browser .browser-results, .app-window--browser .browser-page {
+/* Document pages retain their research typography. Search and window chrome have their own styles. */
+.app-window--browser .browser-page {
   width: min(100%, 1100px);
   padding: clamp(22px, 4vw, 50px) clamp(20px, 5vw, 60px) 52px;
   background: #fbfaf5;
 }
-.app-window--browser .browser-results { padding: 20px 22px 28px; }
-.app-window--browser .browser-results__summary { margin-bottom: 7px; padding-bottom: 8px; }
-.app-window--browser .browser-results__summary > p { margin: 0; }
-.app-window--browser .browser-results__summary h2 { margin: 4px 0 2px; }
-.app-window--browser .browser-results__stats { display: flex; flex-wrap: wrap; gap: 5px 12px; }
-.app-window--browser .browser-search-guidance { gap: 6px; margin: 10px 0; padding: 9px 12px; }
-.app-window--browser .browser-search-guidance ul { gap: 5px; }
-.app-window--browser .browser-search-guidance li { gap: 5px 10px; }
-.app-window--browser .browser-search-guidance li > span { flex-basis: 220px; line-height: 1.45; }
-.app-window--browser .browser-results .browser-results__list { gap: 4px; margin-top: 8px; }
-.app-window--browser .browser-results .browser-result { gap: 4px; padding: 9px 10px; }
-.app-window--browser .browser-results__summary, .app-window--browser .browser-page__masthead,
+.app-window--browser .browser-page__masthead,
 .app-window--browser .browser-page__byline, .app-window--browser .browser-page__footer { border-color: #d5d1c5; }
-.app-window--browser .browser-results__summary > p:first-child,
 .app-window--browser .browser-page__kicker { color: #856d3e; letter-spacing: .08em; }
-.app-window--browser .browser-results h2, .app-window--browser .browser-page h1 { color: #1f3038; font-family: var(--font-reader); font-weight: 500; }
-.app-window--browser .browser-results .browser-result { gap: 5px; padding: 16px 0; border: 0; border-bottom: 1px solid #dfdbd0; border-radius: 0; background: transparent; }
-.app-window--browser .browser-results .browser-result:hover { background: #f3f0e7; }
-.app-window--browser .browser-result__title, .app-window--browser .browser-page a { color: #725a31; text-decoration-color: #b49a66; text-underline-offset: .18em; }
+.app-window--browser .browser-page h1 { color: #1f3038; font-family: var(--font-reader); font-weight: 500; }
+.app-window--browser .browser-page a { color: #725a31; text-decoration-color: #b49a66; text-underline-offset: .18em; }
 .app-window--browser .browser-page__aside, .app-window--browser .browser-cases li,
 .app-window--browser .browser-listing, .app-window--browser .browser-thread__post,
 .app-window--browser .browser-weather__rows > li, .app-window--browser .browser-page__actions,

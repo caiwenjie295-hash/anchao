@@ -240,8 +240,6 @@
   border: 1px solid rgb(15 23 42 / 12%);
 }
 .browser-page .browser-thread__avatar .visual-icon { width: 17px; height: 17px; }
-.browser-address > span { display: grid; width: 16px; height: 16px; flex: 0 0 16px; place-items: center; }
-.browser-address > span .visual-icon { width: 16px; height: 16px; }
 .browser-history-button > .visual-icon { width: 16px; height: 16px; }
 .browser-home__task { display: grid; justify-items: start; gap: 8px; margin-top: 18px; padding: 14px; border-left: 3px solid var(--ui-accent); color: var(--ui-text); background: var(--ui-surface); text-align: left; }
 .browser-home__task p { margin: 0; line-height: 1.6; }
@@ -271,47 +269,6 @@
 .browser-page__current-task-return:hover{background:#254b37}
 .browser-page__current-task-return:focus-visible{outline:3px solid #285c83;outline-offset:2px}
 
-/* The address holds editable text. These quiet controls are only the clues already in hand. */
-.browser-clue-search {
-  width: min(100% - 32px, 620px);
-  margin: clamp(30px, 8vw, 86px) auto 32px;
-  padding: 20px 0 0;
-  border-top: 1px solid #becbd6;
-}
-.browser-clue-search h2 {
-  margin: 0 0 14px;
-  color: #1e3247;
-  font-size: clamp(1rem, 2.8vw, 1.35rem);
-  line-height: 1.45;
-}
-.browser-clue-search__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.browser-clue-search button,
-.browser-search-recovery button,
-.browser-address__submit {
-  min-height: 34px;
-  padding: 4px 10px;
-  border: 1px solid #89a1b6;
-  border-radius: 5px;
-  background: #f6f9fc;
-  color: #233f58;
-  font: inherit;
-  cursor: pointer;
-}
-.browser-clue-search button:hover,
-.browser-search-recovery button:hover,
-.browser-address__submit:hover { background: #e7f0f8; }
-.browser-clue-search button[aria-pressed="true"] { background: #dceaf6; border-color: #315e83; }
-.browser-clue-search button[type="submit"] { background: #294e70; border-color: #294e70; color: white; }
-.browser-clue-search button:disabled { opacity: 0.55; cursor: default; }
-.browser-clue-search button:focus-visible,
-.browser-search-recovery button:focus-visible,
-.browser-address__submit:focus-visible { outline: 2px solid #1d5c94; outline-offset: 2px; }
-.browser-address__submit { flex: none; min-height: 28px; margin: 2px 3px 2px 0; }
 .browser-search-recovery {
   display: flex;
   align-items: center;

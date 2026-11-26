@@ -36,16 +36,16 @@ describe('desktop task guides', () => {
     expect(browser).toMatchObject({ id: 'GUIDE_A1_003', completedCount: 1, actionAppId: 'browser' });
   });
 
-  it('shows a usable query for the active first-act browser step', () => {
+  it('shows the current first-act question in the desktop progress', () => {
     const newsSearch = getCurrentTaskGuide(withFlags({ FLAG_A1_MAIL_XIAOA_OPENED: true }, 'C'));
     expect(newsSearch?.id).toBe('GUIDE_A1_003');
-    expect(newsSearch?.steps.find((step) => step.current)?.label).toContain('小 A 失联后');
-    expect(newsSearch?.steps.find((step) => step.current)?.hint).toContain('失联时间');
+    expect(newsSearch?.steps.find((step) => step.current)?.label).toContain('之后有没有消息');
+    expect(newsSearch?.steps.find((step) => step.current)?.hint).toBeUndefined();
 
     const routeSearch = getCurrentTaskGuide(withFlags({ FLAG_A1_MAIL_XIAOA_OPENED: true, FLAG_A1_NEWS_FOUND: true }, 'D'));
     expect(routeSearch?.id).toBe('GUIDE_A1_003');
-    expect(routeSearch?.steps.find((step) => step.current)?.label).toContain('怎么进山');
-    expect(routeSearch?.steps.find((step) => step.current)?.hint).toContain('长度和难度');
+    expect(routeSearch?.steps.find((step) => step.current)?.label).toContain('要走多远');
+    expect(routeSearch?.steps.find((step) => step.current)?.hint).toBeUndefined();
   });
 
   it('evaluates the photo guide with the shared visibility threshold', () => {

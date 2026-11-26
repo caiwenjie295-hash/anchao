@@ -200,19 +200,19 @@
 
 /* Button roles stay legible across tools: filled brass is the primary action,
    paper is secondary, and compact controls retain a full touch target. */
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.photo-file) {
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.photo-file):not(:where(.browser-toolbar button, .browser-tabs button, .chacha-search button, .chacha-results__header button)) {
   min-height: 44px;
   border-radius: 2px;
   transition: color 130ms ease, border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease, transform 130ms ease;
 }
 .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(:disabled):active { transform: translateY(1px); }
 .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:disabled { opacity: 1; cursor: not-allowed; }
-.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .browser-history button, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type) {
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type) {
   border: 1px solid #b7b4a7;
   color: #344248;
   background: #f8f7f1;
 }
-.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .browser-toolbar__nav button, .browser-new-tab, .browser-history-button, .browser-history button, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):hover:not(:disabled) {
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):hover:not(:disabled) {
   border-color: #9a7a46;
   color: #2e3b40;
   background: #eee7d8;

@@ -314,7 +314,7 @@ async function waitForEnabled(selector) {
 async function textButton(text, selector = 'button') {
   const button = [...document().querySelectorAll(selector)].find((item) => item.textContent.includes(text));
   assert.ok(button, `Missing button: ${text}`);
-  assert.equal(button.disabled, false);
+  assert.notEqual(button.disabled, true);
   button.click(); await settle();
 }
 async function setInput(selector, value) {
@@ -349,9 +349,9 @@ async function continuePendingTransition(id) {
 }
 async function browse(term) {
   await setInput('#browser-search', term);
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  assert.ok(document().querySelectorAll('.browser-results button').length >= 6, `No noise results for: ${term}`);
+  assert.ok(document().querySelectorAll('.browser-result').length >= 6, `No noise results for: ${term}`);
 }
 async function investigate() {
   await openApp('微信');
@@ -369,15 +369,15 @@ async function investigate() {
   await continuePendingTransition('TRANSITION_A1_C');
   await openApp('浏览器');
   await setInput('#browser-search', 'XX县失踪');
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_001').headline, '.browser-results button');
+  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_001').headline, '.browser-result');
   assert.equal(document().querySelectorAll('.browser-page figure').length, 2);
   await click('[aria-label="后退"]');
   await setInput('#browser-search', '鸡公岭');
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_002').headline, '.browser-results button');
+  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_002').headline, '.browser-result');
   assert.equal(state().game.phase, 'F');
   assert.ok(query('.browser-page').textContent.includes(pages.find((page) => page.id === 'PAGE_A1_E_002').headline), 'The route article should remain available while departure is pending');
   assert.equal(state().modules.scene.journeyStarted, false, 'Reading route material must not start the journey');
@@ -1159,7 +1159,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       // T06 opens only after an active Qiming search; suggestions/results stay hidden before then.
       await openOrFocusApp('浏览器');
       await setInput('#browser-search', '启明');
-      assert.equal(document().querySelector('.browser-suggestions')?.textContent.includes('启明 投诉'), false);
+      assert.equal((document().querySelector('[role="listbox"]')?.textContent ?? '').includes('启明 投诉'), false);
       assert.equal(state().modules.act2Research.stage, 'school');
       await browse('启明 投诉');
       assert.equal(state().modules.act2Research.stage, 'qiming');
@@ -1171,8 +1171,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.match(query('.browser-page__case-path').textContent, /正在调查：黄子山/);
       assert.equal(state().game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ, true);
       await textButton('查找黄子山的后续资料', '.browser-page__case-path-actions button');
-      await textButton('后续报道', '.browser-clue-search button');
-      await click('.browser-clue-search button[type="submit"]');
+      await textButton('启明 黄子山', '[role="option"]');
       await textButton('黄子山后续：家属多年未能联系上', '.browser-result');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_008'));
       await textButton('返回黄子山材料核对', '.browser-page__case-context-return');
@@ -1185,8 +1184,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.deepEqual(state().modules.act2Research.t06.reviewedCases.map((review) => review.caseId), ['huang']);
       await textButton('继续核对钟子月', '.browser-case-review__next-person [data-case-action="next-person"]');
       await textButton('查找钟子月的后续资料', '.browser-case-review__step-action[data-case-action="open-followup"]');
-      await textButton('后续报道', '.browser-clue-search button');
-      await click('.browser-clue-search button[type="submit"]');
+      await textButton('启明 钟子月', '[role="option"]');
       await textButton('钟子月后续：离家后一直没有确切消息', '.browser-result');
       assert.match(query('.browser-page__case-path').textContent, /正在调查：钟子月/);
       await textButton('返回钟子月材料核对', '.browser-page__case-context-return');

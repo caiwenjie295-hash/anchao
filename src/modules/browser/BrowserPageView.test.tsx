@@ -165,7 +165,7 @@ describe('WB-0009 search result structure', () => {
     const expected = getResultsForQuery('鸡公岭');
     await search('鸡公岭');
     expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('鸡公岭');
-    const titles = [...host.querySelectorAll('.browser-result__title')].map((node) => node.textContent);
+    const titles = [...host.querySelectorAll('.browser-result')].map((node) => node.textContent);
     expect(titles).toEqual(expected.map((page) => page.headline));
     expect(titles.map((title) => browserPages.find((page) => page.headline === title)!.id)).toEqual(definition.resultPageIds);
     const sourceCount = new Set(expected.map((page) => page.domain)).size;
@@ -173,26 +173,16 @@ describe('WB-0009 search result structure', () => {
     expect(host.querySelector('.browser-results__stats')?.textContent).toContain(`来自 ${sourceCount} 个来源`);
   });
 
-  it('renders source, date, snippet and type per result without leaking resultTier', async () => {
+  it('gives each result a source, date, title link and snippet without exposing its tier', async () => {
     await search('鸡公岭');
-    const results = [...host.querySelectorAll('.browser-result')];
+    const results = [...host.querySelectorAll('.chacha-result')];
     expect(results).toHaveLength(7);
     for (const result of results) {
-      expect(result.querySelector('.browser-result__site')?.textContent).toBeTruthy();
-      expect(result.querySelector('.browser-result__snippet')?.textContent).toBeTruthy();
-      expect(result.querySelector('.browser-result__footer')?.textContent).toBeTruthy();
-      expect(result.querySelectorAll('.browser-result__date')).toHaveLength(1);
+      expect(result.querySelector('.chacha-result__source')?.textContent).toBeTruthy();
+      expect(result.querySelector('.chacha-result__snippet')?.textContent).toBeTruthy();
+      expect(result.querySelectorAll('time')).toHaveLength(1);
+      expect(result.querySelector('a.browser-result')?.getAttribute('href')).toMatch(/^#record-/u);
     }
     expect(host.innerHTML).not.toContain('resultTier');
-    expect(host.innerHTML).not.toContain('strong"');
-    expect([...host.querySelectorAll('.browser-result')].map((item) => item.className)).toEqual(expect.arrayContaining([expect.stringContaining('browser-result--reference'), expect.stringContaining('browser-result--report')]));
-  });
-
-  it('shows the picture of pages that carry one and keyword rows only for lookup pages', async () => {
-    await search('XX县失踪');
-    expect(host.querySelectorAll('.browser-result__thumb img')).toHaveLength(1);
-    await search('鸡公岭');
-    expect(host.querySelectorAll('.browser-result__keywords')).toHaveLength(2);
-    expect(host.querySelectorAll('.browser-result__thumb img')).toHaveLength(0);
   });
 });

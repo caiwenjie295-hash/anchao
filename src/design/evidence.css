@@ -6,7 +6,7 @@
 
 /* One visible brass focus treatment across controls; photographic hotspots
    keep their own blue focus ring because it communicates the selected region. */
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) :focus-visible:not(.photo-viewport__marker),
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) :focus-visible:not(.photo-viewport__marker):not(:where(.browser-toolbar *, .browser-tabs *, .chacha-search *, .chacha-results__header *, .browser-results a)),
 .investigation-shell :focus-visible:not(.photo-viewport__marker),
 .investigation-progress :focus-visible,
 .chapter-navigation__menu :focus-visible,

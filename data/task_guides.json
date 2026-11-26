@@ -68,16 +68,14 @@
       "summary": "查小 A 失联后的消息，再核对进山路线",
       "steps": [
         {
-          "label": "查查小 A 失联后有没有报道",
+          "label": "小 A 去了 XX 县，之后有没有消息？",
           "completionFlag": "FLAG_A1_NEWS_FOUND",
-          "appId": "browser",
-          "hint": "核对报道中的失联时间和搜寻范围。"
+          "appId": "browser"
         },
         {
-          "label": "查查从小 A 最后出现的地方怎么进山",
+          "label": "从小 A 最后出现的入口进山，要走多远？",
           "completionFlag": "FLAG_A1_ROUTE_INFO_FOUND",
-          "appId": "browser",
-          "hint": "核对路线长度和难度后，再决定是否出发。"
+          "appId": "browser"
         }
       ]
     },
