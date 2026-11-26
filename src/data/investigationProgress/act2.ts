@@ -49,9 +49,9 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     return {
       location: '启明实名个案复核',
       objective: '分别核对宣传原文与后续报道。',
-      nextAction: ready ? '返回实名核对页，对照两份材料并记录。'
-        : reviewed.size === 1 ? `用查查搜索${nextName}的后续报道。`
-          : '从宣传案例中选择一位学员，查找后续报道。',
+      nextAction: ready ? '对照两份材料，选一条有依据的结论。'
+        : reviewed.size === 1 ? `打开${nextName}的后续报道。`
+          : '从宣传案例中选择一位学员，搜索后续报道。',
       appId: 'browser',
     };
   }

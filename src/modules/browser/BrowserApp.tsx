@@ -41,6 +41,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     return saved.some((item) => item.caseId === 'huang') && !saved.some((item) => item.caseId === 'zhong') ? 'zhong' : 'huang';
   });
   const browserContentRef = useRef<HTMLDivElement>(null);
+  const sourceFocus = useRef<'article' | 'results' | null>(null);
   const qimingWorkspaceRef = useRef<HTMLDivElement>(null);
   const searchRequestHandlerRef = useRef<(request: BrowserSearchRequest) => void>(() => undefined);
   const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
@@ -55,6 +56,9 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   };
   const shownView = visibleView(activeTab.view);
   const caseSearchPerson = stage === 'qiming' && caseNamesKnown ? shownView.casePerson : undefined;
+  const caseFollowupRead = caseSearchPerson && state.modules.browser.visitedPageIds.includes(CASE_PAGES[caseSearchPerson].followup);
+  const findingFollowup = shownView.kind === 'results' && caseSearchPerson && !caseFollowupRead
+    && shownView.query === followupQuery(caseSearchPerson);
   const shownPage = shownView.kind === 'page' ? browserPageById.get(shownView.pageId) : undefined;
   const sourceLabel = stage === 'qiming' && qimingView === 'review'
     ? '实名材料核对'
@@ -76,7 +80,13 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   }, [stage]);
   useLayoutEffect(() => {
     if (stage === 'qiming' && qimingView === 'browser' && browserContentRef.current) {
-      browserContentRef.current.scrollTop = 0;
+      const content = browserContentRef.current;
+      content.scrollTop = 0;
+      if (sourceFocus.current) {
+        const heading = sourceFocus.current === 'article' ? '.qiming-source h1' : '.browser-results__summary h2';
+        content.querySelector<HTMLElement>(heading)?.focus({ preventScroll: true });
+        sourceFocus.current = null;
+      }
     }
   }, [stage, qimingView, activeTabId, activeTab.stackIndex]);
   const replaceActive = (nextView: View, push = true) => setTabs((current) => current.map((tab) => {
@@ -139,12 +149,17 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     });
   };
   const startCaseSearch = (person: QimingCaseId) => {
-    setFocusedCase(person);
-    startDraft(caseNames[person], person, true);
+    if (state.modules.browser.visitedPageIds.includes(CASE_PAGES[person].followup)) {
+      focusCaseReview(person);
+      return;
+    }
+    sourceFocus.current = 'results';
+    submitSearch(followupQuery(person), person);
   };
   const caseForPage = (pageId: string): QimingCaseId | undefined => pageId === 'PAGE_A2_T06_008' ? 'huang' : pageId === 'PAGE_A2_T06_009' ? 'zhong' : undefined;
   const openPage = (pageId: string, person?: QimingCaseId) => {
     manager.recordBrowserPageVisit(pageId);
+    if (stage === 'qiming' && qimingSourceType(pageId)) sourceFocus.current = 'article';
     const casePerson = person ?? caseForPage(pageId) ?? (isForumPage(pageId) ? caseSearchPerson : undefined);
     replaceActive({ kind: 'page', pageId, ...(stage === 'qiming' && casePerson ? { casePerson } : {}) });
     setDraft(null);
@@ -257,10 +272,13 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         <span>{(inReview && caseNamesKnown) || caseSearchPerson ? `当前核对：${caseNames[inReview ? focusedCase : caseSearchPerson ?? focusedCase]}` : '启明公开资料'}</span>
         {inReview
           ? shownView.kind !== 'home' && <button type="button" onClick={() => setQimingView('browser')}>查看已读网页</button>
-          : (!shownPage || !qimingSourceType(shownPage.id) || isForumPage(shownPage.id)) &&
-            <button type="button" onClick={() => focusCaseReview(caseSearchPerson ?? focusedCase)}>
-              {caseSearchPerson ? `返回${caseNames[caseSearchPerson]}材料核对` : '返回实名个案核对'}
-            </button>}
+          : !findingFollowup && (!shownPage || !qimingSourceType(shownPage.id) || (isForumPage(shownPage.id) && !caseSearchPerson)) && (
+            caseNamesKnown
+              ? <button type="button" onClick={() => focusCaseReview(caseSearchPerson ?? focusedCase)}>
+                {caseSearchPerson ? `返回${caseNames[caseSearchPerson]}材料核对` : '返回实名个案核对'}
+              </button>
+              : <button type="button" onClick={() => openPage(qimingOfficialPageId)}>打开共用宣传案例</button>
+          )}
       </div>
       <div ref={qimingWorkspaceRef} id="browser-case-review" className="browser-qiming-workspace" tabIndex={-1} hidden={qimingView !== 'review'}>
         <Act2QimingCaseReview state={state} manager={manager} focusedCase={focusedCase} onFocusCase={focusCaseReview} onFindFollowup={startCaseSearch} onOpenPage={openPage} onContinueToFinale={() => manager.enterAct2FinaleInvestigation()} />
@@ -280,13 +298,13 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         key={shownView.pageId}
         page={browserPageById.get(shownView.pageId)}
         manager={manager}
-        copyContextKey={stage === 'qiming' ? `${qimingView}:${focusedCase}` : 'default'}
         casePerson={stage === 'qiming' ? shownView.casePerson : undefined}
         onStartQimingCase={stage === 'qiming' ? startCaseSearch : undefined}
-        onFindQimingFollowup={stage === 'qiming' ? startCaseSearch : undefined}
         investigationExit={caseSearchPerson && isForumPage(shownView.pageId)
-          ? <BrowserSearchRecovery label={`用${caseNames[caseSearchPerson]}的全名查后续`} onRecover={() => startDraft(followupQuery(caseSearchPerson), caseSearchPerson, true)}>
-            帖子只留下了昵称。
+          ? <BrowserSearchRecovery
+            label={caseFollowupRead ? `对照${caseNames[caseSearchPerson]}的两份材料` : `继续查${caseNames[caseSearchPerson]}的后续`}
+            onRecover={() => startCaseSearch(caseSearchPerson)}>
+            帖子里的昵称还无法核实。
           </BrowserSearchRecovery>
           : clueSearch === firstActClues.route && shownView.pageId === 'PAGE_A1_E_001'
             ? <BrowserSearchRecovery label="带上「鸡公岭北侧入口」查路线" onRecover={() => startDraft(firstActClues.route.seed, undefined, true)}>
@@ -333,8 +351,9 @@ function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpen
   onOpenPage: (pageId: string, person?: QimingCaseId) => void;
   onContinueToFinale: () => void;
 }) {
-  const [selected, setSelected] = useState<Record<QimingCaseId, 'supported' | 'overclaim' | ''>>({ huang: '', zhong: '' });
-  const [feedback, setFeedback] = useState<Record<QimingCaseId, { tone: 'success' | 'error'; text: string } | null>>({ huang: null, zhong: null });
+  const [feedback, setFeedback] = useState<Partial<Record<QimingCaseId, string>>>({});
+  const recordRef = useRef<HTMLParagraphElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
   const visited = new Set(state.modules.browser.visitedPageIds);
   const reviews = state.modules.act2Research.t06.reviewedCases;
   const reviewed = (caseId: QimingCaseId) => reviews.some((item) => item.caseId === caseId);
@@ -353,34 +372,29 @@ function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpen
   const caseReviewed = reviewed(caseId);
   const officialPage = browserPageById.get('PAGE_A2_T06_004')!;
   const followupPage = browserPageById.get(followupId)!;
-  const reviewCase = () => {
-    if (selected[caseId] !== 'supported') {
-      setFeedback((current) => ({ ...current, [caseId]: { tone: 'error', text: '这里能记下的是宣传记录和后续报道的不同。它们还没有说明原因，论坛里相似的昵称也没有可核对的身份信息。' } }));
+  const reviewCase = (supported: boolean) => {
+    if (!supported) {
+      setFeedback((current) => ({ ...current, [caseId]: '这里能记下的是宣传记录和后续报道的不同。它们还没有说明原因，论坛里相似的昵称也没有可核对的身份信息。' }));
       return;
     }
     const result = manager.reviewAct2QimingCase(caseId, ['PAGE_A2_T06_004', followupId], 'public-claims-and-followup-differ');
     const messages = {
-      recorded: '已记录这组实名材料与后续报道的差异。',
-      'already-recorded': '这组材料已经记入调查记录。',
       'wrong-stage': '当前不是实名材料复核阶段。',
       'missing-source': '请先打开启明旧站宣传案例和这位学员的后续报道。',
       'invalid-source': '来源不属于这位学员的实名材料。',
       'unsupported-conclusion': '现有材料不足以支持这个结论；已读资料仍保留。',
     } as const;
-    setFeedback((current) => ({ ...current, [caseId]: { tone: result === 'recorded' || result === 'already-recorded' ? 'success' : 'error', text: messages[result] } }));
-  };
-  const saveNickname = (assessment: 'possible-unverified' | 'not-enough-evidence') => {
-    const saved = manager.recordAct2QimingNicknameAssessment(assessment);
-    if (saved) setFeedback((current) => ({ ...current, [caseId]: { tone: 'success', text: '论坛昵称线索已单独记为未核实；它不会代替实名材料复核。' } }));
+    const saved = result === 'recorded' || result === 'already-recorded';
+    setFeedback((current) => ({ ...current, [caseId]: saved ? undefined : messages[result] }));
+    if (saved) requestAnimationFrame(() => {
+      if (reviewedCount === 1) continueRef.current?.focus();
+      else recordRef.current?.focus({ preventScroll: true });
+    });
   };
   const nextCase = caseIds.find((id) => id !== caseId && !reviewed(id));
   const nextStep = legacyComplete
     ? legacyCompletionCopy
-    : caseReviewed
-      ? nextCase ? `${name}的材料已经记下；要继续了解${caseName(nextCase)}吗？` : '两份实名材料都已经记下，可以和小月接着看看照片和视频。'
-      : !officialVisited ? `先看看宣传页当时怎样介绍${name}。`
-        : !followupVisited ? `宣传页已经看过；接着读读${name}后来的报道。`
-          : '两份材料都读过了。看看它们各自写了什么，再决定要记下的发现。';
+    : !caseReviewed && !followupVisited ? `接着读读${name}后来的报道。` : '';
   return <aside className="browser-case-review" aria-label="实名个案材料复核">
     <header className="browser-case-review__header">
       <h2>实名材料核对</h2>
@@ -388,7 +402,7 @@ function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpen
     </header>
     {isComplete && <footer className="browser-case-review__next">
       <p>{legacyComplete ? legacyCompletionCopy : '两份实名材料已记录。'}</p>
-      <button type="button" data-case-action="continue" onClick={onContinueToFinale}>与小月继续核对资料</button>
+      <button type="button" ref={continueRef} data-case-action="continue" onClick={onContinueToFinale}>与小月继续核对资料</button>
     </footer>}
     {!officialVisited && !legacyComplete ? <section className="browser-case-review__first-source" aria-labelledby="qiming-first-source">
       <div><p>{officialPage.domain} · <time dateTime={officialPage.publishedAt}>{officialPage.publishedAt}</time></p><h3 id="qiming-first-source">启明旧站的学员成长记录</h3></div>
@@ -407,7 +421,7 @@ function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpen
     </nav>
     <section className="browser-case-review__case" aria-label={`${name}材料`} data-qiming-case={caseId}>
       <div className="browser-case-review__case-heading"><h3 tabIndex={-1}>{name}材料</h3><span>{caseReviewed ? '已记录' : legacyComplete ? '旧版调查已完成' : `${Number(officialVisited) + Number(followupVisited)} / 2 来源已读`}</span></div>
-      <p className="browser-case-review__next-step" aria-live="polite">{nextStep}</p>
+      {nextStep && <p className="browser-case-review__next-step">{nextStep}</p>}
       {legacyComplete && !caseReviewed && <p className="browser-case-review__legacy-note">{legacyCompletionCopy}</p>}
       <div className="browser-case-review__source-cards" aria-label={`${name}宣传与后续来源对照`}>
         {[{ page: officialPage, sourceVisited: officialVisited, label: '共用宣传案例', action: 'open-official' as const }, { page: followupPage, sourceVisited: followupVisited, label: `${name}后续报道`, action: 'open-followup' as const }].map(({ page, sourceVisited, label, action }, index) => {
@@ -425,25 +439,21 @@ function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpen
           </article>;
         })}
       </div>
-      {caseReviewed && <p className="browser-case-review__record">已记录：{CASE_PAGES[caseId].validText}</p>}
+      {caseReviewed && <p className="browser-case-review__record" ref={recordRef} tabIndex={-1}>已记录：{CASE_PAGES[caseId].validText}</p>}
       {!caseReviewed && !officialVisited && <button type="button" className="browser-case-review__step-action" data-case-action="open-official" onClick={() => onOpenPage('PAGE_A2_T06_004', caseId)}>打开共用宣传案例（{name}）</button>}
       {!caseReviewed && officialVisited && !followupVisited && <button type="button" className="browser-case-review__step-action" data-case-action="open-followup" onClick={() => onFindFollowup(caseId)}>查找{name}的后续资料</button>}
       {sourcesReady && !caseReviewed && <fieldset className="browser-case-review__choices">
-        <legend>选择这两份来源能支持的发现</legend>
-        <label><input type="radio" name={`case-${caseId}`} checked={selected[caseId] === 'supported'} onChange={() => setSelected((current) => ({ ...current, [caseId]: 'supported' }))} />{CASE_PAGES[caseId].validText}</label>
-        <label><input type="radio" name={`case-${caseId}`} checked={selected[caseId] === 'overclaim'} onChange={() => setSelected((current) => ({ ...current, [caseId]: 'overclaim' }))} />{CASE_PAGES[caseId].overclaimText}</label>
-        <button type="button" className="browser-case-review__submit" data-case-action="record" disabled={!selected[caseId]} onClick={reviewCase}>记录{name}材料差异</button>
+        <legend>选择一条有材料支持的结论，记入调查记录</legend>
+        <button type="button" data-case-action="record" onClick={() => reviewCase(true)}>{CASE_PAGES[caseId].validText}</button>
+        <button type="button" data-case-action="overclaim" onClick={() => reviewCase(false)}>{CASE_PAGES[caseId].overclaimText}</button>
       </fieldset>}
-      {feedback[caseId] && <p className={`browser-case-review__feedback browser-case-review__feedback--${feedback[caseId]!.tone}`} role="status">{feedback[caseId]!.text}</p>}
-      {caseReviewed && nextCase && <div className="browser-case-review__next-person"><p>{name}的材料已记录。下一步由你选择是否核对另一人。</p><button type="button" data-case-action="next-person" onClick={() => visited.has(CASE_PAGES[nextCase].followup) ? onFocusCase(nextCase) : onFindFollowup(nextCase)}>{`继续核对${caseName(nextCase)}`}</button></div>}
+      {feedback[caseId] && <p className="browser-case-review__feedback browser-case-review__feedback--error" role="status">{feedback[caseId]}</p>}
+      {caseReviewed && nextCase && <div className="browser-case-review__next-person"><button type="button" data-case-action="next-person" onClick={() => onFindFollowup(nextCase)}>{`继续核对${caseName(nextCase)}`}</button></div>}
     </section>
     </>}
-    {(visited.has('PAGE_A2_T06_006') || visited.has('PAGE_A2_T06_007')) && <details className="browser-case-review__nickname">
-      <summary>论坛昵称线索（可选，身份未核实）</summary>
-      <p>“黄山”“月子”的发言和转述缺少可核实身份材料。记录相似处或暂不能对应，都不会影响实名个案调查。</p>
-      <button type="button" aria-pressed={state.modules.act2Research.t06.nicknameAssessment === 'possible-unverified'} onClick={() => saveNickname('possible-unverified')}>有相似处，但身份待核实</button>
-      <button type="button" aria-pressed={state.modules.act2Research.t06.nicknameAssessment === 'not-enough-evidence'} onClick={() => saveNickname('not-enough-evidence')}>现有材料不足以对应</button>
-      {state.modules.act2Research.t06.nicknameAssessment && <span role="status">已记录为{state.modules.act2Research.t06.nicknameAssessment === 'possible-unverified' ? '可能有相似处、身份待核实' : '证据不足以对应'}。</span>}
-    </details>}
+    {(visited.has('PAGE_A2_T06_006') || visited.has('PAGE_A2_T06_007')) && <p className="browser-case-review__nickname">
+      论坛中的“黄山”和“月子”仍缺少可以核实身份的材料。
+      {state.modules.act2Research.t06.nicknameAssessment === 'possible-unverified' && '旧记录提到昵称可能有相似处。'}
+    </p>}
   </aside>;
 }

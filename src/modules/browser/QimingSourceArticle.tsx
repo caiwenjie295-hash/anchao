@@ -26,11 +26,12 @@ function qimingThread(page: BrowserPage) {
   return { posts: [firstPost, ...rest], note };
 }
 
-export function QimingSourceArticle({ page, identity, kind, actions }: {
+export function QimingSourceArticle({ page, identity, kind, actions, renderProfileAction }: {
   page: BrowserPage;
   identity: SiteIdentity;
   kind: NonNullable<ReturnType<typeof qimingSourceType>>;
   actions: ReactNode;
+  renderProfileAction?: (label: string) => ReactNode;
 }) {
   const sections = kind === 'center' ? labeledEntries(page.body) : null;
   const thread = kind === 'forum' ? qimingThread(page) : null;
@@ -44,7 +45,7 @@ export function QimingSourceArticle({ page, identity, kind, actions }: {
       <div className="qiming-source__main">
         <header className="qiming-source__headline">
           <p>{section}</p>
-          <h1>{page.headline}</h1>
+          <h1 tabIndex={-1}>{page.headline}</h1>
           <div className="qiming-source__byline">
             <time dateTime={page.publishedAt}>{page.publishedAt}</time>
             <span>{thread ? `${thread.posts.length} 条发言` : `来源 ${identity.name}`}</span>
@@ -68,11 +69,12 @@ export function QimingSourceArticle({ page, identity, kind, actions }: {
           <div className="qiming-source__profiles">
             {sections.entries.map(({ label, text }) => <section key={label}>
               <h2>{label}</h2><p>{text}</p>
+              {renderProfileAction?.(label)}
             </section>)}
           </div>
           <div className="qiming-source__prose">{sections.rest.map((line) => <p key={line}>{line}</p>)}</div>
         </> : <div className="qiming-source__prose">{page.body.map((line) => <p key={line}>{line}</p>)}</div>}
-        <div className="qiming-source__actions">{actions}</div>
+        {actions && <div className="qiming-source__actions">{actions}</div>}
       </div>
       {kind === 'news' && <aside className="qiming-source__archive" aria-label="档案信息">
         <strong>旧闻档案</strong>

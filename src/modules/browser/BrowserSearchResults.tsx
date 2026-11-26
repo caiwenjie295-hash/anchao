@@ -32,7 +32,7 @@ export function BrowserSearchResults({ query, stage, onOpen, onHome, searchBox }
     </header>
     <div className="chacha-results__body">
       <header className="browser-results__summary">
-        <h2 className="sr-only">{query}</h2>
+        <h2 className="sr-only" tabIndex={-1}>{query}</h2>
         {pages.length > 0 && <p className="browser-results__stats">{pages.length} 条结果 · 来自 {sourceCount} 个来源</p>}
       </header>
       {unrelated && <p className="chacha-results__notice" role="status">可能与你要找的内容无关</p>}

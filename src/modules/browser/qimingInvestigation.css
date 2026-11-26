@@ -16,8 +16,7 @@
   color: var(--qi-ink);
   background: var(--qi-paper);
 }
-.qiming-source--center,
-.qiming-source__copy {
+.qiming-source--center {
   --qi-brand: #24557a;
   --qi-paper: #f7fafc;
   --qi-line: #d3dce5;
@@ -95,17 +94,8 @@
   border-radius: 0;
   background: transparent;
 }
-.browser-page--qiming .browser-page__case-path h2 { font-size: 14px; }
-.browser-page--qiming .browser-page__case-path > p { margin: 5px 0; }
-.browser-page--qiming .browser-page__case-path-eyebrow { display: none; }
-.browser-page--qiming .browser-page__case-path-heading > span { font-size: 12px; }
-.browser-page--qiming .browser-page__case-path-actions,
-.browser-page--qiming .browser-page__case-entries { margin-top: 7px; }
-.browser-page--qiming .browser-page__case-path-sources { gap: 5px; margin: 6px 0; }
-.browser-page--qiming .browser-page__case-path-sources li { padding: 3px 7px; font-size: 12px; }
-.qiming-source .browser-page__case-path-sources strong { color: var(--qi-brand); }
 .qiming-source--center .browser-page__case-path button,
-.browser-app .browser-page--qiming .qiming-source__copy button,
+.qiming-source--center .browser-page__case-entry,
 .qiming-source--forum .browser-search-recovery button {
   min-height: 44px;
   padding: 7px 13px;
@@ -119,7 +109,7 @@
   cursor: pointer;
 }
 .qiming-source--center .browser-page__case-path button:hover,
-.browser-app .browser-page--qiming .qiming-source__copy button:hover,
+.qiming-source--center .browser-page__case-entry:hover,
 .qiming-source--forum .browser-search-recovery button:hover {
   border-color: var(--qi-brand);
   color: var(--qi-brand);
@@ -136,9 +126,9 @@
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 4px;
+  cursor: pointer;
 }
 .qiming-source--news .browser-page__case-path button:hover { color: #70171d; background: transparent; }
-.qiming-source--news .browser-page__case-path-actions { gap: 0 18px; }
 .qiming-source--forum .browser-search-recovery {
   --qi-action-radius: 3px;
   border-color: var(--qi-line);
@@ -147,21 +137,11 @@
 }
 .qiming-source .browser-page__case-path button:focus-visible,
 .qiming-source .browser-search-recovery button:focus-visible,
-.browser-app .browser-page--qiming .qiming-source__copy :is(button, summary):focus-visible {
+.qiming-source .browser-page__case-entry:focus-visible {
   outline: 2px solid var(--qi-brand);
   outline-offset: 3px;
 }
-.app-window--browser .browser-page--qiming .qiming-source__copy,
-.browser-page--qiming .qiming-source__copy {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 0 clamp(16px, 5cqi, 52px);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.qiming-source__copy summary { width: fit-content; color: var(--qi-brand); font-size: 12px; cursor: pointer; }
-.browser-page .qiming-source__copy button { width: auto; margin: 0 8px 6px 0; }
+.qiming-source__profiles .browser-page__case-entry { margin-bottom: 10px; }
 
 /* In the investigation, the sources read like clippings with dates and short quotations. */
 .browser-app .browser-qiming-workspace { background: #eeefed; }
@@ -230,16 +210,25 @@
   text-underline-offset: 3px;
 }
 .browser-case-review .browser-case-review__choices { gap: 5px; margin-top: 10px; padding: 7px 10px; border-radius: 3px; }
-.browser-case-review .browser-case-review__choices label { line-height: 1.4; }
-.browser-case-review .browser-case-review__submit { justify-self: start; }
+.browser-qiming-workspace .browser-case-review__choices button {
+  border-color: #9aafb9;
+  color: #234965;
+  background: #f7fafb;
+  text-align: left;
+  line-height: 1.45;
+}
+.browser-qiming-workspace .browser-case-review__choices button:hover {
+  border-color: #416582;
+  background: #eaf2f8;
+}
 .browser-case-review .browser-case-review__next { align-items: center; margin: 8px 0; padding: 6px 10px; background: #edf4f8; border-color: #c4d4e0; border-radius: 3px; }
 .browser-case-review .browser-case-review__next-person { padding: 7px 0; margin-top: 6px; border: 0; background: none; }
-.browser-qiming-workspace .browser-case-review :is(.browser-case-review__step-action, .browser-case-review__submit, .browser-case-review__next-person button, .browser-case-review__next button):enabled {
+.browser-qiming-workspace .browser-case-review :is(.browser-case-review__step-action, .browser-case-review__next-person button, .browser-case-review__next button):enabled {
   color: #fff;
   background: var(--qiming-review-accent);
   border-color: var(--qiming-review-accent);
 }
-.browser-qiming-workspace .browser-case-review :is(.browser-case-review__step-action, .browser-case-review__submit, .browser-case-review__next-person button, .browser-case-review__next button):enabled:hover {
+.browser-qiming-workspace .browser-case-review :is(.browser-case-review__step-action, .browser-case-review__next-person button, .browser-case-review__next button):enabled:hover {
   background: #19394f;
   border-color: #19394f;
 }
