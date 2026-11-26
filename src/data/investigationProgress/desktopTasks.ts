@@ -23,31 +23,25 @@ const appLabel: Record<AppId, string> = {
 export function t06DesktopSteps(state: AppState): DesktopTaskStep[] {
   const visited = new Set(state.modules.browser.visitedPageIds);
   const reviewed = new Set(state.modules.act2Research.t06.reviewedCases.map((item) => item.caseId));
-  if (state.modules.act2Research.t06.legacyCompletionMigrated || (reviewed.has('huang') && reviewed.has('zhong'))) {
-    return [{ id: 't06-continue', label: '在浏览器个案复核区点击“与小月继续核对资料”进入宣传资料核对', complete: false, current: true, appId: 'browser' }];
+  if (state.modules.act2Research.t06.legacyCompletionMigrated || reviewed.size === 2) {
+    return [{ id: 't06-continue', label: '与小月继续核对资料', complete: false, current: true, appId: 'browser' }];
   }
-  const steps: DesktopTaskStep[] = [];
-  const officialRead = visited.has('PAGE_A2_T06_004');
-  steps.push({ id: 't06-official', label: '打开启明旧站学员成长记录，查看宣传原文', complete: officialRead, current: false, appId: 'browser' });
-  const knownCases: readonly { id: 'huang' | 'zhong'; label: string; pageId: string }[] = [
-    { id: 'huang', label: '核对黄子山的后续报道并记录材料差异', pageId: 'PAGE_A2_T06_008' },
-    { id: 'zhong', label: '核对钟子月的后续报道并记录材料差异', pageId: 'PAGE_A2_T06_009' },
-  ];
-  const revealed = knownCases.filter((item) => officialRead || visited.has(item.pageId) || reviewed.has(item.id));
-  if (revealed.length === 0 && !officialRead) {
-    steps.push({ id: 't06-case', label: '从已出现的来源中选择一位人物，打开其后续报道并记录材料差异', complete: false, current: true, appId: 'browser' });
-  } else {
-    for (const person of revealed) steps.push({
-      id: `t06-${person.id}`,
-      label: person.label,
-      complete: reviewed.has(person.id),
-      current: false,
-      appId: 'browser',
-    });
+  if (!visited.has('PAGE_A2_T06_004')) {
+    return [{ id: 't06-official', label: '打开共用宣传案例', complete: false, current: true, appId: 'browser' }];
   }
-  const current = steps.findIndex((item) => !item.complete);
-  if (current >= 0) steps[current] = { ...steps[current], current: true };
-  return steps;
+  const cases = [
+    { id: 'huang', name: '黄子山', pageId: 'PAGE_A2_T06_008' },
+    { id: 'zhong', name: '钟子月', pageId: 'PAGE_A2_T06_009' },
+  ] as const;
+  const next = cases.find(({ id }) => !reviewed.has(id));
+  return cases.map(({ id, name, pageId }) => ({
+    id: `t06-${id}`,
+    label: reviewed.has(id) ? `${name}材料已记录`
+      : visited.has(pageId) ? `对照并记录${name}的材料` : `查找${name}的后续报道`,
+    complete: reviewed.has(id),
+    current: id === next?.id,
+    appId: 'browser',
+  }));
 }
 
 export function t07DesktopSteps(state: AppState): DesktopTaskStep[] {
@@ -93,10 +87,10 @@ export function getDesktopTaskPresentation(state: AppState): DesktopTaskPresenta
     const steps = t06DesktopSteps(state);
     const current = steps.find((step) => step.current) ?? steps.find((step) => !step.complete);
     return {
-      title: '当前步骤',
-      summary: '继续核对启明公开资料与已经出现的实名后续。',
-      completedCount: steps.filter((step) => step.complete).length,
-      totalCount: steps.length,
+      title: '实名材料核对',
+      summary: '核对启明宣传与实名后续报道。',
+      completedCount: state.modules.act2Research.t06.legacyCompletionMigrated ? 2 : state.modules.act2Research.t06.reviewedCases.length,
+      totalCount: 2,
       steps,
       nextAction: current?.label ?? '两个人物的材料都已记录，可继续核对宣传资料。',
       actionAppId: 'browser',

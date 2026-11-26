@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { EvidenceImage } from '../../components/EvidenceImage';
 import { VisualAvatar } from '../../components/VisualAvatar';
 import { VisualIcon } from '../../components/VisualIcon';
+import { QimingSourceArticle, qimingSourceType } from './QimingSourceArticle';
 import { SearchGuidancePanel } from './BrowserSearchResults';
 import type { SearchGuidance } from '../../data/searchGuidance';
 import type { StateManager } from '../../core/stateManager';
@@ -301,11 +302,15 @@ export function BrowserPageView({ page, manager, copyContextKey, casePerson, onS
   };
   const identity = siteIdentity(page);
   const Template = TEMPLATE_BY_TYPE[page.pageType];
-  return <article className={`browser-page browser-page--${page.pageType}`} style={{ '--browser-site-hue': identity.hue } as unknown as CSSProperties}>
-    <SiteMasthead identity={identity} crumbs={urlCrumbs(page.url)} />
-    <Template page={page} identity={identity} />
-    <QimingCasePath page={page} person={casePerson} onStart={onStartQimingCase} onReturn={onReturnToQimingCase} onOpenSource={onOpenQimingSource} onFindFollowup={onFindQimingFollowup} manager={manager} />
-    {investigationExit}
+  const sourceType = qimingSourceType(page.id);
+  const casePath = <QimingCasePath page={page} person={casePerson} onStart={onStartQimingCase} onReturn={onReturnToQimingCase} onOpenSource={onOpenQimingSource} onFindFollowup={onFindQimingFollowup} manager={manager} />;
+  return <article className={`browser-page browser-page--${page.pageType}${sourceType ? ' browser-page--qiming' : ''}`} style={{ '--browser-site-hue': identity.hue } as unknown as CSSProperties}>
+    {sourceType ? <QimingSourceArticle page={page} identity={identity} kind={sourceType} actions={<>{casePath}{investigationExit}</>} /> : <>
+      <SiteMasthead identity={identity} crumbs={urlCrumbs(page.url)} />
+      <Template page={page} identity={identity} />
+      {casePath}
+      {investigationExit}
+    </>}
     {!investigationExit && onReturnToCurrentTask && <aside className="browser-page__current-task" aria-label="当前调查入口">
       <div><p className="browser-page__current-task-eyebrow">当前调查</p><h2>从这里继续</h2></div>
       {searchGuidance.length > 0
@@ -313,7 +318,17 @@ export function BrowserPageView({ page, manager, copyContextKey, casePerson, onS
         : <p>这页之外的搜索记录和已读内容都已保留。可以回到刚才的调查入口继续。</p>}
       <button type="button" className="browser-page__current-task-return" onClick={onReturnToCurrentTask}>返回当前调查</button>
     </aside>}
-    <footer className="browser-page__footer"><p className="browser-page__url">{page.url}</p></footer>
-    {interactions.map((interaction, index) => <div className="browser-page__actions" key={`${page.id}-interaction-${index}`}><p>{interaction.prompt}</p>{interaction.type === 'copy-names' ? <>{copyStatus && <p className={`browser-page__copy-feedback browser-page__copy-feedback--${copyStatus.tone}`} role="status">{copyStatus.text}</p>}{interaction.names.map((name) => <button type="button" key={name.value} onClick={() => void copyName(interaction, name.value)}>{name.buttonLabel}</button>)}</> : <button type="button" onClick={() => runInteraction(interaction)}>{interaction.buttonLabel}</button>}</div>)}
+    {!sourceType && <footer className="browser-page__footer"><p className="browser-page__url">{page.url}</p></footer>}
+    {interactions.map((interaction, index) => {
+      const key = `${page.id}-interaction-${index}`;
+      const controls = interaction.type === 'copy-names' ? <>
+        {copyStatus && <p className={`browser-page__copy-feedback browser-page__copy-feedback--${copyStatus.tone}`} role="status">{copyStatus.text}</p>}
+        {interaction.names.map((name) => <button type="button" key={name.value} onClick={() => void copyName(interaction, name.value)}>{name.buttonLabel}</button>)}
+      </> : <button type="button" onClick={() => runInteraction(interaction)}>{interaction.buttonLabel}</button>;
+      if (sourceType === 'center' && interaction.type === 'copy-names') return <details className="browser-page__actions qiming-source__copy" key={key}>
+        <summary>复制姓名</summary><p>{interaction.prompt}</p>{controls}
+      </details>;
+      return <div className="browser-page__actions" key={key}><p>{interaction.prompt}</p>{controls}</div>;
+    })}
   </article>;
 }

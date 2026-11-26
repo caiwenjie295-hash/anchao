@@ -87,6 +87,7 @@ describe('T06 visible case path', () => {
     expect(manager.getState().modules.browser.visitedPageIds).toContain('PAGE_A2_T06_004');
     expect(manager.getState().game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ).toBe(true);
 
+    await click(host.querySelector('.qiming-source__copy summary'));
     await act(async () => {
       findButton('.browser-page__actions button', '复制钟子月')!.click();
       await Promise.resolve();
@@ -96,19 +97,19 @@ describe('T06 visible case path', () => {
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
 
     await click(findButton('.browser-page__case-entry', '调查钟子月材料'));
-    expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
-    expect(host.querySelector('.browser-case-review__case[aria-label="钟子月材料"]')).not.toBeNull();
+    expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：钟子月');
     expect(host.querySelector('.browser-case-review__choices')).toBeNull();
-    expect(findButton('.browser-case-review__step-action', '查找钟子月的后续资料')).not.toBeNull();
+    expect(host.querySelector('[role="listbox"]')?.textContent).toContain('启明 钟子月');
     expect(manager.reviewAct2QimingCase('zhong', ['PAGE_A2_T06_004', 'PAGE_A2_T06_009'], 'public-claims-and-followup-differ')).toBe('missing-source');
     expect(manager.reviewAct2QimingCase('zhong', ['PAGE_A2_T06_004', 'PAGE_A2_T06_008'], 'public-claims-and-followup-differ')).toBe('invalid-source');
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
 
-    await click(findButton('.browser-qiming-toolbar button', '查看已读网页'));
-    expect(host.querySelector('.browser-page__case-path[aria-label="正在调查钟子月"]')).not.toBeNull();
-    await click(findButton('.browser-page__case-path-actions button', '查找钟子月的后续资料'));
     await click(findButton('[role="option"]', '启明 投诉'));
     await click(findButton('.browser-result', '旧帖：那阵子'));
+    const posts = host.querySelectorAll('.qiming-source__posts li');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.textContent).toContain('黄山');
+    expect(posts[0]?.textContent).toContain('我没留下能证明这些事的材料');
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
     await click(findButton('.browser-search-recovery button', '用钟子月的全名查后续'));
     await click(findButton('[role="option"]', '启明 钟子月'));
@@ -135,13 +136,12 @@ describe('T06 visible case path', () => {
     expect(manager.getState().game.flags.FLAG_A2_OTHER_CASES_ABNORMAL).not.toBe(true);
 
     await click(findButton('.browser-case-review__next-person button', '继续核对黄子山'));
-    const huangCase = host.querySelector<HTMLElement>('.browser-case-review__case[aria-label="黄子山材料"]')!;
-    expect(findButton('.browser-case-review__step-action', '查找黄子山的后续资料')).not.toBeNull();
-    await click(findButton('.browser-case-review__step-action', '查找黄子山的后续资料'));
+    expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：黄子山');
     await click(findButton('[role="option"]', '启明 黄子山'));
     await click(findButton('.browser-result', '黄子山后续：'));
     expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：黄子山');
     await click(host.querySelector('.browser-page__case-context-return'));
+    const huangCase = host.querySelector<HTMLElement>('.browser-case-review__case[aria-label="黄子山材料"]')!;
     const huangChoices = [...huangCase.querySelectorAll<HTMLInputElement>('.browser-case-review__choices input[type="radio"]')];
     await click(huangChoices[0]);
     await click(huangCase.querySelector('[data-case-action="record"]'));

@@ -33,36 +33,25 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     };
     if (reviewed.has('huang') && reviewed.has('zhong')) return {
       location: '启明实名个案复核',
-      objective: '两人的实名材料差异都已分别记录。',
+      objective: '两份实名材料已记录。',
       nextAction: '在浏览器个案复核区，主动点击“与小月继续核对资料”。',
       appId: 'browser',
     };
-    if (!visited.has('PAGE_A2_T06_004') && !visited.has('PAGE_A2_T06_008') && !visited.has('PAGE_A2_T06_009')) return {
+    if (!visited.has('PAGE_A2_T06_004')) return {
       location: '启明实名个案复核',
-      objective: '从已出现的启明公开资料开始，分别核对宣传与后续报道。',
-      nextAction: '在浏览器搜索“启明青少年成长中心”，打开并阅读官网与地方报道。',
+      objective: '阅读启明旧站的学员成长记录。',
+      nextAction: '打开共用宣传案例。',
       appId: 'browser',
     };
-    const namesKnown = visited.has('PAGE_A2_T06_004');
-    const missingNames = (['huang', 'zhong'] as const).filter((caseId) => !reviewed.has(caseId));
-    const alreadyRecorded = reviewed.size ? `已有 ${reviewed.size} 位人物的材料差异记录。` : '';
-    const knownFollowup = (caseId: 'huang' | 'zhong') => visited.has(caseId === 'huang' ? 'PAGE_A2_T06_008' : 'PAGE_A2_T06_009');
-    const nextNamed = missingNames.find((caseId) => knownFollowup(caseId));
-    if (nextNamed) {
-      const name = nextNamed === 'huang' ? '黄子山' : '钟子月';
-      return {
-        location: '启明实名个案复核',
-        objective: `${alreadyRecorded}核对当前已打开的${name}后续报道与宣传原文。`,
-        nextAction: `可搜索“启明 ${name}”打开后续报道，再返回个案复核区记录材料差异。`,
-        appId: 'browser',
-      };
-    }
+    const pending = (['huang', 'zhong'] as const).filter((id) => !reviewed.has(id));
+    const ready = pending.some((id) => visited.has(id === 'huang' ? 'PAGE_A2_T06_008' : 'PAGE_A2_T06_009'));
+    const nextName = pending[0] === 'huang' ? '黄子山' : '钟子月';
     return {
       location: '启明实名个案复核',
-      objective: `${alreadyRecorded}选择一位已在公开来源中出现的人物继续核对。`,
-      nextAction: namesKnown
-        ? '可搜索“启明 黄子山”或“启明 钟子月”打开后续报道，再回到个案复核区记录材料差异。'
-        : '在浏览器搜索“启明青少年成长中心”并阅读公开案例；姓名出现后再搜索对应人物的后续报道。',
+      objective: '分别核对宣传原文与后续报道。',
+      nextAction: ready ? '返回实名核对页，对照两份材料并记录。'
+        : reviewed.size === 1 ? `用查查搜索${nextName}的后续报道。`
+          : '从宣传案例中选择一位学员，查找后续报道。',
       appId: 'browser',
     };
   }

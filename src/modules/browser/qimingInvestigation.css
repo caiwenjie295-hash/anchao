@@ -1,0 +1,192 @@
+/* Archived websites use the source's own masthead and type, within the simulated browser. */
+.app-window--browser .browser-app .browser-page--qiming,
+.browser-app .browser-page--qiming {
+  width: 100%;
+  margin: 0;
+  padding: 0 0 24px;
+  background: var(--qi-paper, #fff);
+  color: var(--qi-ink, #22272c);
+}
+.qiming-source {
+  --qi-ink: #24282c;
+  --qi-muted: #59626a;
+  --qi-line: #dedfe2;
+  --qi-paper: #fff;
+  --qi-brand: #9a222a;
+  color: var(--qi-ink);
+  background: var(--qi-paper);
+}
+.qiming-source--center {
+  --qi-brand: #24557a;
+  --qi-paper: #f7fafc;
+  --qi-line: #d3dce5;
+}
+.qiming-source--forum {
+  --qi-brand: #a85014;
+  --qi-paper: #faf8f4;
+  --qi-line: #e4ded3;
+}
+.qiming-source__masthead {
+  display: flex;
+  min-height: 57px;
+  align-items: baseline;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  padding: 13px clamp(16px, 5cqi, 52px);
+  border-bottom: 3px solid var(--qi-brand);
+  color: var(--qi-brand);
+  background: #fff;
+}
+.qiming-source__masthead strong { font-size: 22px; letter-spacing: .04em; }
+.qiming-source__masthead span { color: var(--qi-muted); font-size: 12px; overflow-wrap: anywhere; }
+.qiming-source__edition {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: 23px clamp(16px, 5cqi, 52px) 16px;
+}
+.qiming-source--news .qiming-source__edition {
+  grid-template-columns: minmax(0, 1fr) minmax(135px, .29fr);
+}
+.qiming-source__main { min-width: 0; }
+.qiming-source__headline { padding: 0 0 12px; border-bottom: 1px solid var(--qi-line); }
+.qiming-source__headline > p { margin: 0 0 7px; color: var(--qi-brand); font-size: 12px; font-weight: 700; }
+.app-window--browser .browser-page--qiming .qiming-source__headline h1,
+.browser-page--qiming .qiming-source__headline h1 {
+  margin: 0 0 10px;
+  color: var(--qi-ink);
+  font: 700 clamp(20px, 3.3cqi, 30px)/1.4 var(--cc-font);
+}
+.qiming-source__byline { display: flex; flex-wrap: wrap; gap: 5px 14px; color: var(--qi-muted); font-size: 12px; }
+.qiming-source__archive { align-self: start; margin-top: 13px; padding: 10px 0; border-top: 2px solid var(--qi-brand); border-bottom: 1px solid var(--qi-line); }
+.qiming-source__archive strong { font-size: 14px; }
+.qiming-source__archive p { margin: 6px 0 1px; }
+.qiming-source__archive time { color: var(--qi-muted); font-size: 12px; }
+.qiming-source__prose { font-size: 15px; line-height: 1.82; }
+.qiming-source__prose p { margin: 11px 0; }
+.qiming-source__profiles { display: grid; margin-top: 5px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+.qiming-source__profiles section { padding: 6px 0 0; border-bottom: 1px solid var(--qi-line); }
+.qiming-source__profiles h2 { margin: 4px 0 2px; padding-top: 6px; color: var(--qi-brand); font-size: 17px; }
+.qiming-source__profiles p { margin: 4px 0 9px; font-size: 14px; line-height: 1.65; }
+.qiming-source__posts { display: grid; gap: 0; margin: 6px 0 0; padding: 0; list-style: none; }
+.qiming-source__posts li { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 11px; padding: 12px 0; border-bottom: 1px solid var(--qi-line); }
+.qiming-source__avatar { width: 36px; height: 36px; border-radius: 50%; }
+.qiming-source__post-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.qiming-source__post-name strong { color: var(--qi-brand); }
+.qiming-source__post-name time { color: var(--qi-muted); font-size: 12px; }
+.qiming-source__posts p { margin: 4px 0 0; line-height: 1.7; white-space: pre-line; }
+.qiming-source__thread-note { margin: 12px 0; font-size: 13px; color: var(--qi-muted); }
+.app-window--browser .browser-page--qiming .browser-page__case-path,
+.browser-page--qiming .browser-page__case-path {
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 9px 0 0;
+  border: 0;
+  border-top: 1px solid var(--qi-line);
+  border-radius: 0;
+  background: transparent;
+}
+.browser-page--qiming .browser-page__case-path h2 { font-size: 14px; }
+.browser-page--qiming .browser-page__case-path > p { margin: 5px 0; }
+.browser-page--qiming .browser-page__case-path-eyebrow { display: none; }
+.browser-page--qiming .browser-page__case-path-heading > span { font-size: 12px; }
+.browser-page--qiming .browser-page__case-path-actions,
+.browser-page--qiming .browser-page__case-entries { margin-top: 7px; }
+.browser-page--qiming .browser-page__case-path-sources { gap: 5px; margin: 6px 0; }
+.browser-page--qiming .browser-page__case-path-sources li { padding: 3px 7px; font-size: 12px; }
+.app-window--browser .browser-page--qiming .qiming-source__copy,
+.browser-page--qiming .qiming-source__copy {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 5cqi, 52px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.qiming-source__copy summary { width: fit-content; color: #4e606e; font-size: 12px; cursor: pointer; }
+
+/* In the investigation, the sources read like clippings with dates and short quotations. */
+.browser-app .browser-qiming-workspace { background: #eeefed; }
+.browser-qiming-workspace .browser-case-review {
+  --qiming-review-accent: #234965;
+  --qiming-review-accent-soft: #ecf3f8;
+  width: min(1040px, calc(100% - 28px));
+  margin: 13px auto 22px;
+  padding: clamp(12px, 2.4cqi, 24px);
+  border: 1px solid #d7dcd9;
+  border-radius: 4px;
+  box-shadow: none;
+  background: #fcfdfc;
+}
+.browser-case-review .browser-case-review__header { align-items: center; padding-bottom: 11px; border-bottom: 1px solid #d8e0e3; }
+.browser-case-review .browser-case-review__header h2 { margin: 0; font-size: 22px; line-height: 1.3; }
+.browser-case-review .browser-case-review__progress {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: #4b5964;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.browser-case-review .browser-case-review__person-switcher { gap: 8px; margin: 10px 0 12px; }
+.browser-case-review .browser-case-review__person { border-color: #c8d0d5; }
+.browser-case-review .browser-case-review__person[aria-pressed="true"] {
+  color: #163b55;
+  background: #eaf2f8;
+  border-color: #416582;
+  box-shadow: inset 0 -2px #416582;
+}
+.browser-case-review .browser-case-review__first-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 4px;
+}
+.browser-case-review__first-source h3,
+.browser-case-review__first-source p { margin: 0; }
+.browser-case-review__first-source p { color: #51616c; font-size: 12px; margin-bottom: 4px; }
+.browser-case-review .browser-case-review__case { padding: 0; border: 0; background: none; }
+.browser-case-review .browser-case-review__case-heading h3 { margin: 0; font-size: 17px; }
+.browser-case-review .browser-case-review__case-heading > span { display: none; }
+.browser-case-review .browser-case-review__next-step { margin: 4px 0 8px; color: #4c5961; font-weight: 500; }
+.browser-case-review .browser-case-review__source-cards { gap: 10px; margin-top: 7px; }
+.browser-case-review .browser-case-review__source-card { padding: 10px; border-radius: 3px; border-color: #d2dadd; border-top: 2px solid #899eaf; }
+.browser-case-review .browser-case-review__source-card h4 { font-size: 14px; }
+.browser-case-review .browser-case-review__source-meta { margin: 3px 0; }
+.browser-case-review .browser-case-review__source-card blockquote { margin: 5px 0; border-left: 2px solid #bac7d0; line-height: 1.48; }
+.browser-case-review .browser-case-review__source-card blockquote p { margin: 0; }
+.app-window .browser-case-review .browser-case-review__source-link,
+.browser-case-review .browser-case-review__source-link {
+  min-height: 27px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  color: #234965;
+  background: none;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.browser-case-review .browser-case-review__choices { gap: 5px; margin-top: 10px; padding: 7px 10px; border-radius: 3px; }
+.browser-case-review .browser-case-review__choices label { line-height: 1.4; }
+.browser-case-review .browser-case-review__submit { justify-self: start; }
+.browser-case-review .browser-case-review__next { align-items: center; margin: 8px 0; padding: 6px 10px; background: #edf4f8; border-color: #c4d4e0; border-radius: 3px; }
+.browser-case-review .browser-case-review__next-person { padding: 7px 0; margin-top: 6px; border: 0; background: none; }
+.browser-case-review .browser-case-review__step-action,
+.browser-case-review .browser-case-review__next-person button,
+.browser-case-review .browser-case-review__next button { color: #fff; background: #234965; border-color: #234965; }
+.browser-case-review .browser-case-review__case > .browser-case-review__step-action { margin-top: 8px; }
+@container (max-width: 690px) {
+  .qiming-source--news .qiming-source__edition { grid-template-columns: minmax(0, 1fr); }
+  .qiming-source__archive { display: none; }
+}
+@container (max-width: 475px) {
+  .qiming-source__profiles { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .browser-case-review .browser-case-review__source-cards { grid-template-columns: minmax(0, 1fr); }
+}

@@ -68,7 +68,7 @@ describe('WB-0009 browser page layouts', () => {
     expect(listing.querySelector('.browser-listing')?.textContent).toContain('请勿将本页面作为户外路线或安全建议');
 
     const cases = await openPage('PAGE_A2_T06_004');
-    expect(cases.querySelectorAll('.browser-cases li')).toHaveLength(2);
+    expect(cases.querySelectorAll('.qiming-source__profiles section')).toHaveLength(2);
     expect(cases.querySelector('.browser-page__actions button')?.textContent).toBe('复制黄子山');
   });
 

@@ -68,7 +68,7 @@ describe('investigation progress display model', () => {
     state.game.flags.FLAG_A2_QIMING_OFFICIAL_FOUND = true;
     const pageStillNeeded = getDesktopTaskPresentation(state);
     expect(pageStillNeeded.steps.find((step) => step.id === 't06-official')?.complete).toBe(false);
-    expect(pageStillNeeded.nextAction).toContain('打开启明旧站学员成长记录');
+    expect(pageStillNeeded.nextAction).toBe('打开共用宣传案例');
 
     state.modules.act2Research.t06.legacyCompletionMigrated = true;
     const legacy = deriveInvestigationProgress(state);
@@ -95,6 +95,7 @@ describe('investigation progress display model', () => {
     ];
     expect(deriveInvestigationProgress(state).nextAction).toContain('与小月继续核对资料');
     expect(getDesktopTaskPresentation(state).nextAction).toContain('与小月继续核对资料');
+    expect(getDesktopTaskPresentation(state)).toMatchObject({ completedCount: 2, totalCount: 2 });
     expect(getDesktopTaskPresentation(state).nextAction).not.toContain('黄子山');
     expect(getDesktopTaskPresentation(state).nextAction).not.toContain('钟子月');
   });
