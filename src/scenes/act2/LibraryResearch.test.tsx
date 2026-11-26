@@ -137,7 +137,7 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(flags().FLAG_A2_LOCAL_GAZETTE_FOUND).toBe(true);
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('reader');
     expect(pick('.act2-library__page')?.getAttribute('data-page-id')).toBe('PAGE_A2_T03_003');
-    expect(pick('.act2-library__book-title')?.textContent).toBe('XX县风土志');
+    expect(pick('.act2-library__book-title')?.textContent).toBe('桐岫县风土志');
     expect(pick('.act2-library__page-indicator')?.textContent).toBe('');
     expect(pick('[aria-label="翻到下一页（页角）"]')).not.toBeNull();
 
@@ -159,7 +159,7 @@ describe('LibraryResearch (act2 T03)', () => {
     const locked = pick<HTMLButtonElement>(`[data-shelf-entry-id="${TARGET_VOLUME}"]`);
     expect(locked?.className).toContain('act2-library__spine--locked');
     expect(locked?.disabled).toBe(true);
-    expect(locked?.textContent).toContain('XX县风土志');
+    expect(locked?.textContent).toContain('桐岫县风土志');
     expect(locked?.textContent).not.toContain('补母');
     expect(container.textContent).not.toContain('缺什么，就用某种东西补什么。');
     await click(locked);

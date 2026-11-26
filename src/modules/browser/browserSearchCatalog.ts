@@ -1,9 +1,9 @@
 import type { Act2Stage } from '../../core/types';
 import { browserPageById, getResultsForQuery, normalizeSearchQuery, type BrowserPage } from '../../data/browserData';
-import { firstActClues, type FirstActClueSearch } from '../../data/searchClues';
+import { countyName, firstActClues, replaceLegacyCountyName, type FirstActClueSearch } from '../../data/searchClues';
 
 const missing = {
-  query: 'XX县 4月19日 失联',
+  query: `${countyName} 4月19日 失联`,
   pages: ['PAGE_A1_E_001', 'PAGE_A1_E_012', 'PAGE_A1_E_019'],
 };
 const route = {
@@ -13,8 +13,8 @@ const route = {
 
 // Presentation shortcuts only. Full-page text and the original search index stay in data/.
 const background = [
-  { query: 'XX县 天气', pages: ['PAGE_A1_E_004', 'PAGE_A1_E_007'] },
-  { query: 'XX县 美食 推荐', pages: ['PAGE_A1_E_010', 'PAGE_A1_E_020'] },
+  { query: `${countyName} 天气`, pages: ['PAGE_A1_E_004', 'PAGE_A1_E_007'] },
+  { query: `${countyName} 美食 推荐`, pages: ['PAGE_A1_E_010', 'PAGE_A1_E_020'] },
   { query: '石门沟 徒步者', pages: ['PAGE_A1_E_009', 'PAGE_A1_E_011'] },
   { query: '4月19日 是什么日子', pages: ['PAGE_A1_E_020', 'PAGE_A1_E_017'] },
 ];
@@ -23,7 +23,7 @@ export function searchHistorySuggestions(clues: FirstActClueSearch | undefined, 
   const active = clues === firstActClues.missing ? missing : clues === firstActClues.route ? route : undefined;
   const general = background.map(({ query }) => query);
   if (active) return [active.query, ...general];
-  return [...new Set([...knownQueries, ...history, ...general, '鸡公岭'])].slice(0, 5);
+  return [...new Set([...knownQueries, ...history.map(replaceLegacyCountyName), ...general, '鸡公岭'])].slice(0, 5);
 }
 
 export function searchPageResults(query: string, stage: Act2Stage | null): { pages: BrowserPage[]; unrelated: boolean } {

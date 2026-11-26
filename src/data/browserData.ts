@@ -1,4 +1,4 @@
-import { findFirstActClueQuery } from './searchClues';
+import { findFirstActClueQuery, replaceLegacyCountyName } from './searchClues';
 import pagesDocument from '../../data/browser_pages.json';
 import queriesDocument from '../../data/search_queries.json';
 import flagsDocument from '../../data/flags.json';
@@ -32,7 +32,7 @@ const asItems = <T>(document: unknown, name: string): T[] => {
   if (typeof document !== 'object' || document === null || !Array.isArray((document as Collection<T>).items)) throw new Error(`${name} 必须包含 items 数组。`);
   return (document as Collection<T>).items;
 };
-export const normalizeSearchQuery = (query: string): string => query.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+export const normalizeSearchQuery = (query: string): string => replaceLegacyCountyName(query).trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 export const browserPages = asItems<BrowserPage>(pagesDocument, 'browser_pages.json');
 export const searchQueries = asItems<SearchQuery>(queriesDocument, 'search_queries.json');
 const flags = asItems<TraceableRecord>(flagsDocument, 'flags.json');

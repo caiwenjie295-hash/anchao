@@ -6,8 +6,9 @@ describe('browser data', () => {
     expect(() => validateBrowserData()).not.toThrow();
   });
   it('normalizes whitespace and case so aliases reach the same result set', () => {
-    expect(normalizeSearchQuery('  XX县   鸡公岭 ')).toBe('xx县 鸡公岭');
+    expect(normalizeSearchQuery('  XX 县   鸡公岭 ')).toBe('桐岫县 鸡公岭');
     expect(findSearchQuery('xx县鸡公岭')?.id).toBe('QUERY_A1_E_007');
+    expect(findSearchQuery('桐岫县 4月19日 失联')?.id).toBe('QUERY_A1_E_002');
     expect(getResultsForQuery('鸡公岭 徒步').map((page) => page.id)).toEqual(getResultsForQuery('鸡公岭徒步').map((page) => page.id));
   });
   it('keeps data-defined order and does not make every result a strong clue', () => {

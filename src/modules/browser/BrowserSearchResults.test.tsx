@@ -12,10 +12,10 @@ describe('offline search results', () => {
       root.render(createElement(BrowserSearchResults, { query, stage: null, onOpen: () => undefined, onHome }));
     });
     try {
-      await render('XX县 4月19日 失联');
+      await render('桐岫县 4月19日 失联');
       expect(host.querySelectorAll('.browser-result')).toHaveLength(3);
       expect(host.querySelector('.browser-result')?.textContent).toContain('徒步者失联');
-      await render('XX县 天气');
+      await render('桐岫县 天气');
       expect(host.querySelectorAll('.browser-result')).toHaveLength(2);
       expect(host.querySelector('.chacha-results__notice')?.textContent).toBe('可能与你要找的内容无关');
       await render('查不到的关键词');

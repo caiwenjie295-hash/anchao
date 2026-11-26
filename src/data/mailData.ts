@@ -3,6 +3,7 @@ import flagsDocument from '../../data/flags.json';
 import foldersDocument from '../../data/mail_folders.json';
 import mailsDocument from '../../data/mails.json';
 import type { MailState } from '../core/types';
+import { countyName } from './searchClues';
 
 export type TraceableRecord = {
   id: string;
@@ -114,7 +115,7 @@ export function validateMailData(): void {
   }
   const xiaoaMail = mailById.get(XIAOA_MAIL_ID);
   if (!xiaoaMail || xiaoaMail.folder !== 'inbox' || !xiaoaMail.pinned || !xiaoaMail.initiallyRead || xiaoaMail.initiallyStarred) throw new Error('小A关键邮件的置顶或初始状态不符合契约。');
-  if (!xiaoaMail.body.includes('2020') || !xiaoaMail.body.includes('我要出门一趟') || !xiaoaMail.body.includes('不要担心') || !xiaoaMail.body.includes('XX县')) throw new Error('小A关键邮件缺少日期、行程或地点内容。');
+  if (!xiaoaMail.body.includes('2020') || !xiaoaMail.body.includes('我要出门一趟') || !xiaoaMail.body.includes('不要担心') || !xiaoaMail.body.includes(countyName)) throw new Error('小A关键邮件缺少日期、行程或地点内容。');
   const pinnedInbox = mails.filter((mail) => mail.folder === 'inbox' && mail.pinned);
   if (pinnedInbox.length < 3) throw new Error('置顶分组至少需要三封邮件。');
   if (!mails.some((mail) => mail.folder === 'sent' && mail.toAddresses.includes(xiaoaMail.fromAddress) && new Date(mail.sentAt).getTime() > new Date(xiaoaMail.sentAt).getTime())) throw new Error('已发送中缺少给小A的后续回复。');

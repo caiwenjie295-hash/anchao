@@ -47,7 +47,7 @@ describe('MailApp first act search handoff', () => {
 
     await act(async () => { host.querySelector<HTMLButtonElement>('.mail-detail__investigation-step button')!.click(); });
 
-    expect((host.querySelector('#browser-search') as HTMLInputElement).value).toBe('XX县');
+    expect((host.querySelector('#browser-search') as HTMLInputElement).value).toBe('桐岫县');
     expect(host.querySelector('.browser-results')).toBeNull();
     expect(manager.getState().modules.browser.queryHistory).toEqual([]);
   });
@@ -58,7 +58,7 @@ describe('MailApp first act search handoff', () => {
     await render();
     await openXiaoaMail();
     expect(host.querySelector('.mail-detail__investigation-step')).toBeNull();
-    expect(host.textContent).not.toContain('在浏览器搜索“XX县失踪”');
+    expect(host.textContent).not.toContain('在浏览器搜索“桐岫县失踪”');
   });
 
   it('does not attach the search prompt to another opened email', async () => {

@@ -8,7 +8,7 @@ import { BrowserPageView } from './BrowserPageView';
 import { BrowserSearchResults } from './BrowserSearchResults';
 import { subscribeToBrowserSearchRequest, type BrowserSearchRequest } from './browserSearchRequest';
 import { getSearchGuidance } from '../../data/searchGuidance';
-import { firstActClues, getFirstActClueSearch } from '../../data/searchClues';
+import { firstActClues, getFirstActClueSearch, replaceLegacyCountyName } from '../../data/searchClues';
 import { BrowserSearchRecovery } from './BrowserClueSearch';
 import { BrowserIcon, BrowserSearchBox, BrowserSearchBrand } from './BrowserSearchBox';
 import { searchHistorySuggestions, searchPageResults } from './browserSearchCatalog';
@@ -86,12 +86,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   }));
   const startDraft = (value: string, casePerson?: QimingCaseId, reveal = false) => {
     replaceActive({ kind: 'home', ...(casePerson ? { casePerson } : {}) });
-    setDraft(value);
+    setDraft(replaceLegacyCountyName(value));
     setRevealSuggestions(reveal);
     if (stage === 'qiming') setQimingView('browser');
   };
   const submitSearch = (value: string, person = caseSearchPerson) => {
-    const input = value.trim();
+    const input = replaceLegacyCountyName(value).trim();
     if (!input) return;
     const definition = findSearchQuery(person && input === caseNames[person] ? followupQuery(person) : input);
     const qimingQuery = definition && isAct2T06Record(definition);

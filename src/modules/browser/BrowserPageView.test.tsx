@@ -37,7 +37,7 @@ describe('WB-0009 browser page layouts', () => {
     expect(news.querySelector('.browser-page__masthead')).not.toBeNull();
     expect(news.querySelectorAll('.browser-page__figure')).toHaveLength(2);
     expect(news.querySelector('.evidence-thumbnail img')?.getAttribute('data-asset-id')).toBe('IMG_A1_E_001');
-    expect(news.querySelector('.browser-prose__lead')?.textContent).toContain('XX县融媒4月27日讯');
+    expect(news.querySelector('.browser-prose__lead')?.textContent).toContain('桐岫县融媒4月27日讯');
 
     const encyclopedia = await openPage('PAGE_A1_E_003');
     expect(encyclopedia.querySelector('.browser-page__aside')?.textContent).toContain('最近更新');

@@ -4,8 +4,8 @@ import { forumAvatarForAuthor, mailAvatarForSender, siteMarkForName, visualIdent
 
 describe('visual identity mappings', () => {
   it('keeps source-page and search-result marks stable by visible site name', () => {
-    expect(siteMarkForName('xxdaily.local')).toBe('news');
-    expect(siteMarkForName('xxdaily.local')).toBe(siteMarkForName('xxdaily.local'));
+    expect(siteMarkForName('tongxiudaily.local')).toBe('news');
+    expect(siteMarkForName('tongxiudaily.local')).toBe(siteMarkForName('tongxiudaily.local'));
     expect(siteMarkForName('unknown.local')).toBe(siteMarkForName('unknown.local'));
   });
 

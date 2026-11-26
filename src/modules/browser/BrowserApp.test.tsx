@@ -287,8 +287,8 @@ describe('BrowserApp first-act search prompts', () => {
     await act(async () => { host.querySelector<HTMLInputElement>('#browser-search')?.click(); });
     expect(host.querySelectorAll('[role="option"]')).toHaveLength(5);
     expect(host.querySelector('[role="listbox"]')?.textContent).not.toContain('北线 徒步');
-    await pick('XX县 4月19日 失联');
-    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('XX县 4月19日 失联');
+    await pick('桐岫县 4月19日 失联');
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('桐岫县 4月19日 失联');
     expect(host.querySelectorAll('.browser-result')).toHaveLength(3);
     expect(host.querySelector('.browser-address')?.textContent).toMatch(/^offline:\/\/search\?q=/u);
     expect(host.querySelector('[aria-label="后退"]')?.hasAttribute('disabled')).toBe(false);
@@ -325,7 +325,7 @@ describe('BrowserApp first-act search prompts', () => {
 
     await act(async () => { host.querySelector<HTMLButtonElement>('.browser-page__current-task-return')!.click(); });
 
-    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('XX县失踪');
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('桐岫县失踪');
     expect(manager.getState().modules.browser.queryHistory).toEqual(historyBeforeArticle);
     expect(manager.getState().modules.browser.visitedPageIds).toEqual(visitedBeforeReturn);
     expect(articleId).toContain('browser-page--');

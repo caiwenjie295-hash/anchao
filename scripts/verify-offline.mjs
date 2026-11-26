@@ -368,7 +368,7 @@ async function investigate() {
   await textButton('小A', '.mail-row__open');
   await continuePendingTransition('TRANSITION_A1_C');
   await openApp('浏览器');
-  await setInput('#browser-search', 'XX县失踪');
+  await setInput('#browser-search', '桐岫县失踪');
   query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
   await textButton(pages.find((page) => page.id === 'PAGE_A1_E_001').headline, '.browser-result');

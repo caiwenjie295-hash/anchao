@@ -200,7 +200,7 @@
 
 /* Button roles stay legible across tools: filled brass is the primary action,
    paper is secondary, and compact controls retain a full touch target. */
-.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.photo-file):not(:where(.browser-toolbar button, .browser-tabs button, .chacha-search button, .chacha-results__header button)) {
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.photo-file):not(:where(.browser-toolbar button, .browser-tabs button, .chacha-search button, .chacha-results__header button, .browser-page--qiming button, .browser-qiming-workspace button)) {
   min-height: 44px;
   border-radius: 2px;
   transition: color 130ms ease, border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease, transform 130ms ease;
@@ -217,7 +217,7 @@
   color: #2e3b40;
   background: #eee7d8;
 }
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child) {
+.app-window :is(.browser-suggestions button, .browser-page__actions:where(:not(.qiming-source__copy)) button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child) {
   min-height: 46px;
   border: 1px solid #7a6032;
   border-radius: 2px;
@@ -226,9 +226,9 @@
   box-shadow: 0 2px 0 #4f3f27;
   font-weight: 650;
 }
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):hover:not(:disabled) { border-color: #927547; background: #8b7040; }
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
-.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue):disabled { border-color: #c5c1b5; color: #687274; background: #e9e7df; box-shadow: none; }
+.app-window :is(.browser-suggestions button, .browser-page__actions:where(:not(.qiming-source__copy)) button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):hover:not(:disabled) { border-color: #927547; background: #8b7040; }
+.app-window :is(.browser-suggestions button, .browser-page__actions:where(:not(.qiming-source__copy)) button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.app-window :is(.browser-suggestions button, .browser-page__actions:where(:not(.qiming-source__copy)) button, .browser-next-investigation button, .investigation-hub__continue):disabled { border-color: #c5c1b5; color: #687274; background: #e9e7df; box-shadow: none; }
 .app-window .debug-reset__danger,
 .chapter-navigation__confirmation-actions .chapter-navigation__danger {
   min-height: 44px;

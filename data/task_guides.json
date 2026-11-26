@@ -68,7 +68,7 @@
       "summary": "查小 A 失联后的消息，再核对进山路线",
       "steps": [
         {
-          "label": "小 A 去了 XX 县，之后有没有消息？",
+          "label": "小 A 去了 桐岫县，之后有没有消息？",
           "completionFlag": "FLAG_A1_NEWS_FOUND",
           "appId": "browser"
         },
