@@ -1,5 +1,17 @@
 # 《暗潮》开发记录
 
+## 2026-11-11 支持片段集中到判断页（APPROVED，本地）
+
+产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。
+
+719项、构建、默认双轮四幕与本机Chrome/完整性、1280/1440真实页面通过；质量脚本因说明提交发生一次包版本标记不一致，受影响构建/完整性/Chrome重验通过，游戏文件表无变化，详见validation。只本地，不打包/上传/合main。下一步按用户要求另开Terra独立新对话盲测图书馆和学校，先只玩UI，冻结事实后给学校整体流程建议；尚未改学校。
+
+## 2026-11-11 图书馆流畅交互修订（APPROVED，本地）
+
+产品b875e5c已纳入codex/UX-DESIGNEER-20261110-review：书架透明底加黄色边缘光晕；补母志直接记录且留页，页角直入同卷旧录，无T04中间卡；400ms正反纸叶，快速点击/关闭/reduce清理。原拍立得与虚拟桌面保持。719项（137文件）、网页/离线构建、默认双轮四幕/存档/清零/无网络/零错误、279文件SHA和Mac Chrome file通过；1280/1440实际页面通过。定位docs/ux-library-flow-20261111/及同任务工单/review。
+
+用户最新明确不打离线压缩包、不上传GitHub，当前只保留本地，不合main；旧远程/ZIP不含这轮修订。五小时低于30%已获本轮继续授权。手机与旧第一幕擦除/接近热点白光仍是范围外待办。
+
 ## 2026-10-26 UX-GUIDANCE-20261026
 
 Luna Max按22项修改/复验：邮件搜索交接与恢复、环境可选和拍照条件、来源自动登记与可选摘录；视频慢载停钟、恢复续播、真实重试、缓存图片回切、截图时刻一致与主动重播；第三幕必需/路线/可选观察分清，纸片原观察前不提前表示收好。学校/个案等已有行为定向复验。前轮蓝色/59热点区域一并保留交付。679项、父完整门禁及真实宽窄/媒体故障恢复/正式静态正常路线厨房复核通过，APPROVED。剧情/原图/存档/解锁不变，无再次盲测；最终合并后同源双包见release-main.json。
@@ -428,3 +440,16 @@ Node24.15.0/npm11.12.1。最终提交101文件472项完整通过，运行命令 
 
 - 场景和照片使用 CSS/SVG 原型，用于验证叙事与交互；不代表正式美术质量。
 - `npm test`：13 个测试文件、48 项通过；`npm run build`、`npm run build:offline`、`npm run test:offline` 均通过。离线测试在 jsdom 的模拟 origin 中完成，内置浏览器的 `file://` 打开受本机安全策略拦截，因此未完成真实浏览器视觉走查，也未验证跨浏览器的 `file://` 存档行为。
+
+
+## 2026-11-10 UX-DESIGNEER-20261110 云端接续检查点
+
+电脑端第一轮改造及原桌面恢复已保存到独立分支；产品31fe7ac，检查点679项测试与网页构建通过。新增鼠标聚光、图书馆边距、互动拍立得及最后浏览器/离线完整验收待完成。详见根目录CLOUD_HANDOFF.md和docs/ux-designeer-20261110/validation.md；不合main。
+
+
+## 2026-11-10 UX-PHOTO-INTERACT-20261110 完成
+
+聚光调查遮罩、图书馆间距/页缘与拍立得互动已完成；A4桌面正文遮挡收口。完整691项与双轮离线/四幕流程/277文件SHA及Mac Chrome file通过，1280/1440实看通过。主审APPROVED见docs/reviews/UX-PHOTO-INTERACT-20261110.md。原虚拟桌面/main/剧情/存档/素材不变，手机未专项。当前云端分支codex/UX-DESIGNEER-20261110-review；参考、限制和接续定位见CLOUD_HANDOFF.md及本轮validation。
+
+
+2026-11-11 UX-LIBRARY-V4F-20261111：APPROVED，用户补丁合并、原拍立得保留；718项、279文件SHA、默认双轮四幕离线及Chrome file通过。详见本任务validation/review，main不改。

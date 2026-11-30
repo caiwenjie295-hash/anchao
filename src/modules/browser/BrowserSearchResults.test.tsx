@@ -1,29 +1,29 @@
-import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
 import { BrowserSearchResults } from './BrowserSearchResults';
 
-(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
-describe('BrowserSearchResults search guidance', () => {
-  let host: HTMLDivElement;
-  let root: Root;
-  beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
-  afterEach(() => { act(() => root.unmount()); host.remove(); });
-
-  it('keeps a direct correction visible on a no-results page and routes its button to the caller search path', async () => {
-    const onSearch = vi.fn();
-    await act(async () => { root.render(<BrowserSearchResults
-      query="错字路线"
-      stage="search"
-      onOpen={() => undefined}
-      searchGuidance={[{ query: '鸡公岭 补', prompt: '直接搜索“鸡公岭 补”。' }]}
-      onSearch={onSearch}
-    />); });
-    expect(host.querySelector('.browser-empty')?.textContent).toContain('上方已列出本阶段可用的搜索词');
-    expect(host.textContent).toContain('接下来在浏览器搜：');
-    expect(host.querySelector('.browser-search-guidance')?.textContent).toContain('鸡公岭 补');
-    await act(async () => { host.querySelector<HTMLButtonElement>('[data-search-query="鸡公岭 补"]')!.click(); });
-    expect(onSearch).toHaveBeenCalledWith('鸡公岭 补');
+describe('offline search results', () => {
+  it('shows three related entries, two archived distractors, or a return from a no-match', async () => {
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const onHome = vi.fn();
+    const render = (query: string) => act(async () => {
+      root.render(createElement(BrowserSearchResults, { query, stage: null, onOpen: () => undefined, onHome }));
+    });
+    try {
+      await render('桐岫县 4月19日 失联');
+      expect(host.querySelectorAll('.browser-result')).toHaveLength(3);
+      expect(host.querySelector('.browser-result')?.textContent).toContain('徒步者失联');
+      await render('桐岫县 天气');
+      expect(host.querySelectorAll('.browser-result')).toHaveLength(2);
+      expect(host.querySelector('.chacha-results__notice')?.textContent).toBe('可能与你要找的内容无关');
+      await render('查不到的关键词');
+      expect(host.querySelector('.browser-empty')?.textContent).toContain('没有找到与「查不到的关键词」相关的结果');
+      await act(async () => { host.querySelector<HTMLAnchorElement>('.browser-empty a')?.click(); });
+      expect(onHome).toHaveBeenCalledOnce();
+    } finally {
+      await act(async () => { root.unmount(); });
+    }
   });
 });

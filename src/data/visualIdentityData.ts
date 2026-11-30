@@ -81,7 +81,7 @@ export const visualIdentityImageSources: Record<VisualIdentityImageId, string> =
 };
 
 const siteMarks: Record<string, VisualIconName> = {
-  'xxdaily.local': 'news',
+  'tongxiudaily.local': 'news',
   'trailbook.local': 'trail',
   'baike.local': 'book',
   'weather.xx.local': 'weather',
@@ -106,9 +106,9 @@ const siteMarks: Record<string, VisualIconName> = {
   'stonecare.local': 'service',
   'openwiki.local': 'book',
   '启明青少年成长中心旧站': 'education',
-  'XX县融媒旧闻': 'news',
-  'XX县融媒旧档': 'news',
-  'XX县融媒': 'news',
+  '桐岫县融媒旧闻': 'news',
+  '桐岫县融媒旧档': 'news',
+  '桐岫县融媒': 'news',
   '旧校园论坛': 'forum',
   '青少年项目目录': 'book',
   '旧网页存档索引': 'notes',

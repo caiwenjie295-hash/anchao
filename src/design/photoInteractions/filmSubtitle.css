@@ -1,0 +1,4 @@
+.film-subtitle{position:absolute;z-index:5;left:50%;bottom:clamp(3.5rem,8vh,6.25rem);transform:translateX(-50%);width:min(76%,68rem);display:flex;justify-content:center;pointer-events:none;text-align:center;color:#fff;font:600 clamp(.9rem,1.25vw,1.25rem)/1.55 system-ui,sans-serif;letter-spacing:.035em;text-shadow:0 2px 4px #000,0 1px 14px #000}
+.film-subtitle span{padding:.32rem .95rem .38rem;background:linear-gradient(90deg,transparent,rgb(0 0 0 / 58%) 10%,rgb(0 0 0 / 58%) 90%,transparent);}
+@media(max-height:650px){.film-subtitle{bottom:3.2rem}}
+@media(prefers-reduced-motion:reduce){.film-subtitle{animation:none;transition:none}}

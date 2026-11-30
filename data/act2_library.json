@@ -17,7 +17,7 @@
     "notes": "地方志书架照片使用 IMG_A2_T03_001；阅读器正文仍为可选、可翻页的网页文字"
   },
   "scene": {
-    "eyebrow": "XX县图书馆 · 地方志阅览室",
+    "eyebrow": "桐岫县图书馆 · 地方志阅览室",
     "title": "县图书馆",
     "intro": "雨后的阅览室没什么人。借阅台后的老馆员只抬了抬下巴：“地方志不外借，里间自己翻。”",
     "ambience": "日光灯管偶尔轻响，纸页带着旧年月的潮气。",
@@ -52,9 +52,9 @@
     { "id": "SECTION_A2_T03_009", "name": "地方传说", "summary": "里巷传闻与野语志异，采自乡老口述，真伪并存，编者不加删削。", "isCorrect": true }
   ],
   "volumes": [
-    { "id": "VOLUME_A2_T03_001", "sectionId": "SECTION_A2_T03_001", "title": "XX县地理沿革", "spine": "志 · 一", "summary": "疆域、建置与迁治，附旧图摹本。" },
-    { "id": "VOLUME_A2_T03_002", "sectionId": "SECTION_A2_T03_009", "title": "XX县风土志", "spine": "志 · 九", "summary": "里巷传闻与野语志异，多采自乡老口述。" },
-    { "id": "VOLUME_A2_T03_003", "sectionId": "SECTION_A2_T03_004", "title": "XX县祠庙录", "spine": "志 · 四", "summary": "坛庙寺观与野祠的形制、地址。" }
+    { "id": "VOLUME_A2_T03_001", "sectionId": "SECTION_A2_T03_001", "title": "桐岫县地理沿革", "spine": "志 · 一", "summary": "疆域、建置与迁治，附旧图摹本。" },
+    { "id": "VOLUME_A2_T03_002", "sectionId": "SECTION_A2_T03_009", "title": "桐岫县风土志", "spine": "志 · 九", "summary": "里巷传闻与野语志异，多采自乡老口述。" },
+    { "id": "VOLUME_A2_T03_003", "sectionId": "SECTION_A2_T03_004", "title": "桐岫县祠庙录", "spine": "志 · 四", "summary": "坛庙寺观与野祠的形制、地址。" }
   ],
   "pages": [
     {
@@ -63,9 +63,9 @@
       "pageNumber": 1,
       "leafLabel": "志 · 一 第 1 页",
       "title": "卷首",
-      "heading": "XX县地理沿革",
+      "heading": "桐岫县地理沿革",
       "paragraphs": [
-        "XX县，古属XX郡。明初置县，治所三迁，今址在XX水之北。",
+        "桐岫县，古属桐川郡。明初置县，治所三迁，今址在桐水之北。",
         "县境多山，西接鸡公岭，旧为樵采之路，不通车马。"
       ]
     },
@@ -87,7 +87,7 @@
       "pageNumber": 1,
       "leafLabel": "志 · 九 第 1 页",
       "title": "卷首",
-      "heading": "XX县风土志",
+      "heading": "桐岫县风土志",
       "paragraphs": [
         "是编采里巷传闻，与旧志体例不同，编者不加删削，以存其真。",
         "凡所录者，多为乡老口述，真伪并存，读者自辨。"

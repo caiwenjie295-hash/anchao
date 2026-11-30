@@ -1,0 +1,154 @@
+/* Visual reference: Uiverse.io by absoluteSTrange, adapted to sparse primary
+   actions in the local ink-blue, brass, and warm-paper palette. */
+:where(
+  .investigation-shell,
+  .act1-scene,
+  .act1-ending,
+  .act4-ending,
+  .story-transition,
+  .journey-transition,
+  .t07-finale__ending
+) {
+  --press-paper: #f3efe5;
+  --press-paper-hover: #e9e3d5;
+  --press-ink: #26353b;
+  --press-edge: #8b8b7e;
+  --press-shadow: #4c5b5d;
+  --press-brass: #94713b;
+  --press-brass-hover: #a17d43;
+  --press-brass-edge: #c5a56b;
+  --press-brass-ink: #fff9ed;
+  --press-brass-shadow: #57401f;
+}
+
+/* Only explicitly identified, low-density primary actions receive the raised face. */
+:is(
+  .investigation-shell .investigation-shell__continue,
+  .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+  .investigation-shell .act2-library__excerpt-button,
+  .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+  .investigation-shell [data-school-action="continue"],
+  .investigation-shell [data-school-action="confirm-symbol"],
+  .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+  .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+  .story-transition__content > button,
+  .journey-transition__copy > button:not(.journey-transition__cancel),
+  .act1-scene__footer .scene-camera,
+  .act1-scene__footer .scene-continue,
+  .act1-ending__continue,
+  .t07-finale__ending-continue,
+  .act4-ending__actions button:first-child
+):not(:disabled) {
+  border: 1px solid var(--press-brass-edge) !important;
+  border-radius: 10px !important;
+  color: var(--press-brass-ink) !important;
+  background: var(--press-brass) !important;
+  box-shadow: 0 10px 0 var(--press-brass-shadow) !important;
+  transform: translateY(0);
+  transition: transform 130ms cubic-bezier(.2,.7,.2,1), box-shadow 130ms ease, border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+}
+
+:is(
+  .investigation-shell .investigation-shell__continue,
+  .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+  .investigation-shell .act2-library__excerpt-button,
+  .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+  .investigation-shell [data-school-action="continue"],
+  .investigation-shell [data-school-action="confirm-symbol"],
+  .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+  .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+  .story-transition__content > button,
+  .journey-transition__copy > button:not(.journey-transition__cancel),
+  .act1-scene__footer .scene-camera,
+  .act1-scene__footer .scene-continue,
+  .act1-ending__continue,
+  .t07-finale__ending-continue,
+  .act4-ending__actions button:first-child
+):not(:disabled):hover {
+  background: var(--press-brass-hover) !important;
+  box-shadow: 0 7px 0 var(--press-brass-shadow) !important;
+  transform: translateY(0);
+}
+
+:is(
+  .investigation-shell .investigation-shell__continue,
+  .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+  .investigation-shell .act2-library__excerpt-button,
+  .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+  .investigation-shell [data-school-action="continue"],
+  .investigation-shell [data-school-action="confirm-symbol"],
+  .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+  .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+  .story-transition__content > button,
+  .journey-transition__copy > button:not(.journey-transition__cancel),
+  .act1-scene__footer .scene-camera,
+  .act1-scene__footer .scene-continue,
+  .act1-ending__continue,
+  .t07-finale__ending-continue,
+  .act4-ending__actions button:first-child
+):not(:disabled):active {
+  box-shadow: none !important;
+  transform: translateY(5px);
+}
+
+:is(
+  .investigation-shell .investigation-shell__continue,
+  .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+  .investigation-shell .act2-library__excerpt-button,
+  .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+  .investigation-shell [data-school-action="continue"],
+  .investigation-shell [data-school-action="confirm-symbol"],
+  .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+  .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+  .story-transition__content > button,
+  .journey-transition__copy > button:not(.journey-transition__cancel),
+  .act1-scene__footer .scene-camera,
+  .act1-scene__footer .scene-continue,
+  .act1-ending__continue,
+  .t07-finale__ending-continue,
+  .act4-ending__actions button:first-child
+):disabled {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+:is(
+  .investigation-shell .investigation-shell__continue,
+  .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+  .investigation-shell .act2-library__excerpt-button,
+  .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+  .investigation-shell [data-school-action="continue"],
+  .investigation-shell [data-school-action="confirm-symbol"],
+  .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+  .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+  .story-transition__content > button,
+  .journey-transition__copy > button:not(.journey-transition__cancel),
+  .act1-scene__footer .scene-camera,
+  .act1-scene__footer .scene-continue,
+  .act1-ending__continue,
+  .t07-finale__ending-continue,
+  .act4-ending__actions button:first-child
+):focus-visible {
+  outline: 3px solid #bd9b5b !important;
+  outline-offset: 3px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .investigation-shell .investigation-shell__continue,
+    .investigation-shell .investigation-navigation__action[data-action-emphasis="primary"],
+    .investigation-shell .act2-library__excerpt-button,
+    .investigation-shell [data-action-id="A2_T04_CONFIRM_PATTERN"],
+    .investigation-shell [data-school-action="continue"],
+    .investigation-shell [data-school-action="confirm-symbol"],
+    .investigation-shell [data-action-id="A2_T05_CONFIRM_TIMELINE"],
+    .investigation-shell [data-action-id="A2_T05_TO_QIMING"],
+    .story-transition__content > button,
+    .journey-transition__copy > button:not(.journey-transition__cancel),
+    .act1-scene__footer .scene-camera,
+    .act1-scene__footer .scene-continue,
+    .act1-ending__continue,
+    .t07-finale__ending-continue,
+    .act4-ending__actions button:first-child
+  ) { transition: none !important; }
+}

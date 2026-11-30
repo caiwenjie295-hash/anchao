@@ -7,7 +7,7 @@ import { taleById, taleCardById, taleCards, taleEvidenceById } from '../../data/
 import { browserPageById, findSearchQuery, isAct2T06Record, ACT2_T06_PAGE_IDS } from '../../data/browserData';
 import { isStoryTransitionReached, storyTransitions, storyTransitionIds } from '../../data/storyTransitionData';
 import { act3LensById } from '../../data/act3Data';
-import { act2T07, ACT2_T07_MATERIAL_IDS, ACT2_T07_SEGMENT_IDS, ACT2_T07_FRAME_IDS } from '../../data/act2T07Data';
+import { act2T07, ACT2_T07_MATERIAL_IDS, ACT2_T07_SEGMENT_IDS, ACT2_T07_FRAME_IDS, restoreT07CaptureTime } from '../../data/act2T07Data';
 import { act4NarrativeActionsSatisfied, act4NarrativeStageSequence } from '../../story/act4/narrativePolicy';
 import { SUPPORTED_SAVE_SCHEMA_VERSIONS, act4PuzzleIds, act4Stages, validAct2Stages, validAct3Stages, validStatuses } from './saveSchema';
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -53,11 +53,8 @@ const safeAct2Research = (candidate: unknown): Act2ResearchState => {
   const capturedFrameIds = t07 ? safeStringIds(t07.capturedFrameIds).filter((id) => ACT2_T07_FRAME_IDS.includes(id)) : [];
   const rawCapturedTimes = t07 && isRecord(t07.capturedAtMsByFrameId) ? t07.capturedAtMsByFrameId : {};
   const capturedAtMsByFrameId = Object.fromEntries(capturedFrameIds.flatMap((frameId) => {
-    const frame = act2T07.video.keyFrames.find((item) => item.id === frameId);
-    const time = rawCapturedTimes[frameId];
-    return frame && typeof time === 'number' && Number.isFinite(time) && time >= frame.startMs && time <= frame.endMs
-      ? [[frameId, time]]
-      : [];
+    const time = restoreT07CaptureTime(frameId, rawCapturedTimes[frameId]);
+    return time === undefined ? [] : [[frameId, time]];
   }));
   const comparedFrameIds = t07 ? safeStringIds(t07.comparedFrameIds).filter((id) => capturedFrameIds.includes(id)) : [];
   const rawComparisonFeatureMap = t07 && isRecord(t07.comparisonFeatureIdByFrameId) ? t07.comparisonFeatureIdByFrameId : {};

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { useInvestigationProgress } from '../../components/InvestigationProgressContext';
 import { stateManager } from '../../core/stateManager';
@@ -7,7 +7,11 @@ import { act1Scenes, hotspotsBySceneId, sceneById, type SceneHotspot, type Scene
 import { SceneClueFocus } from './SceneClueFocus';
 import { useCurtainExit } from '../../components/scenePolish/useCurtainExit';
 import { optionalEnvironmentHint, scenePhotoGuidance } from './act1InteractionGuidance';
+import { PhotoViewport, type PhotoMarker } from '../../components/PhotoViewport';
 import './act1InteractionGuidance.css';
+import { FilmSubtitle } from '../../design/photoInteractions/FilmSubtitle';
+import { centerPhotoMarkerOnWideCanvas, centerPhotoPositionOnWideCanvas, fullScenePhoto, fullSceneStoryMarkPosition, mapHotspotsToFullScene, shouldUseWideScenePhoto, wideScenePhoto } from '../../design/photoInteractions/wideScenePhoto';
+import { WidePhotoOriginal } from '../../design/photoInteractions/WidePhotoOriginal';
 
 const startScene = act1Scenes[0];
 
@@ -33,31 +37,61 @@ function SceneTransition({ onSceneTransition, onCancelJourneyIntro }: { onSceneT
   );
 }
 
-function Hotspot({ hotspot, onInspect }: { hotspot: SceneHotspot; onInspect: (hotspot: SceneHotspot) => void }) {
-  const { x, y, width, height } = hotspot.position;
-  return (
-    <button
-      type="button"
-      className={`scene-hotspot scene-hotspot--${hotspot.hotspotKind}`}
-      style={{ left: `${x}%`, top: `${y}%`, width: `${width}%`, height: `${height}%` }}
-      aria-label={`查看${hotspot.label}`}
-      onClick={() => onInspect(hotspot)}
-    >
-      {hotspot.hotspotKind === 'graffiti' || hotspot.hotspotKind === 'aw-mark'
-        ? <span className="scene-hotspot__mark" aria-hidden="true">{hotspot.label}</span>
-        : <span className="sr-only">{hotspot.label}</span>}
-    </button>
-  );
-}
-
 function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { state: AppState; scene: SceneRecord; onSceneTransition?: SceneTransitionRunner; onReturnToDesktop?: () => void }) {
   const progressContext = useInvestigationProgress();
   const [activeHotspot, setActiveHotspot] = useState<SceneHotspot | null>(null);
-  const [backgroundFailed, setBackgroundFailed] = useState(false);
+  const focusReturnClueId = useRef<string | null>(null);
   const [backgroundRetry, setBackgroundRetry] = useState(0);
+  const [wideFailureAssetId, setWideFailureAssetId] = useState<string | null>(null);
+  const [originalFailureAssetId, setOriginalFailureAssetId] = useState<string | null>(null);
+  const [hintReady, setHintReady] = useState(false);
   const hotspots = hotspotsBySceneId.get(scene.id) ?? [];
+  const rawPhotoMarkers: PhotoMarker[] = hotspots.map((hotspot) => ({
+    id: hotspot.id,
+    label: hotspot.label,
+    ariaLabel: `查看${hotspot.label}`,
+    x: (hotspot.position.x + hotspot.position.width / 2) / 100,
+    y: (hotspot.position.y + hotspot.position.height / 2) / 100,
+    region: { width: hotspot.position.width / 100, height: hotspot.position.height / 100 },
+    presentation: hotspot.hotspotKind === 'graffiti' || hotspot.hotspotKind === 'aw-mark' ? 'focus-box' : 'pin',
+    onActivate: () => inspect(hotspot),
+  }));
+  const inspectedHotspotIds = state.modules.scene.inspectedHotspotIds;
+  const pendingHotspots = hotspots.filter((hotspot) => !inspectedHotspotIds.includes(hotspot.id));
+  useEffect(() => {
+    setHintReady(false);
+    if (pendingHotspots.length === 0) return;
+    const timer = window.setTimeout(() => setHintReady(true), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [scene.id, hotspots.length]);
+  useEffect(() => {
+    const clueId = focusReturnClueId.current;
+    if (activeHotspot || !clueId) return;
+    focusReturnClueId.current = null;
+    [...document.querySelectorAll<HTMLButtonElement>('[data-clue-id]')]
+      .find((button) => button.dataset.clueId === clueId)
+      ?.focus();
+  }, [activeHotspot]);
   const background = assetLoader.get(scene.backgroundAssetId)?.src;
-  const visibleBackground = background && !backgroundFailed;
+  const fullSceneBackground = fullScenePhoto(scene.backgroundAssetId);
+  const useFullSceneBackground = Boolean(fullSceneBackground) && wideFailureAssetId !== scene.backgroundAssetId;
+  const wideBackground = wideScenePhoto(scene.backgroundAssetId);
+  const useWideBackground = !useFullSceneBackground && shouldUseWideScenePhoto({ wideAvailable: Boolean(wideBackground), wideFailed: wideFailureAssetId === scene.backgroundAssetId, originalFailed: originalFailureAssetId === scene.backgroundAssetId });
+  const visibleBackground = useFullSceneBackground ? fullSceneBackground : useWideBackground ? wideBackground : background;
+  const photoMarkers = useFullSceneBackground
+    ? mapHotspotsToFullScene(scene.backgroundAssetId, rawPhotoMarkers)
+    : useWideBackground ? rawPhotoMarkers.map(centerPhotoMarkerOnWideCanvas) : rawPhotoMarkers;
+  const storyMarks = hotspots.filter((hotspot) => ['graffiti', 'aw-mark', 'bu-mark'].includes(hotspot.hotspotKind));
+  const photoStoryMarkOverlay = useWideBackground && background
+    ? <WidePhotoOriginal source={background} onError={() => setOriginalFailureAssetId(scene.backgroundAssetId)}>{storyMarks.map((mark) => { const position = centerPhotoPositionOnWideCanvas(mark.position); return <span key={mark.id} className="wide-photo-original__mark" style={{ left: `${position.x + position.width / 2}%`, top: `${position.y + position.height / 2}%` }} aria-hidden="true">{mark.label}</span>; })}</WidePhotoOriginal>
+    : storyMarks.length > 0 && background
+      ? <div className="act1-scene__story-marks" aria-hidden="true">{storyMarks.map((mark) => {
+        const point = useFullSceneBackground ? fullSceneStoryMarkPosition(scene.backgroundAssetId, mark.id) : undefined;
+        const x = point?.x ?? (mark.position.x + mark.position.width / 2) / 100;
+        const y = point?.y ?? (mark.position.y + mark.position.height / 2) / 100;
+        return <span key={mark.id} className="wide-photo-original__mark" style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{mark.label}</span>;
+      })}</div>
+      : undefined;
   const flags = state.game.flags;
   const photoCaptured = scene.capturePhotoId !== null && state.modules.scene.capturedPhotoIds.includes(scene.capturePhotoId);
   const photoGuidance = scenePhotoGuidance(scene, hotspots, state);
@@ -71,6 +105,7 @@ function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { sta
     else stateManager.finishJourney(scene.id);
   }));
   const inspect = (hotspot: SceneHotspot) => {
+    focusReturnClueId.current = hotspot.id;
     stateManager.inspectSceneHotspot(hotspot.id);
     setActiveHotspot(hotspot);
   };
@@ -81,30 +116,39 @@ function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { sta
     <section className={`act1-scene${closing ? ' act1-scene--closing scene-polish-curtain--closing' : ''}`} aria-label={`${scene.title}场景`}>
       <header className="act1-scene__header">
         <div><p className="act1-scene__eyebrow">鸡公岭</p><h1>{scene.title}</h1></div>
-      <div className="act1-scene__header-actions">
-          <p className="act1-scene__progress" aria-label={`当前位置：${scene.title}`}>{act1Scenes.findIndex((item) => item.id === scene.id) + 1} / {act1Scenes.length}</p>
-        {onReturnToDesktop && <button type="button" className="act1-scene__return" aria-label="返回桌面，稍后继续现场调查" onClick={() => beginExit(onReturnToDesktop)}>返回桌面</button>}
-          {progressContext && <button type="button" className="investigation-progress-trigger act1-scene__progress-trigger" aria-label="打开调查进度" onClick={(event) => progressContext.openProgress(event.currentTarget)}>调查进度</button>}
+        <div className="act1-scene__header-actions">
+          <details className="act1-scene__more"><summary>更多</summary><div>
+            <p className="act1-scene__progress" aria-label={`当前位置：${scene.title}`}>{act1Scenes.findIndex((item) => item.id === scene.id) + 1} / {act1Scenes.length}</p>
+            {optionalHint && <p className="act1-scene__more-hint">{optionalHint}</p>}
+            {onReturnToDesktop && <button type="button" className="act1-scene__return" aria-label="返回桌面，稍后继续现场调查" onClick={() => beginExit(onReturnToDesktop)}>返回桌面</button>}
+            {progressContext && <button type="button" className="investigation-progress-trigger act1-scene__progress-trigger" aria-label="打开调查进度" onClick={(event) => progressContext.openProgress(event.currentTarget)}>调查进度</button>}
+          </div></details>
         </div>
       </header>
-      {optionalHint && <p className="act1-interaction-guidance__optional" role="status">{optionalHint}</p>}
       <div className={`act1-scene__canvas act1-scene__canvas--${scene.visualVariant}${visibleBackground ? ' act1-scene__canvas--image' : ''}`} data-asset-id={scene.backgroundAssetId}>
-        {visibleBackground ? <div className="scene-image-frame">
-          <img key={`${scene.backgroundAssetId}-${backgroundRetry}`} className="scene-background" src={`${background}${backgroundRetry ? `${background.includes('?') ? '&' : '?'}retry=${backgroundRetry}` : ''}`} alt={scene.title} onError={() => setBackgroundFailed(true)} />
-          {hotspots.map((hotspot) => <Hotspot key={hotspot.id} hotspot={hotspot} onInspect={inspect} />)}
-        </div> : <><div className="act1-scene__atmosphere" aria-hidden="true" />
-          <div className="scene-image-fallback"><p role="status">{background ? '场景照片暂时无法显示。你仍可查看场景说明，也可以从下方打开观察记录。' : '场景照片暂不可用。你仍可查看场景说明，也可以从下方打开观察记录。'}</p>{background && <button type="button" onClick={() => { setBackgroundFailed(false); setBackgroundRetry((attempt) => attempt + 1); }}>重试加载照片</button>}
-            <div className="scene-image-fallback__hotspots" role="group" aria-label="场景观察位置">{hotspots.map((hotspot, index) => <button key={hotspot.id} type="button" aria-label={`查看第 ${index + 1} 处观察位置`} onClick={() => inspect(hotspot)}>观察位置 {index + 1}</button>)}</div>
+        {visibleBackground ? <PhotoViewport sceneKey={scene.id} imageUrl={`${visibleBackground}${backgroundRetry ? `${visibleBackground.includes('?') ? '&' : '?'}retry=${backgroundRetry}` : ''}`} imageAlt={scene.title} hotspots={photoMarkers} routes={[]} fit={useWideBackground || useFullSceneBackground ? 'adaptive' : 'contain'} quietHotspotLabels pointerSpotlight onImageError={() => { if (useWideBackground || useFullSceneBackground) setWideFailureAssetId(scene.backgroundAssetId); else setOriginalFailureAssetId(scene.backgroundAssetId); }} onImageRetry={() => { setWideFailureAssetId(null); setOriginalFailureAssetId(null); setBackgroundRetry((attempt) => attempt + 1); }} imageOverlay={photoStoryMarkOverlay}><FilmSubtitle text={scene.ambience} /></PhotoViewport> : <><div className="act1-scene__atmosphere" aria-hidden="true" />
+          <div className="scene-image-fallback"><p role="status">场景照片暂不可用。你仍可查看下面的文字线索与观察记录。</p>
+            <div className="scene-image-fallback__hotspots" role="group" aria-label="场景线索与观察位置">{hotspots.map((hotspot) => <button key={hotspot.id} data-clue-id={hotspot.id} type="button" aria-label={`查看线索：${hotspot.label}`} onClick={() => inspect(hotspot)}>{hotspot.label}</button>)}</div>
           </div>
         </>}
-        <p className="act1-scene__instruction">在图片中寻找线索，点击获取线索</p>
+        {visibleBackground && <p className="act1-scene__instruction">点选线索查看 · Tab 后按 Enter · 滚轮缩放</p>}
       </div>
-      <aside className="act1-scene__detail" aria-live="polite">
-        <div>{activeHotspot ? <><h2>已观察</h2><p>“{activeHotspot.label}”的观察记录已打开；已知线索可再次点击回看。</p></> : <><h2>场景记录</h2><p>{scene.description}</p></>}</div>
-      </aside>
+      <details className="act1-scene__detail"><summary>{activeHotspot ? '查看观察记录' : '场景说明与记录'}</summary>
+        <div>{activeHotspot ? <><h2>已观察</h2><p>“{activeHotspot.label}”的观察记录已打开；已知线索可再次点击回看。</p></> : <><h2>场景记录</h2><p>{scene.description}</p></>}<p className="act1-scene__detail-guide">寻找线索：点击或 Tab 选择后按 Enter；滚轮缩放，放大后可拖动或用方向键查看。</p></div>
+      </details>
       <footer className="act1-scene__footer">
-        <p>{scene.ambience}</p>
         <div className="act1-scene__actions">
+          {hintReady && pendingHotspots.length > 0 && <button type="button" className="act1-scene__hint-button" onClick={(event) => {
+            const hintButton = event.currentTarget;
+            const pending = pendingHotspots[0];
+            const marker = [...document.querySelectorAll<HTMLElement>('[data-clue-id]')].find((item) => item.dataset.clueId === pending.id)
+              ?? document.querySelectorAll<HTMLElement>('.photo-viewport__fallback button')[hotspots.indexOf(pending)];
+            if (!marker) return;
+            marker.focus({ preventScroll: true });
+            hintButton.focus({ preventScroll: true });
+            marker.classList.add('photo-viewport__marker--hinted');
+            window.setTimeout(() => marker.classList.remove('photo-viewport__marker--hinted'), 2200);
+          }}>需要提示？</button>}
           {scene.capturePhotoId !== null && <>
             <p id={`scene-photo-guidance-${scene.id}`} className="act1-interaction-guidance__photo" role="status">{photoGuidance?.reason}</p>
             <button type="button" className="scene-camera" aria-describedby={`scene-photo-guidance-${scene.id}`} disabled={!canCapture} onClick={() => stateManager.captureScenePhoto(scene.id, scene.capturePhotoId!)}>{photoGuidance?.buttonLabel ?? (photoCaptured ? '照片已保存' : '拍一张')}</button>
@@ -116,7 +160,11 @@ function SceneView({ state, scene, onSceneTransition, onReturnToDesktop }: { sta
       {activeHotspot && <SceneClueFocus
         hotspot={activeHotspot}
         imageSrc={activeHotspot.imageAssetId && assetLoader.isAvailable(activeHotspot.imageAssetId) ? assetLoader.get(activeHotspot.imageAssetId)?.src : undefined}
-        backgroundSrc={visibleBackground ? background : undefined}
+        backgroundSrc={background}
+        cropFocusPoint={useFullSceneBackground || useWideBackground ? (() => {
+          const marker = rawPhotoMarkers.find((item) => item.id === activeHotspot.id);
+          return marker ? { x: marker.x, y: marker.y } : undefined;
+        })() : undefined}
         onClose={() => setActiveHotspot(null)}
       />}
     </section>

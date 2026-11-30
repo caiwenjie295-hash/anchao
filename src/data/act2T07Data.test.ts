@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import flagsDocument from '../../data/flags.json';
 import notesDocument from '../../data/notes.json';
-import { ACT2_T07_FRAME_IDS, ACT2_T07_MATERIAL_IDS, ACT2_T07_SEGMENT_IDS, act2T07, act2T06RecapPages, comparisonReferenceForFrame, formatClock, isFrameCapturableAt, keyFrameAt, keyFrameById, segmentAt, validateAct2T07Data, visualFrameAt, resolveT07MismatchNote } from './act2T07Data';
+import { ACT2_T07_FRAME_IDS, ACT2_T07_MATERIAL_IDS, ACT2_T07_SEGMENT_IDS, act2T07, act2T06RecapPages, comparisonReferenceForFrame, formatClock, restoreT07CaptureTime, isFrameCapturableAt, keyFrameAt, keyFrameById, segmentAt, validateAct2T07Data, visualFrameAt, resolveT07MismatchNote } from './act2T07Data';
 
 const flags = (flagsDocument as { items: { id: string; defaultValue: boolean }[] }).items;
 const notes = (notesDocument as { items: { id: string }[] }).items;
@@ -32,21 +32,26 @@ describe('T07 promotion data', () => {
   it('derives playback position, capture windows and clock text from data only', () => {
     expect(ACT2_T07_MATERIAL_IDS).toEqual(['MATERIAL_A2_T07_PHOTO', 'MATERIAL_A2_T07_VIDEO']);
     expect(ACT2_T07_SEGMENT_IDS).toHaveLength(4);
-    expect(ACT2_T07_FRAME_IDS).toEqual(['FRAME_A2_T07_001', 'FRAME_A2_T07_002', 'FRAME_A2_T07_003']);
+    expect(ACT2_T07_FRAME_IDS).toEqual(['FRAME_A2_T07_001', 'FRAME_A2_T07_002', 'FRAME_A2_T07_003', 'FRAME_A2_T07_004', 'FRAME_A2_T07_005']);
     expect(segmentAt(0)?.id).toBe('SEG_A2_T07_001');
-    expect(segmentAt(7000)?.id).toBe('SEG_A2_T07_003');
-    expect(keyFrameAt(10000)?.id).toBe('FRAME_A2_T07_003');
-    expect(keyFrameAt(7000)?.id).toBe('FRAME_A2_T07_001');
+    expect(segmentAt(9000)?.id).toBe('SEG_A2_T07_003');
+    expect(keyFrameAt(13000)?.id).toBe('FRAME_A2_T07_003');
+    expect(keyFrameAt(9000)?.id).toBe('FRAME_A2_T07_001');
     expect(visualFrameAt(0)?.imageId).toBe('IMG_A2_T07_003');
     expect(visualFrameAt(5000)?.imageId).toBe('IMG_A2_T07_TRAIL_WALK_001');
-    expect(visualFrameAt(7000)?.imageId).toBe('IMG_A2_T07_005');
-    expect(visualFrameAt(8800)?.imageId).toBe('IMG_A2_T07_008');
-    expect(visualFrameAt(10000)?.imageId).toBe('IMG_A2_T07_003');
-    expect(isFrameCapturableAt('FRAME_A2_T07_001', 7000)).toBe(true);
-    expect(isFrameCapturableAt('FRAME_A2_T07_001', 10000)).toBe(false);
-    expect(isFrameCapturableAt('FRAME_A2_T07_002', 7000)).toBe(false);
+    expect(visualFrameAt(9000)?.imageId).toBe('IMG_A2_T07_005');
+    expect(visualFrameAt(12000)?.imageId).toBe('IMG_A2_T07_008');
+    expect(visualFrameAt(13000)?.imageId).toBe('IMG_A2_T07_003');
+    expect(isFrameCapturableAt('FRAME_A2_T07_001', 8800)).toBe(true);
+    expect(isFrameCapturableAt('FRAME_A2_T07_001', 11801)).toBe(false);
+    expect(isFrameCapturableAt('FRAME_A2_T07_002', 9000)).toBe(false);
     expect(isFrameCapturableAt('FRAME_A2_T07_002', 5000)).toBe(true);
     expect(formatClock(7000)).toBe('00:07');
+    expect(keyFrameAt(0)?.id).toBe('FRAME_A2_T07_004');
+    expect(keyFrameAt(11800)?.id).toBe('FRAME_A2_T07_001');
+    expect(keyFrameAt(act2T07.video.durationMs)?.id).toBe('FRAME_A2_T07_003');
+    expect(restoreT07CaptureTime('FRAME_A2_T07_001', 7000)).toBe(9133);
+    expect(restoreT07CaptureTime('FRAME_A2_T07_001', 9000)).toBe(9000);
     // 关键画面短暂但容错，窗口不窄于 1 秒。
     const frame = keyFrameById.get('FRAME_A2_T07_001')!;
     expect(frame.endMs - frame.startMs).toBeGreaterThanOrEqual(1000);
@@ -58,10 +63,10 @@ describe('T07 promotion data', () => {
     const walkingFrame = act2T07.video.keyFrames.find((frame) => frame.id === 'FRAME_A2_T07_002');
     expect(walk?.imageId).toBe('IMG_A2_T07_TRAIL_WALK_001');
     expect(turn?.imageId).toBe('IMG_A2_T07_004');
-    expect(walkingFrame).toMatchObject({ imageId: 'IMG_A2_T07_TRAIL_WALK_001', zoomImageId: 'IMG_A2_T07_TRAIL_WALK_001', startMs: 4000, endMs: 6499, supportsExteriorMatch: false, frameKind: 'trail', muteLabel: '树林·环境相似，需核对庙轮廓' });
-    expect(keyFrameAt(6800)?.id).toBe('FRAME_A2_T07_001');
+    expect(walkingFrame).toMatchObject({ imageId: 'IMG_A2_T07_TRAIL_WALK_001', zoomImageId: 'IMG_A2_T07_TRAIL_WALK_001', startMs: 4000, endMs: 8799, supportsExteriorMatch: false, frameKind: 'trail', muteLabel: '树林·环境相似，需核对庙轮廓' });
+    expect(keyFrameAt(8800)?.id).toBe('FRAME_A2_T07_001');
     expect(visualFrameAt(6500)?.imageId).toBe('IMG_A2_T07_TRAIL_WALK_001');
-    expect(visualFrameAt(6800)?.imageId).toBe('IMG_A2_T07_005');
+    expect(visualFrameAt(8800)?.imageId).toBe('IMG_A2_T07_005');
   });
 
   it('reuses existing T06 pages as read-only recap without new progress', () => {

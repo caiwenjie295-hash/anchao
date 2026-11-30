@@ -18,6 +18,6 @@ export const act4OldMails = [
     from: "小 A",
     subject: "我要出门一趟",
     sentAt: "2020-04-19T23:41:00+08:00",
-    body: "我要出门一趟，可能要过一段时间才回来。\n不要担心。\n定位：Z 省 X 市 XX 县",
+    body: "我要出门一趟，可能要过一段时间才回来。\n不要担心。\n定位：桐岫县",
   },
 ] as const;

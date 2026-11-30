@@ -125,10 +125,15 @@ describe('PhotoViewport cover mode', () => {
     await act(async () => { host.querySelector<HTMLButtonElement>('.photo-viewport__zoom-in')!.click(); });
     await act(async () => { host.querySelector<HTMLButtonElement>('.photo-viewport__zoom-in')!.click(); });
     const marker = host.querySelector<HTMLButtonElement>('[data-clue-id="REGION"]')!;
+    const markerLayer = host.querySelector<HTMLElement>('.photo-viewport__marker-layer')!;
+    const markerPlane = host.querySelector<HTMLElement>('.photo-viewport__marker-plane')!;
+    expect(markerPlane.style.width).toBe(plane().style.width);
+    expect(markerLayer.style.transform).toBe(world().style.transform);
     await firePointer(marker, 'pointerdown', 11, 300, 300);
     await firePointer(marker, 'pointermove', 11, 330, 325);
     await firePointer(marker, 'pointerup', 11, 330, 325);
     expect(world().style.transform).toBe('translate(30px, 25px) scale(1.5)');
+    expect(markerLayer.style.transform).toBe(world().style.transform);
     await act(async () => { marker.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })); });
     expect(onActivate).not.toHaveBeenCalled();
 
@@ -171,19 +176,27 @@ describe('PhotoViewport cover mode', () => {
   });
 
   it('keeps secondary zoom tools behind one mobile disclosure and resets it on lens changes', async () => {
-    let onMediaChange: (() => void) | undefined;
     let compactMatches = true;
-    const media = {
-      get matches() { return compactMatches; },
-      media: '(max-width: 600px)',
-      onchange: null,
-      addEventListener: (_type: string, listener: () => void) => { onMediaChange = listener; },
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    } as unknown as MediaQueryList;
-    vi.stubGlobal('matchMedia', vi.fn(() => media));
+    const mediaByQuery = new Map<string, { media: MediaQueryList; listeners: Set<() => void> }>();
+    const matchMedia = (query: string): MediaQueryList => {
+      const existing = mediaByQuery.get(query);
+      if (existing) return existing.media;
+      const listeners = new Set<() => void>();
+      const media = {
+        get matches() { return query === '(max-width: 600px)' ? compactMatches : false; },
+        media: query,
+        onchange: null,
+        addEventListener: (_type: string, listener: () => void) => { listeners.add(listener); },
+        removeEventListener: (_type: string, listener: () => void) => { listeners.delete(listener); },
+        addListener: (listener: () => void) => { listeners.add(listener); },
+        removeListener: (listener: () => void) => { listeners.delete(listener); },
+        dispatchEvent: vi.fn(),
+      } as unknown as MediaQueryList;
+      mediaByQuery.set(query, { media, listeners });
+      return media;
+    };
+    const notifyCompactChange = () => mediaByQuery.get('(max-width: 600px)')?.listeners.forEach((listener) => listener());
+    vi.stubGlobal('matchMedia', vi.fn(matchMedia));
     await render('compact-mobile', 'cover', { compactMobileControls: true });
     const controls = host.querySelector<HTMLElement>('.photo-viewport__controls')!;
     const adjustments = controls.querySelector<HTMLDetailsElement>('.photo-viewport__adjustments')!;
@@ -208,10 +221,10 @@ describe('PhotoViewport cover mode', () => {
     expect(adjustments.querySelector('span')?.textContent).toBe('100%');
 
     compactMatches = false;
-    await act(async () => { onMediaChange?.(); });
+    await act(async () => { notifyCompactChange(); });
     expect(adjustments.open).toBe(true);
     compactMatches = true;
-    await act(async () => { onMediaChange?.(); });
+    await act(async () => { notifyCompactChange(); });
     expect(adjustments.open).toBe(false);
     await act(async () => { adjustments.querySelector('summary')?.click(); });
     expect(adjustments.open).toBe(true);

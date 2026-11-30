@@ -2,6 +2,7 @@ import type { StateManager } from '../../core/stateManager';
 
 export interface BrowserSearchRequest {
   query: string;
+  draftOnly?: boolean;
 }
 
 type RequestListener = (request: BrowserSearchRequest) => void;
@@ -10,10 +11,10 @@ const pendingByManager = new WeakMap<StateManager, BrowserSearchRequest>();
 const listenersByManager = new WeakMap<StateManager, Set<RequestListener>>();
 
 /** Queues one explicitly requested search until the browser window can consume it. */
-export function requestBrowserSearch(manager: StateManager, query: string): void {
+export function requestBrowserSearch(manager: StateManager, query: string, draftOnly = false): void {
   const normalizedQuery = query.trim();
   if (!normalizedQuery) return;
-  const request = { query: normalizedQuery };
+  const request = { query: normalizedQuery, ...(draftOnly ? { draftOnly } : {}) };
   const listeners = listenersByManager.get(manager);
   const listener = listeners?.values().next().value as RequestListener | undefined;
   if (listener) {

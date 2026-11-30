@@ -55,6 +55,7 @@
       "id": "MATERIAL_A2_T07_VIDEO",
       "kind": "video",
       "title": "创始人受访视频",
+      "publisher": "《城东晚报》",
       "imageId": "IMG_A2_T07_003",
       "altText": "戴着黑框眼镜、穿着白大褂的创始人接受采访",
       "placeholderLabel": "视频封面",
@@ -89,7 +90,7 @@
         "id": "SEG_A2_T07_002",
         "shotId": "SHOT_A2_T07_TRAIL",
         "startMs": 4000,
-        "endMs": 6500,
+        "endMs": 8800,
         "label": "山路行走",
         "imageId": "IMG_A2_T07_TRAIL_WALK_001",
         "placeholderNote": "他们一边走着一边录，背景是一段山路，山清水秀。",
@@ -98,8 +99,8 @@
       {
         "id": "SEG_A2_T07_003",
         "shotId": "SHOT_A2_T07_TRAIL",
-        "startMs": 6500,
-        "endMs": 9000,
+        "startMs": 8800,
+        "endMs": 12500,
         "label": "山路转弯",
         "imageId": "IMG_A2_T07_004",
         "placeholderNote": "镜头转过一个弯晃了一下，背景里有个黑乎乎的东西，乍看是一堆破石头挡在路中间。",
@@ -108,7 +109,7 @@
       {
         "id": "SEG_A2_T07_004",
         "shotId": "SHOT_A2_T07_INTERVIEW",
-        "startMs": 9000,
+        "startMs": 12500,
         "endMs": 16000,
         "label": "课程收尾",
         "imageId": "IMG_A2_T07_003",
@@ -120,8 +121,8 @@
       {
         "id": "FRAME_A2_T07_001",
         "segmentId": "SEG_A2_T07_003",
-        "startMs": 6800,
-        "endMs": 8600,
+        "startMs": 8800,
+        "endMs": 11800,
         "imageId": "IMG_A2_T07_005",
         "zoomImageId": "IMG_A2_T07_006",
         "altText": "山路背景里短暂出现的石质建筑",
@@ -134,7 +135,7 @@
         "id": "FRAME_A2_T07_002",
         "segmentId": "SEG_A2_T07_002",
         "startMs": 4000,
-        "endMs": 6499,
+        "endMs": 8799,
         "imageId": "IMG_A2_T07_TRAIL_WALK_001",
         "zoomImageId": "IMG_A2_T07_TRAIL_WALK_001",
         "altText": "镜头沿山路移动",
@@ -147,8 +148,8 @@
       {
         "id": "FRAME_A2_T07_003",
         "segmentId": "SEG_A2_T07_004",
-        "startMs": 9000,
-        "endMs": 15999,
+        "startMs": 12500,
+        "endMs": 16000,
         "imageId": "IMG_A2_T07_003",
         "zoomImageId": "IMG_A2_T07_003",
         "altText": "视频切回受访者",
@@ -157,6 +158,34 @@
         "supportsExteriorMatch": false,
         "frameKind": "interview",
         "muteLabel": "受访·暂不可外景核对"
+      },
+      {
+        "id": "FRAME_A2_T07_004",
+        "segmentId": "SEG_A2_T07_001",
+        "startMs": 0,
+        "endMs": 3999,
+        "imageId": "IMG_A2_T07_003",
+        "zoomImageId": "IMG_A2_T07_003",
+        "altText": "受访者站在启明校门前",
+        "placeholderNote": "采访开场，受访者站在校门前。",
+        "caption": "采访开场",
+        "supportsExteriorMatch": false,
+        "frameKind": "interview",
+        "muteLabel": "受访·暂不可外景核对"
+      },
+      {
+        "id": "FRAME_A2_T07_005",
+        "segmentId": "SEG_A2_T07_003",
+        "startMs": 11801,
+        "endMs": 12499,
+        "imageId": "IMG_A2_T07_008",
+        "zoomImageId": "IMG_A2_T07_008",
+        "altText": "镜头转弯后的山路",
+        "placeholderNote": "镜头已经越过山路弯道，前面仍是树林。",
+        "caption": "转弯后的山路",
+        "supportsExteriorMatch": false,
+        "frameKind": "trail",
+        "muteLabel": "树林·环境相似，需核对建筑"
       }
     ],
     "visualFrames": [
@@ -167,25 +196,26 @@
       },
       {
         "startMs": 4000,
-        "endMs": 6800,
+        "endMs": 8800,
         "imageId": "IMG_A2_T07_TRAIL_WALK_001"
       },
       {
-        "startMs": 6800,
-        "endMs": 8601,
+        "startMs": 8800,
+        "endMs": 11801,
         "imageId": "IMG_A2_T07_005"
       },
       {
-        "startMs": 8601,
-        "endMs": 9000,
+        "startMs": 11801,
+        "endMs": 12500,
         "imageId": "IMG_A2_T07_008"
       },
       {
-        "startMs": 9000,
+        "startMs": 12500,
         "endMs": 16000,
         "imageId": "IMG_A2_T07_003"
       }
     ],
+    "assistRange": { "startMs": 4000, "endMs": 12500 },
     "captureHint": "可以在不同镜头截图，再挑一张与第一次进山的外景核对。",
     "captureLabel": "截取这一帧",
     "captureOutsideLabel": "当前没有可截图的稳定画面",
@@ -193,9 +223,13 @@
     "watchedNote": "主要片段已经看过一遍。"
   },
   "comparison": {
+    "matchAreas": {
+      "video": { "x": 0.445, "y": 0.35, "radiusX": 0.082, "radiusY": 0.092, "magnification": 4.0 },
+      "exterior": { "x": 0.334, "y": 0.382, "radiusX": 0.084, "radiusY": 0.09, "magnification": 4.3 }
+    },
     "exteriorImageId": "IMG_A1_I_001",
     "exteriorCaption": "第一次徒步拍下的破庙外景",
-    "exteriorAltText": "用石头简易搭成的破庙外景，中间留出约一平方米的空间",
+    "exteriorAltText": "林间照片，左边是带石板屋顶的破庙，右边的坡上有挡土墙和一个圆形排水口",
     "exteriorNote": "说是庙，实际上只是个用石头简易搭成的小石堆，中间留出约一平方米的空间。",
     "trailReference": {
       "imageId": "IMG_A2_T07_TRAIL_REFERENCE_001",
@@ -229,11 +263,11 @@
       },
       {
         "id": "mountain-road",
-        "label": "画面里出现山路与树木"
+        "label": "山路旁的排水口"
       },
       {
         "id": "interview-background",
-        "label": "画面里出现受访者与机构门口"
+        "label": "路边的挡土墙"
       }
     ],
     "matchFeatureId": "square-opening",
@@ -259,7 +293,7 @@
       "多名异常学员",
       "宣传资料"
     ],
-    "conclusion": "启明曾经就在鸡公岭破庙附近。",
+    "conclusion": "启明曾在鸡公岭破庙附近活动。",
     "confirmLabel": "确认启明曾在鸡公岭破庙附近活动",
     "caveat": "这只说明过去存在这样的地点关联。启明现在是否还在山里、这个标志到底代表什么，都还没有证据。",
     "lockedHint": "先检查合影记号，再从视频截图与第一次进山的外景中选出可互相印证的特征。"

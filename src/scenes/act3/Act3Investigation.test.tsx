@@ -1,7 +1,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDefaultState } from '../../core/defaultState';
+import { assetLoader } from '../../core/assetLoader';
 import { EventBus } from '../../core/eventBus';
 import { StateManager } from '../../core/stateManager';
 import { act3RequiredClueIds, act3StageDoc } from '../../data/act3Data';
@@ -10,6 +11,139 @@ import { Act3Investigation } from './Act3Investigation';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('Third-act investigation interface', () => {
+  it('uses the reviewed T00 full-scene photos and calibrated hotspot positions', async () => {
+    const cases = [
+      ['LENS_A3_T00_001', 'IMG_A3_T00_001', 'CLUE_A3_T00_DEPART', '52%', '53%'],
+      ['LENS_A3_T00_002', 'IMG_A3_T00_002', 'CLUE_A3_T00_SUPPLIES', '62%', '62%'],
+      ['LENS_A3_T00_003', 'IMG_A3_T00_003', 'CLUE_A3_T00_APPROACH', '50%', '54%'],
+      ['LENS_A3_T00_006', 'IMG_A3_T00_006', 'CLUE_A3_T00_CAVE_SHELTER', '42%', '55%'],
+      ['LENS_A3_T00_007', 'IMG_A3_T00_007', 'CLUE_A3_T00_CAVE_TALK', '68%', '57%'],
+      ['LENS_A3_T00_008', 'IMG_A3_T00_008', 'CLUE_A3_T00_TEMPLE_REVISIT', '52%', '68%'],
+      ['LENS_A3_T00_009', 'IMG_A3_T00_009', 'CLUE_A3_T00_WATER_ODDITY', '65%', '59%'],
+    ] as const;
+    for (const [lensId, assetId, clueId, x, y] of cases) {
+      localStorage.clear();
+      const state = createDefaultState();
+      state.game.phase = 'A3_T00';
+      state.modules.act3.stage = 'T00';
+      state.modules.act3.currentLensId = lensId;
+      const manager = new StateManager(new EventBus(), state);
+      const container = document.createElement('div');
+      document.body.append(container);
+      const root = createRoot(container);
+      try {
+        await act(async () => { root.render(<Act3Investigation manager={manager} onReturnToDesktop={() => {}} />); });
+        const image = container.querySelector<HTMLImageElement>('.photo-viewport__plane img')!;
+        Object.defineProperties(image, { naturalWidth: { configurable: true, value: 1672 }, naturalHeight: { configurable: true, value: 941 } });
+        await act(async () => { image.dispatchEvent(new Event('load')); });
+        expect(image.src).toContain(assetId);
+        const marker = container.querySelector<HTMLElement>(`[data-clue-id="${clueId}"]`);
+        expect(Number.parseFloat(marker?.style.getPropertyValue('--marker-x') ?? '')).toBeCloseTo(Number.parseFloat(x), 2);
+        expect(Number.parseFloat(marker?.style.getPropertyValue('--marker-y') ?? '')).toBeCloseTo(Number.parseFloat(y), 2);
+      } finally {
+        await act(async () => { root.unmount(); });
+        container.remove();
+      }
+    }
+  });
+
+  it('puts the exact archival-room wording on the blank replacement plaques and keeps the dedicated sign close-up', async () => {
+    localStorage.clear();
+    const state = createDefaultState();
+    state.game.phase = 'A3_T04';
+    state.modules.act3.stage = 'T04';
+    state.modules.act3.currentLensId = 'LENS_A3_T04_001';
+    const manager = new StateManager(new EventBus(), state);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => { root.render(<Act3Investigation manager={manager} onReturnToDesktop={() => {}} />); });
+      const sceneImage = container.querySelector<HTMLImageElement>('.photo-viewport__plane img')!;
+      Object.defineProperties(sceneImage, { naturalWidth: { configurable: true, value: 1672 }, naturalHeight: { configurable: true, value: 941 } });
+      await act(async () => { sceneImage.dispatchEvent(new Event('load')); });
+      expect([...container.querySelectorAll('.wide-photo-original__mark--plaque')].map((mark) => mark.textContent)).toEqual(['档案室', '值班表']);
+      const marker = container.querySelector<HTMLButtonElement>('[data-clue-id="CLUE_A3_T04_SIGN"]');
+      expect(marker?.textContent).toContain('照亮档案室门牌');
+      await act(async () => { marker!.click(); });
+      expect(container.querySelector('.act3-investigation__detail-photo img')?.getAttribute('src')).toContain('IMG_A3_DETAIL_T04_SIGN');
+      expect(container.querySelector('.act3-investigation__sign-detail > span')?.textContent).toBe('值班表');
+    } finally {
+      await act(async () => { root.unmount(); });
+      container.remove();
+    }
+  });
+
+  it('replaces a failed independent close-up with text and a retry control', async () => {
+    localStorage.clear();
+    const state = createDefaultState();
+    state.game.phase = 'A3_T04';
+    state.modules.act3.stage = 'T04';
+    state.modules.act3.currentLensId = 'LENS_A3_T04_001';
+    const manager = new StateManager(new EventBus(), state);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => { root.render(<Act3Investigation manager={manager} onReturnToDesktop={() => {}} />); });
+      const sceneImage = container.querySelector<HTMLImageElement>('.photo-viewport__plane img')!;
+      Object.defineProperties(sceneImage, { naturalWidth: { configurable: true, value: 1672 }, naturalHeight: { configurable: true, value: 941 } });
+      await act(async () => { sceneImage.dispatchEvent(new Event('load')); });
+      const marker = container.querySelector<HTMLButtonElement>('[data-clue-id="CLUE_A3_T04_SIGN"]');
+      await act(async () => { marker!.click(); });
+      const independent = container.querySelector<HTMLImageElement>('.act3-investigation__detail-photo img');
+      expect(independent?.getAttribute('src')).toContain('IMG_A3_DETAIL_T04_SIGN');
+
+      await act(async () => { independent!.dispatchEvent(new Event('error')); });
+      expect(container.querySelector('.act3-investigation__detail-photo')).toBeNull();
+      expect(container.querySelector('.scene-clue-focus__image-fallback')?.textContent).toContain('观察文字仍可阅读');
+      const retry = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === '重试加载照片');
+      expect(retry).not.toBeNull();
+
+      await act(async () => { retry!.click(); });
+      expect(container.querySelector('.act3-investigation__detail-photo img')?.getAttribute('src')).toContain('retry=1');
+    } finally {
+      await act(async () => { root.unmount(); });
+      container.remove();
+    }
+  });
+
+  it('replaces a failed scene crop with text and retries the same mapped scene source', async () => {
+    localStorage.clear();
+    const state = createDefaultState();
+    state.game.phase = 'A3_T02';
+    state.modules.act3.stage = 'T02';
+    state.modules.act3.currentLensId = 'LENS_A3_T02_005';
+    const manager = new StateManager(new EventBus(), state);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    const getAsset = assetLoader.get.bind(assetLoader);
+    vi.spyOn(assetLoader, 'get').mockImplementation((id) => id === 'IMG_A3_DETAIL_T02_SLOGAN_SPEAKER' ? { id, type: 'image' } : getAsset(id));
+    try {
+      await act(async () => { root.render(<Act3Investigation manager={manager} onReturnToDesktop={() => {}} />); });
+      const sceneImage = container.querySelector<HTMLImageElement>('.photo-viewport__plane img')!;
+      Object.defineProperties(sceneImage, { naturalWidth: { configurable: true, value: 1672 }, naturalHeight: { configurable: true, value: 941 } });
+      await act(async () => { sceneImage.dispatchEvent(new Event('load')); });
+      const marker = container.querySelector<HTMLButtonElement>('[data-clue-id="CLUE_A3_T02_SLOGAN_SPEAKER"]');
+      expect(marker).not.toBeNull();
+      await act(async () => { marker!.click(); });
+      const crop = container.querySelector<HTMLImageElement>('.act3-investigation__detail-photo img');
+      expect(crop?.getAttribute('src')).toContain('IMG_A3_T02_005');
+      await act(async () => { crop!.dispatchEvent(new Event('error')); });
+      expect(container.querySelector('.act3-investigation__detail-photo')).toBeNull();
+      expect(container.querySelector('.scene-clue-focus__image-fallback')?.textContent).toContain('观察文字仍可阅读');
+      const retry = [...container.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent === '重试加载照片');
+      await act(async () => { retry!.click(); });
+      expect(container.querySelector('.act3-investigation__detail-photo img')?.getAttribute('src')).toContain('IMG_A3_T02_005');
+      expect(container.querySelector('.act3-investigation__detail-photo img')?.getAttribute('src')).toContain('retry=1');
+    } finally {
+      await act(async () => { root.unmount(); });
+      container.remove();
+      vi.restoreAllMocks();
+    }
+  });
+
   it('explains a known blocked route and opens the related local material with focus return', async () => {
     localStorage.clear();
     const state = createDefaultState();
@@ -23,6 +157,7 @@ describe('Third-act investigation interface', () => {
     const click = async (button: HTMLButtonElement) => act(async () => { button.click(); });
     try {
       await act(async () => { root.render(<Act3Investigation manager={manager} onReturnToDesktop={() => {}} />); });
+      expect(container.querySelector('.photo-viewport')?.classList.contains('photo-viewport--spotlight')).toBe(true);
       expect(container.querySelector('.investigation-shell__photo-help summary')?.textContent).toContain('看图操作');
       expect(container.textContent).not.toContain('点击照片上的＋');
       const route = container.querySelector<HTMLButtonElement>('[data-action-id="A3_ROUTE_T04_004_005"]');
@@ -217,7 +352,7 @@ describe('Third-act investigation interface', () => {
       expect(progress?.textContent).toContain('本阶段必需观察0 / 2');
       expect(progress?.textContent).toContain('当前照片已观察1 / 1');
       expect(progress?.querySelector('[data-observation-state="observed"]')?.textContent).toContain('已观察');
-      expect(container.querySelector('.investigation-shell__status')?.textContent).toBe('本图已清 · 本阶段还差2项');
+      expect(container.querySelector('.investigation-shell__status')?.textContent).toContain('本图已清 · 本阶段还差2项');
       expect(progress?.querySelector('.act3-investigation__photo-observation-note')?.textContent).toContain('当前照片热点已全部观察');
       expect(progress?.querySelectorAll('.act3-investigation__missing-required button')).toHaveLength(0);
       expect(container.querySelector('[data-action-id="A3_ROUTE_T02_001_002"]')?.textContent).toContain('下一张');

@@ -25,6 +25,12 @@ describe('BrowserApp T06 visibility gates', () => {
     });
     await act(async () => { host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   };
+  const openFollowupResult = async (name: '黄子山' | '钟子月') => {
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe(`启明 ${name}`);
+    const result = [...host.querySelectorAll('.browser-result')].find((button) => button.textContent?.includes(`${name}后续：`)) as HTMLButtonElement;
+    expect(result).toBeDefined();
+    await act(async () => result.click());
+  };
   it('does not surface T06 suggestions or results before the valid active search enters qiming', async () => {
     await render(); await search('启明');
     expect(host.textContent).not.toContain('旧帖：那阵子我被送去一个训练中心');
@@ -55,11 +61,14 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(host.querySelector('.browser-toolbar__source')?.textContent).toBe('实名材料核对');
     expect(host.querySelector('.browser-content')?.hasAttribute('hidden')).toBe(true);
 
+    await act(async () => (host.querySelector('[data-case-action="open-official"]') as HTMLButtonElement).click());
     await search('启明 黄子山');
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('browser');
     expect(host.querySelector('.browser-content')?.hasAttribute('hidden')).toBe(false);
     expect(host.querySelector('.browser-results')).not.toBeNull();
 
+    expect(host.querySelector('.browser-qiming-toolbar button')).toBeNull();
+    await search('启明 投诉');
     await act(async () => (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click());
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
     expect(host.querySelector('.browser-toolbar__source')?.textContent).toBe('实名材料核对');
@@ -67,74 +76,62 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('browser');
     expect(host.querySelector('.browser-content')?.hasAttribute('hidden')).toBe(false);
   });
-  it('keeps the named case through source pages, preserves an unsubmitted finding and continues by choice', async () => {
+  it('keeps the named case through source pages, resumes an unsupported finding and records in one step', async () => {
     manager.enterAct2QimingResearch();
     await render();
     const click = async (element: Element | null) => {
       expect(element).not.toBeNull();
       await act(async () => { (element as HTMLElement).click(); });
     };
-    const zhongChoice = [...host.querySelectorAll('.browser-case-review__person')].find((button) => button.textContent?.includes('钟子月')) ?? null;
-    await click(zhongChoice);
-    expect(host.querySelector('.browser-case-review__case')?.getAttribute('aria-label')).toBe('钟子月材料');
+    expect(host.querySelector('.browser-case-review__person-switcher')).toBeNull();
     await click(host.querySelector('[data-case-action="open-official"]'));
-    const sourcePage = browserPageById.get("PAGE_A2_T06_004")!;
-    expect(host.querySelector(".browser-toolbar__source")?.textContent).toBe(`${siteIdentity(sourcePage).name} · ${sourcePage.headline}`);
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：钟子月');
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('钟子月后续报道');
-    await click([...host.querySelectorAll('.browser-page__case-path button')].find((button) => button.textContent === '打开钟子月后续报道') ?? null);
+    const sourcePage = browserPageById.get('PAGE_A2_T06_004')!;
+    expect(host.querySelector('.browser-toolbar__source')?.getAttribute('title')).toBe(`${siteIdentity(sourcePage).name} · ${sourcePage.headline}`);
+    await click([...host.querySelectorAll('.browser-page__case-entry')].find((button) => button.textContent?.includes('钟子月')) ?? null);
+    expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：钟子月');
+    await openFollowupResult('钟子月');
     expect(manager.getState().modules.browser.visitedPageIds).toEqual(expect.arrayContaining(['PAGE_A2_T06_004', 'PAGE_A2_T06_009']));
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
     const returnButton = host.querySelector('.browser-page__case-context-return');
     await click(returnButton);
     await act(async () => { await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())); });
     expect((document.activeElement as HTMLElement).textContent).toBe('钟子月材料');
+    expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('offline://investigation/qiming');
 
-    const radios = [...host.querySelectorAll('.browser-case-review__choices input[type="radio"]')];
-    await click(radios[1] ?? null);
-    expect((radios[1] as HTMLInputElement).checked).toBe(true);
-    await click(host.querySelector('[data-case-action="open-followup"]'));
-    await click(host.querySelector('.browser-page__case-context-return'));
-    const returnedRadios = [...host.querySelectorAll('.browser-case-review__choices input[type="radio"]')] as HTMLInputElement[];
-    expect(returnedRadios[1]?.checked).toBe(true);
-    await click(host.querySelector('[data-case-action="record"]'));
+    await click(host.querySelector('[data-case-action="overclaim"]'));
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
     expect(host.querySelector('.browser-case-review__feedback--error')?.textContent).toContain('它们还没有说明原因');
-    await click(returnedRadios[0] ?? null);
+    await click(host.querySelector('[data-case-action="open-followup"]'));
+    await click(host.querySelector('.browser-page__case-context-return'));
+    expect(host.querySelector('.browser-case-review__feedback--error')?.textContent).toContain('它们还没有说明原因');
     await click(host.querySelector('[data-case-action="record"]'));
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['zhong']);
     expect(host.querySelector('[data-case-action="next-person"]')?.textContent).toBe('继续核对黄子山');
     await click(host.querySelector('[data-case-action="next-person"]'));
-    expect(host.querySelector('.browser-case-review__case')?.getAttribute('aria-label')).toBe('黄子山材料');
-    expect(host.querySelector('[data-case-action="open-followup"]')?.textContent).toBe('打开黄子山后续报道');
+    expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：黄子山');
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('启明 黄子山');
     expect(manager.getState().modules.browser.visitedPageIds).not.toContain('PAGE_A2_T06_008');
     expect(manager.getState().modules.browser.visitedPageIds).not.toContain('PAGE_A2_T06_006');
   });
   it('accepts the follow-up-first reading order and records the comparison only after both sources are read', async () => {
     manager.enterAct2QimingResearch();
     await render();
-    await act(async () => { (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click(); });
     await search('启明 钟子月');
     const followup = [...host.querySelectorAll<HTMLButtonElement>('.browser-result')].find((button) => button.textContent?.includes('钟子月后续：离家后一直没有确切消息'));
     expect(followup).toBeDefined();
     await act(async () => { followup?.click(); });
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：钟子月');
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('共用宣传案例待打开');
+    expect(host.querySelector('.browser-page__case-path button')?.textContent).toBe('打开共用宣传案例');
+    expect(host.querySelectorAll('.browser-page__case-path button')).toHaveLength(1);
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
 
     await act(async () => {
       [...host.querySelectorAll<HTMLButtonElement>('.browser-page__case-path button')].find((button) => button.textContent === '打开共用宣传案例')?.click();
     });
     expect(manager.getState().modules.browser.visitedPageIds).toEqual(expect.arrayContaining(['PAGE_A2_T06_004', 'PAGE_A2_T06_009']));
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('共用宣传案例已打开');
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('钟子月后续报道已打开');
     await act(async () => { (host.querySelector('.browser-page__case-context-return') as HTMLButtonElement).click(); });
-    const validFinding = [...host.querySelectorAll<HTMLLabelElement>('.browser-case-review__choices label')].find((label) => label.textContent?.includes('后续报道转述家属说她后来离家'));
-    expect(validFinding).toBeDefined();
-    await act(async () => { validFinding?.click(); });
     await act(async () => { (host.querySelector('[data-case-action="record"]') as HTMLButtonElement).click(); });
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['zhong']);
-    expect(host.querySelector('.browser-case-review__feedback--success')?.textContent).toContain('已记录这组实名材料与后续报道的差异');
+    expect(host.querySelector('.browser-case-review__record')?.textContent).toContain('后续报道转述家属说她后来离家');
   });
   it('keeps legacy T06 completion accurate after one additional case review', async () => {
     manager.getState().modules.act2Research.t06.legacyCompletionMigrated = true;
@@ -146,10 +143,9 @@ describe('BrowserApp T06 visibility gates', () => {
     };
 
     await click(host.querySelector('[data-case-action="open-official"]'));
-    await click(host.querySelector('.browser-qiming-toolbar button'));
-    await click(host.querySelector('[data-case-action="open-followup"]'));
-    await click(host.querySelector('.browser-qiming-toolbar button'));
-    await click(host.querySelector('.browser-case-review__choices label'));
+    await click([...host.querySelectorAll('.browser-page__case-path button')].find((button) => button.textContent?.includes('搜索黄子山')) ?? null);
+    await openFollowupResult('黄子山');
+    await click(host.querySelector('.browser-page__case-context-return'));
     await click(host.querySelector('[data-case-action="record"]'));
 
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['huang']);
@@ -168,11 +164,11 @@ describe('BrowserApp T06 visibility gates', () => {
     await act(async () => { officialResult?.click(); });
     expect(host.querySelectorAll('.browser-page__case-entry')).toHaveLength(2);
     await act(async () => { (host.querySelectorAll('.browser-page__case-entry')[1] as HTMLButtonElement).click(); });
-    expect(host.querySelector('.browser-case-review__case')?.getAttribute('aria-label')).toBe('钟子月材料');
+    expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：钟子月');
     expect(manager.getState().modules.browser.visitedPageIds).toContain('PAGE_A2_T06_004');
-    await act(async () => { (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click(); });
-    expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：钟子月');
-    expect(host.querySelector('.browser-qiming-toolbar button')?.textContent).toBe('返回钟子月材料核对');
+    await openFollowupResult('钟子月');
+    expect(host.querySelector('.browser-qiming-toolbar button')).toBeNull();
+    expect(host.querySelector('.browser-page__case-context-return')?.textContent).toBe('对照钟子月的两份材料');
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
   });
   it('records bounded named-case evidence without treating forum nicknames as identity proof', async () => {
@@ -183,25 +179,23 @@ describe('BrowserApp T06 visibility gates', () => {
       const button = [...host.querySelectorAll('.browser-case-review button')].find((item) => item.textContent === label) as HTMLButtonElement;
       expect(button).toBeDefined(); await act(async () => button.click());
     };
-    await openFromPanel('打开共用宣传案例（黄子山）');
+    await openFromPanel('打开共用宣传案例');
     expect(manager.getState().modules.browser.visitedPageIds).toContain('PAGE_A2_T06_004');
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('browser');
     expect(host.textContent).toContain('学员黄子山');
-    await act(async () => (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click());
-    expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
-    await openFromPanel('打开黄子山后续报道');
+    await act(async () => (host.querySelector('.browser-page__case-entry') as HTMLButtonElement).click());
+    await openFollowupResult('黄子山');
     expect(host.textContent).toContain('黄子山后续：家属多年未能联系上');
-    await act(async () => (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click());
+    await act(async () => (host.querySelector('.browser-page__case-context-return') as HTMLButtonElement).click());
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
     const huangCase = host.querySelector('.browser-case-review__case[aria-label="黄子山材料"]')!;
-    await act(async () => (huangCase.querySelectorAll('label')[0] as HTMLLabelElement).click());
-    await act(async () => (huangCase.querySelector('.browser-case-review__submit') as HTMLButtonElement).click());
+    await act(async () => (huangCase.querySelector('[data-case-action="record"]') as HTMLButtonElement).click());
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['huang']);
     expect(manager.getState().game.flags.FLAG_A2_HUANG_MATCH_INFERRED).toBeUndefined();
     await search('启明 投诉');
-    const forum = [...host.querySelectorAll('.browser-results button')].find((button) => button.textContent?.includes('旧帖：那阵子')) as HTMLButtonElement;
+    const forum = [...host.querySelectorAll('.browser-result')].find((button) => button.textContent?.includes('旧帖：那阵子')) as HTMLButtonElement;
     expect(forum).toBeDefined(); await act(async () => forum.click());
-    expect(host.textContent).toContain('论坛昵称线索（可选，身份未核实）');
+    expect(host.textContent).toContain('仍缺少可以核实身份的材料');
     expect(host.textContent).not.toContain('黄山可能对应黄子山');
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['huang']);
     controller.dispose();
@@ -269,32 +263,45 @@ describe('BrowserApp first-act search prompts', () => {
 
   afterEach(() => { act(() => root.unmount()); host.remove(); });
 
-  it('shows only the next unlocked search term and returns to the general home after Act 1', async () => {
+  it('shows a neutral home and advances the history when the original clue is found', async () => {
+    const pick = async (label: string) => {
+      const item = [...host.querySelectorAll<HTMLElement>('[role="option"]')].find((node) => node.textContent?.includes(label));
+      expect(item, label).toBeDefined();
+      await act(async () => item?.click());
+    };
     await act(async () => { root.render(createElement(BrowserApp, { manager })); });
-    const firstTask = host.querySelector<HTMLButtonElement>('.browser-home__task button');
-    expect(firstTask?.dataset.searchQuery).toBe('XX县失踪');
-    expect(host.querySelector('.browser-home__task')?.textContent).toContain('先搜索“XX县失踪”');
-    expect(host.querySelector('.browser-home__task')?.textContent).not.toContain('鸡公岭徒步');
-
-    await act(async () => { firstTask?.click(); });
-    expect((host.querySelector('#browser-search') as HTMLInputElement).value).toBe('XX县失踪');
+    expect(host.querySelector('.browser-home')?.textContent).not.toContain('小 A');
+    expect(host.querySelector('.browser-address')?.textContent).toBe('offline://newtab');
+    expect(host.querySelector('[aria-label="后退"]')?.hasAttribute('disabled')).toBe(true);
+    await act(async () => { host.querySelector<HTMLInputElement>('#browser-search')?.click(); });
+    expect(host.querySelectorAll('[role="option"]')).toHaveLength(5);
+    expect(host.querySelector('[role="listbox"]')?.textContent).not.toContain('北线 徒步');
+    await pick('桐岫县 4月19日 失联');
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('桐岫县 4月19日 失联');
+    expect(host.querySelectorAll('.browser-result')).toHaveLength(3);
+    expect(host.querySelector('.browser-address')?.textContent).toMatch(/^offline:\/\/search\?q=/u);
+    expect(host.querySelector('[aria-label="后退"]')?.hasAttribute('disabled')).toBe(false);
 
     await act(async () => { manager.setFlag('FLAG_A1_NEWS_FOUND', true); });
-    await act(async () => { host.querySelector<HTMLButtonElement>('.browser-new-tab')?.click(); });
-    const routeTask = host.querySelector<HTMLButtonElement>('.browser-home__task button');
-    expect(routeTask?.dataset.searchQuery).toBe('鸡公岭徒步');
-    expect(host.querySelector('.browser-home__task')?.textContent).toContain('接着搜索“鸡公岭徒步”');
-    expect(host.querySelector('.browser-home__task')?.textContent).not.toContain('XX县失踪');
+    await act(async () => { host.querySelector<HTMLAnchorElement>('.browser-result')?.click(); });
+    await act(async () => { host.querySelector<HTMLButtonElement>('.browser-search-recovery button')?.click(); });
+    expect((host.querySelector('#browser-search') as HTMLInputElement).value).toBe('鸡公岭北侧入口');
+    await pick('鸡公岭 北线 徒步');
+    expect(host.querySelector('.browser-result')?.textContent).toContain('七公里');
 
     await act(async () => { manager.setPhase('A2_T01'); });
     await act(async () => { host.querySelector<HTMLButtonElement>('.browser-new-tab')?.click(); });
-    expect(host.querySelector('.browser-home h2')?.textContent).toBe('查找一些旧信息');
-    expect(host.querySelector('.browser-home__task')).toBeNull();
+    expect(host.querySelector('.browser-home .chacha-home__subtitle')?.textContent).toBe('离线资料库');
   });
 
   it('returns from a distracting article to the current search step without changing history or read state', async () => {
     await act(async () => { root.render(createElement(BrowserApp, { manager })); });
-    await act(async () => { host.querySelector<HTMLButtonElement>('[data-search-query="XX县失踪"]')!.click(); });
+    await act(async () => {
+      const input = host.querySelector<HTMLInputElement>('#browser-search')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'XX县失踪');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
     const historyBeforeArticle = [...manager.getState().modules.browser.queryHistory];
     const target = [...host.querySelectorAll<HTMLButtonElement>('.browser-result')]
       .find((button) => button.textContent?.includes('两名驴友在石门沟迷路后获救'));
@@ -307,7 +314,7 @@ describe('BrowserApp first-act search prompts', () => {
 
     await act(async () => { host.querySelector<HTMLButtonElement>('.browser-page__current-task-return')!.click(); });
 
-    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('XX县失踪');
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('桐岫县失踪');
     expect(manager.getState().modules.browser.queryHistory).toEqual(historyBeforeArticle);
     expect(manager.getState().modules.browser.visitedPageIds).toEqual(visitedBeforeReturn);
     expect(articleId).toContain('browser-page--');
@@ -343,17 +350,19 @@ describe('BrowserApp stage-aware search prompts', () => {
     state.modules.act2Research.stage = 'search';
     manager = new StateManager(new EventBus(), state);
     await act(async () => { root.render(createElement(BrowserApp, { manager })); });
-    const prompt = host.querySelector<HTMLButtonElement>('[data-search-query="鸡公岭 补"]');
-    expect(prompt).not.toBeNull();
+    await act(async () => { host.querySelector<HTMLInputElement>('#browser-search')?.click(); });
+    expect(host.querySelector('[role="listbox"]')?.textContent).toContain('鸡公岭 补');
     expect(host.textContent).not.toContain('启明青少年成长中心');
     await submit('错别字');
-    expect(host.querySelector('.browser-empty')?.textContent).toContain('上方已列出本阶段可用的搜索词');
-    expect(host.querySelector('.browser-search-guidance')?.textContent).toContain('鸡公岭 补');
-    await act(async () => { host.querySelector<HTMLButtonElement>('[data-search-query="鸡公岭 补"]')!.click(); });
+    expect(host.querySelector('.browser-empty')?.textContent).toContain('没有找到与「错别字」相关的结果');
+    await act(async () => { host.querySelector<HTMLAnchorElement>('.chacha-results__empty a')!.click(); });
+    const prompt = [...host.querySelectorAll<HTMLElement>('[role="option"]')].find((node) => node.textContent?.includes('鸡公岭 补'));
+    expect(prompt).toBeDefined();
+    await act(async () => prompt?.click());
     expect(manager.getState().modules.browser.queryHistory[0]).toBe('鸡公岭 补');
   });
 
-  it('reveals the institution only in legal T06 and people queries only after the official case page was read', async () => {
+  it('offers one named recovery after the official case page was read', async () => {
     const state = createDefaultState();
     state.game.act = 2;
     state.game.phase = 'A2_T06';
@@ -362,22 +371,19 @@ describe('BrowserApp stage-aware search prompts', () => {
     manager = new StateManager(new EventBus(), state);
     await act(async () => { root.render(createElement(BrowserApp, { manager })); });
     await act(async () => { host.querySelector<HTMLButtonElement>('.browser-new-tab')!.click(); });
-    expect(host.querySelector('.browser-search-guidance')?.textContent).toContain('启明青少年成长中心');
-    expect(host.querySelector('.browser-search-guidance')?.textContent).not.toContain('黄子山');
-    expect(host.querySelector('.browser-search-guidance')?.textContent).not.toContain('钟子月');
+    await act(async () => { host.querySelector<HTMLInputElement>('#browser-search')?.click(); });
+    expect(host.querySelector('[role="listbox"]')?.textContent).toContain('启明青少年成长中心');
+    expect(host.querySelector('[role="listbox"]')?.textContent).not.toMatch(/黄子山|钟子月/u);
     await act(async () => {
-      const input = host.querySelector<HTMLInputElement>('#browser-search')!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '启明');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      manager.recordBrowserPageVisit('PAGE_A2_T06_004');
+      manager.setFlag('FLAG_A2_QIMING_TESTIMONIALS_READ', true);
     });
-    expect(host.querySelector('.browser-suggestions')?.textContent).not.toContain('黄子山');
-    expect(host.querySelector('.browser-suggestions')?.textContent).not.toContain('钟子月');
-    await act(async () => { manager.setFlag('FLAG_A2_QIMING_TESTIMONIALS_READ', true); });
-    expect(host.querySelector('.browser-search-guidance')?.textContent).toContain('启明 黄子山');
-    expect(host.querySelector('.browser-search-guidance')?.textContent).toContain('启明 钟子月');
+    expect(host.querySelector('.browser-search-guidance')).toBeNull();
     await submit('启明 不存在');
-    expect(host.querySelector('.browser-empty')?.textContent).toContain('上方已列出本阶段可用的搜索词');
-    await act(async () => { host.querySelector<HTMLButtonElement>('[data-search-query="启明 黄子山"]')!.click(); });
+    await act(async () => { host.querySelector<HTMLAnchorElement>('.chacha-results__empty a')!.click(); });
+    const named = [...host.querySelectorAll<HTMLElement>('[role="option"]')].find((node) => node.textContent?.includes('启明 黄子山'));
+    expect(named).toBeDefined();
+    await act(async () => named?.click());
     expect(manager.getState().modules.browser.queryHistory[0]).toBe('启明 黄子山');
   });
 });

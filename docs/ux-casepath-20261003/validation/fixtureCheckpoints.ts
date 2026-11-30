@@ -219,7 +219,8 @@ function buildMode(mode: FixtureMode, viewport: FixtureViewport): AppState {
     state.game.act = 2;
     state.game.phase = ({ bridge: 'A2_T02', library: 'A2_T03', tales: 'A2_T04', school: 'A2_T05' } as const)[mode];
     state.modules.act2Research.stage = mode;
-    setFlags(state, ['FLAG_A1_COMPLETE']);
+    // These chapter entries carry the completed first act, including its required photo discovery.
+    setFlags(state, ['FLAG_A1_COMPLETE', 'FLAG_A1_SS_FOUND']);
     if (mode === 'bridge') {
       state.game.flags.FLAG_A2_SEARCH_SS_ATTEMPTED = true;
       state.game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED = true;

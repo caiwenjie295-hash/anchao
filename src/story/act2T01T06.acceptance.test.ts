@@ -35,44 +35,27 @@ describe('T06 browser acceptance', () => {
     await search('启明 投诉');
     expect(manager.getState().modules.act2Research.stage).toBe('qiming');
     expect(manager.getState().game.phase).toBe('A2_T06');
-    const returnToReview = async () => {
-      const returnButton = host.querySelector<HTMLButtonElement>('.browser-page__case-context-return');
-      if (returnButton) await act(async () => returnButton.click());
-      else if (host.querySelector('.browser-app[data-qiming-view="browser"]')) {
-        await act(async () => (host.querySelector('.browser-qiming-toolbar button') as HTMLButtonElement).click());
-      }
+    const click = async (selector: string, text?: string) => {
+      const action = [...host.querySelectorAll<HTMLElement>(selector)].find((item) => !text || item.textContent?.includes(text));
+      expect(action, text ?? selector).toBeDefined();
+      await act(async () => action!.click());
     };
-    const openSource = async (person: '黄子山' | '钟子月', source: 'official' | 'followup') => {
-      const personButton = [...host.querySelectorAll<HTMLButtonElement>('.browser-case-review__person')]
-        .find((item) => item.textContent?.includes(`核对${person}`));
-      if (personButton && personButton.getAttribute('aria-pressed') !== 'true') await act(async () => personButton.click());
-      const button = host.querySelector<HTMLButtonElement>(`.browser-case-review__step-action[data-case-action="open-${source}"]`);
-      expect(button, `${person} ${source} source action should be visible`).not.toBeNull();
-      await act(async () => button!.click());
-      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain(`正在调查：${person}`);
-      if (source === 'followup') expect(host.querySelector('.browser-page__case-context-return')?.textContent).toContain(`返回${person}材料核对`);
-    };
-    await openSource('黄子山', 'official');
+    await click('.browser-qiming-toolbar button', '打开共用宣传案例');
     expect(manager.getState().game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ).toBe(true);
     expect(manager.getState().game.flags.FLAG_A2_QIMING_FORUM_FOUND).not.toBe(true);
-    await returnToReview();
-    await openSource('黄子山', 'followup');
-    await returnToReview();
-    const huangCase = host.querySelector('.browser-case-review__case[aria-label="黄子山材料"]')!;
-    await act(async () => (huangCase.querySelectorAll('label')[1] as HTMLLabelElement).click());
-    await act(async () => (huangCase.querySelector('.browser-case-review__submit') as HTMLButtonElement).click());
+    await click('.browser-page__case-entry', '搜索黄子山的后续');
+    await click('.browser-result', '黄子山后续：');
+    await click('.browser-page__case-context-return');
+    await click('[data-case-action="overclaim"]');
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
-    expect(huangCase.textContent).toContain('它们还没有说明原因');
-    await act(async () => (huangCase.querySelectorAll('label')[0] as HTMLLabelElement).click());
-    await act(async () => (huangCase.querySelector('.browser-case-review__submit') as HTMLButtonElement).click());
+    expect(host.querySelector('.browser-case-review__feedback')?.textContent).toContain('它们还没有说明原因');
+    await click('[data-case-action="record"]');
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['huang']);
     expect(manager.getState().game.flags.FLAG_A2_OTHER_CASES_ABNORMAL).not.toBe(true);
-    await act(async () => (host.querySelector<HTMLButtonElement>('.browser-case-review__person[aria-pressed="false"]')!).click());
-    await openSource('钟子月', 'followup');
-    await returnToReview();
-    const zhongCase = host.querySelector('.browser-case-review__case[aria-label="钟子月材料"]')!;
-    await act(async () => (zhongCase.querySelectorAll('label')[0] as HTMLLabelElement).click());
-    await act(async () => (zhongCase.querySelector('.browser-case-review__submit') as HTMLButtonElement).click());
+    await click('[data-case-action="next-person"]');
+    await click('.browser-result', '钟子月后续：');
+    await click('.browser-page__case-context-return');
+    await click('[data-case-action="record"]');
     expect(manager.getState().modules.act2Research.t06.reviewedCases.map(({ caseId }) => caseId)).toEqual(['huang', 'zhong']);
     expect(manager.getState().game.flags.FLAG_A2_OTHER_CASES_ABNORMAL).toBe(true);
     expect(manager.getState().modules.notepad.autoEntryIds).toContain('NOTE_A2_T06_004');

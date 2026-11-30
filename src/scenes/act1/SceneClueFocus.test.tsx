@@ -33,13 +33,34 @@ describe('SceneClueFocus', () => {
     });
 
     const closeButton = container.querySelector<HTMLButtonElement>('button');
-    const image = container.querySelector<HTMLImageElement>('.scene-clue-focus__image--background img');
+    const image = container.querySelector<HTMLImageElement>('.scene-clue-focus__image--crop img');
     expect(closeButton?.textContent).toContain('关闭特写');
     expect(document.activeElement).toBe(closeButton);
-    expect(image?.style.transformOrigin).toBe('28% 27.5%');
+    expect(image?.style.transform).toContain('translate(49.5%, 50.625%) scale(2.25)');
 
     await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the remapped position for a hotspot on a replacement full-scene image', async () => {
+    const hotspot = hotspotById.get('HOTSPOT_A1_G_004');
+    expect(hotspot).toBeDefined();
+    await act(async () => {
+      root.render(<SceneClueFocus hotspot={hotspot!} backgroundSrc="/full-scene.webp" cropFocusPoint={{ x: 0.22, y: 0.8 }} onClose={() => undefined} />);
+    });
+    const image = container.querySelector<HTMLImageElement>('.scene-clue-focus__image--crop img');
+    expect(image?.getAttribute('src')).toBe('/full-scene.webp');
+    expect(image?.style.transform).toContain('translate(63%, -67.5%) scale(2.25)');
+  });
+
+  it('prints the selected wall inscription over the original-photo crop', async () => {
+    const hotspot = hotspotById.get('HOTSPOT_A1_H_001');
+    expect(hotspot).toBeDefined();
+    await act(async () => {
+      root.render(<SceneClueFocus hotspot={hotspot!} backgroundSrc="/cave-wall.png" onClose={() => undefined} />);
+    });
+    expect(container.querySelector('.scene-clue-focus__mark-overlay')?.textContent).toBe('2017·小林');
+    expect(container.querySelector('.scene-clue-focus__image--crop img')?.getAttribute('src')).toBe('/cave-wall.png');
   });
 
   it('prefers a hotspot-specific image when one is available and allows backdrop dismissal', async () => {
@@ -75,4 +96,5 @@ describe('SceneClueFocus', () => {
     await act(async () => { root.render(null); });
     expect(document.activeElement).toBe(launcher);
   });
+
 });

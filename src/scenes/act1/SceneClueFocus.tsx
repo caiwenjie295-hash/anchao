@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SceneHotspot } from '../../data/sceneData';
 import { useCurtainExit } from '../../components/scenePolish/useCurtainExit';
+import { PolaroidPhoto } from '../../design/photoInteractions/PolaroidPhoto';
 
 export interface SceneClueFocusProps {
   hotspot: SceneHotspot;
   imageSrc?: string;
   backgroundSrc?: string;
+  cropFocusPoint?: { x: number; y: number };
   onClose: () => void;
 }
 
 /** A transient, non-persisted close-up for a scene observation. */
-export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: SceneClueFocusProps) {
+export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, cropFocusPoint, onClose }: SceneClueFocusProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
@@ -20,13 +22,16 @@ export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: Sc
   onCloseRef.current = onClose;
   const titleId = `scene-clue-focus-${hotspot.id}`;
   const descriptionId = `${titleId}-description`;
-  const focusX = hotspot.position.x + hotspot.position.width / 2;
-  const focusY = hotspot.position.y + hotspot.position.height / 2;
+  const focusX = cropFocusPoint?.x ?? (hotspot.position.x + hotspot.position.width / 2) / 100;
+  const focusY = cropFocusPoint?.y ?? (hotspot.position.y + hotspot.position.height / 2) / 100;
   const isIndependentImage = Boolean(imageSrc);
   const activeImageSrc = isIndependentImage ? imageSrc : backgroundSrc;
   const imageUrl = activeImageSrc && retryAttempt > 0
     ? `${activeImageSrc}${activeImageSrc.includes('?') ? '&' : '?'}retry=${retryAttempt}`
     : activeImageSrc;
+  const needsWallMarkOverlay = hotspot.sceneId === 'SCENE_A1_H_001'
+    && (hotspot.hotspotKind === 'graffiti' || hotspot.hotspotKind === 'aw-mark')
+    && !isIndependentImage;
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -83,19 +88,20 @@ export function SceneClueFocus({ hotspot, imageSrc, backgroundSrc, onClose }: Sc
           <button ref={closeButtonRef} type="button" aria-disabled={closing} onClick={() => beginExit()}>关闭特写</button>
         </header>
         {imageUrl && !imageFailed && isIndependentImage ? (
-          <figure className="scene-clue-focus__image scene-clue-focus__image--independent">
+          <PolaroidPhoto className="scene-clue-focus__image scene-clue-focus__image--independent" caption={hotspot.label}>
             <img key={`${hotspot.id}-${retryAttempt}`} src={imageUrl} alt={hotspot.label} data-asset-id={hotspot.imageAssetId} onError={() => setImageFailed(true)} />
-          </figure>
+          </PolaroidPhoto>
         ) : imageUrl && !imageFailed && backgroundSrc ? (
-          <figure className="scene-clue-focus__image scene-clue-focus__image--background" aria-label={`${hotspot.label}的局部放大`}>
+          <PolaroidPhoto className="scene-clue-focus__image scene-clue-focus__image--crop" caption={hotspot.label}>
             <img
               key={`${hotspot.id}-${retryAttempt}`}
               src={imageUrl}
               alt=""
-              style={{ transformOrigin: `${focusX}% ${focusY}%` }}
+              style={{ transform: `translate(${Math.round((0.5 - focusX) * 225 * 1000) / 1000}%, ${Math.round((0.5 - focusY) * 225 * 1000) / 1000}%) scale(2.25)` }}
               onError={() => setImageFailed(true)}
             />
-          </figure>
+            {needsWallMarkOverlay && <span className="scene-clue-focus__mark-overlay" aria-hidden="true">{hotspot.label}</span>}
+          </PolaroidPhoto>
         ) : <div className="scene-clue-focus__image-fallback" role="status">
           <p>{imageFailed ? '照片暂时无法显示，下面的观察记录仍可阅读。' : '相关照片暂不可用，下面的观察记录仍可阅读。'}</p>
           {activeImageSrc && <button type="button" onClick={() => { setImageFailed(false); setRetryAttempt((attempt) => attempt + 1); }}>重试加载照片</button>}

@@ -133,7 +133,7 @@ describe('T07 acceptance', () => {
   it('rejects an invalid follow-up comparison after a valid one without relabeling the draft', () => {
     const { manager } = enterT07();
     manager.viewAct2T07Material(act2T07.video.materialId);
-    manager.captureAct2T07Frame('FRAME_A2_T07_001', 7000);
+    manager.captureAct2T07Frame('FRAME_A2_T07_001', 9300);
     expect(manager.submitAct2T07Comparison('FRAME_A2_T07_001', 'square-opening')).toBe('recorded');
     manager.captureAct2T07Frame('FRAME_A2_T07_002', 5000);
 
@@ -153,7 +153,7 @@ describe('T07 acceptance', () => {
     manager.viewAct2T07Material(act2T07.video.materialId);
     manager.markAct2T07SegmentPlayed('SEG_A2_T07_002');
     manager.markAct2T07SegmentPlayed('SEG_A2_T07_003');
-    manager.captureAct2T07Frame('FRAME_A2_T07_001', 7000);
+    manager.captureAct2T07Frame('FRAME_A2_T07_001', 9300);
     manager.compareAct2T07TempleFrame('FRAME_A2_T07_001', 'square-opening');
     manager.confirmAct2T07TempleFrame();
 
@@ -190,7 +190,7 @@ describe('T07 acceptance', () => {
     manager.viewAct2T07Material(act2T07.video.materialId);
     manager.markAct2T07SegmentPlayed('SEG_A2_T07_002');
     manager.markAct2T07SegmentPlayed('SEG_A2_T07_003');
-    manager.captureAct2T07Frame('FRAME_A2_T07_001', 7000);
+    manager.captureAct2T07Frame('FRAME_A2_T07_001', 9300);
     manager.submitAct2T07Comparison('FRAME_A2_T07_001', 'square-opening');
     manager.inferAct2T07Location();
     manager.planAct2T07SecondTrip();
@@ -205,7 +205,7 @@ describe('T07 acceptance', () => {
     expect(restored.getState().modules.act2Research.t07).toEqual({
       viewedMaterialIds: ['MATERIAL_A2_T07_PHOTO', 'MATERIAL_A2_T07_VIDEO'],
       playedSegmentIds: ['SEG_A2_T07_002', 'SEG_A2_T07_003'],
-      capturedFrameIds: ['FRAME_A2_T07_001'], capturedAtMsByFrameId: { FRAME_A2_T07_001: 7000 },
+      capturedFrameIds: ['FRAME_A2_T07_001'], capturedAtMsByFrameId: { FRAME_A2_T07_001: 9300 },
       comparedFrameIds: ['FRAME_A2_T07_001'],
       comparisonFeatureIdByFrameId: { FRAME_A2_T07_001: 'square-opening' },
     });
@@ -224,14 +224,16 @@ describe('T07 acceptance', () => {
     manager.viewAct2T07Material(act2T07.photoMaterialId);
     manager.confirmAct2T07PhotoSymbol();
     manager.viewAct2T07Material(act2T07.video.materialId);
-    manager.captureAct2T07Frame('FRAME_A2_T07_001', 7000);
+    manager.captureAct2T07Frame('FRAME_A2_T07_001', 9300);
     manager.submitAct2T07Comparison('FRAME_A2_T07_001', 'square-opening');
     manager.inferAct2T07Location();
 
     const schema12 = JSON.parse(JSON.stringify(manager.getState())) as AppState;
     (schema12 as { schemaVersion: number }).schemaVersion = 12;
+    schema12.modules.act2Research.t07.capturedAtMsByFrameId.FRAME_A2_T07_001 = 7000;
     delete (schema12.modules.act2Research.t07 as { comparisonFeatureIdByFrameId?: Record<string, string> }).comparisonFeatureIdByFrameId;
     const once = hydrateState(schema12);
+    expect(once.modules.act2Research.t07.capturedAtMsByFrameId.FRAME_A2_T07_001).toBe(9133);
     expect(once.modules.act2Research.t07.comparedFrameIds).toEqual(['FRAME_A2_T07_001']);
     expect(once.modules.act2Research.t07.comparisonFeatureIdByFrameId).toEqual({ FRAME_A2_T07_001: 'square-opening' });
     expect(once.game.flags.FLAG_A2_TEMPLE_FRAME_FOUND).toBe(true);
@@ -246,7 +248,7 @@ describe('T07 acceptance', () => {
     manager.viewAct2T07Material(act2T07.photoMaterialId);
     manager.confirmAct2T07PhotoSymbol();
     manager.viewAct2T07Material(act2T07.video.materialId);
-    manager.captureAct2T07Frame('FRAME_A2_T07_001', 7000);
+    manager.captureAct2T07Frame('FRAME_A2_T07_001', 9300);
     manager.submitAct2T07Comparison('FRAME_A2_T07_001', 'square-opening');
     manager.inferAct2T07Location();
     manager.planAct2T07SecondTrip();

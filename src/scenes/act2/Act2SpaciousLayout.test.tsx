@@ -10,44 +10,8 @@ import {
   bridgePuzzle,
   bridgeResolution,
 } from '../../data/act2BridgeData';
-import { messageById } from '../../data/wechatData';
 import { BridgeInvestigation } from './BridgeInvestigation';
 import { SchoolInvestigation } from './SchoolInvestigation';
-
-function makeSchoolManager(withReadMaterials = false): StateManager {
-  const state = createDefaultState();
-  state.game.act = 2;
-  state.game.phase = 'A2_T04';
-  state.game.flags = {
-    FLAG_A1_COMPLETE: true,
-    FLAG_A1_SS_FOUND: true,
-    FLAG_A2_TALES_SORTED: true,
-    FLAG_A2_TRANSFER_RULE_INFERRED: true,
-  };
-  state.modules.act2Research.stage = 'tales';
-  state.modules.act2Research.tales = {
-    ...state.modules.act2Research.tales,
-    sorted: true,
-    inferenceAcknowledged: true,
-  };
-
-  const manager = new StateManager(new EventBus(), state);
-  manager.enterAct2School();
-
-  if (withReadMaterials) {
-    manager.visitAct2SchoolArea('AREA_A2_T05_TEACHER_OFFICE');
-    manager.inspectAct2SchoolHotspot('HOTSPOT_A2_T05_TEACHER');
-    manager.acknowledgeAct2TeacherAccount();
-    manager.visitAct2SchoolArea('AREA_A2_T05_HONOR_ROLL');
-    manager.inspectAct2SchoolHotspot('HOTSPOT_A2_T05_RANKS');
-    manager.readAct2SchoolRanks();
-    manager.visitAct2SchoolArea('AREA_A2_T05_XIAOA_CLASSROOM');
-    manager.inspectAct2SchoolHotspot('HOTSPOT_A2_T05_SCHOLAR_NOTE');
-    manager.inspectAct2SchoolNotebook();
-    manager.confirmAct2SchoolSymbolMatch();
-  }
-  return manager;
-}
 
 function makeBridgeManager(): StateManager {
   const state = createDefaultState();
@@ -88,61 +52,17 @@ describe('Act2 spacious scene layout interactions', () => {
     container.remove();
   });
 
-  it('shows school memories directly without reading or selecting evidence automatically', async () => {
-    const manager = makeSchoolManager();
+  it('keeps the replaced school journey inside the existing investigation shell', async () => {
+    const state = createDefaultState();
+    state.game.act = 2; state.game.phase = 'A2_T04';
+    state.game.flags = { FLAG_A1_COMPLETE: true, FLAG_A1_SS_FOUND: true, FLAG_A2_TALES_SORTED: true, FLAG_A2_TRANSFER_RULE_INFERRED: true };
+    state.modules.act2Research.stage = 'tales';
+    state.modules.act2Research.tales = { ...state.modules.act2Research.tales, sorted: true, inferenceAcknowledged: true };
+    const manager = new StateManager(new EventBus(), state); manager.enterAct2School();
     await act(async () => { root.render(<SchoolInvestigation manager={manager} />); });
-    const memory = container.querySelector<HTMLElement>('.t05-school__memory');
-    expect(memory).not.toBeNull();
-    expect([...memory!.querySelectorAll<HTMLElement>('.t05-school__memory-chat blockquote')].map((message) => message.textContent)).toEqual(
-      ['CHAT_A2_T05_001', 'CHAT_A2_T05_011'].map((id) => messageById.get(id)?.content),
-    );
-    expect([...memory!.querySelectorAll<HTMLElement>('.t05-school__memory-photo')].map((photo) => photo.dataset.messageId)).toEqual(['CHAT_A2_T05_004', 'CHAT_A2_T05_007']);
     expect(container.querySelector('.investigation-shell')?.classList.contains('investigation-shell--act2-spacious')).toBe(true);
-    expect(container.querySelector('.t05-school__timeline')?.textContent).toContain('已读 0 / 3');
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual([]);
-    expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).toBeUndefined();
-    expect(manager.getState().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN).toBeUndefined();
-    expect(manager.getState().game.flags.FLAG_A2_QIMING_NAME_FOUND).toBeUndefined();
-    expect(manager.getState().modules.act2Research.stage).toBe('school');
-  });
-
-  it('focuses a read unselected source directly and confirms only after two sources', async () => {
-    const manager = makeSchoolManager(true);
-    expect(manager.getState().modules.act2Research.school.symbolMatchConfirmed).toBe(true);
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual([]);
-    await act(async () => { root.render(<SchoolInvestigation manager={manager} />); });
-
-    const materials = container.querySelector<HTMLElement>('.t05-school__timeline');
-    expect(materials).not.toBeNull();
-    expect(materials!.querySelectorAll('.t05-school__evidence-options button')).toHaveLength(3);
-    expect(materials!.textContent).toContain('已读 2 / 3');
-    expect(materials!.textContent).toContain('已选不同来源 0 / 2');
-
-    const teacherSource = [...container.querySelectorAll<HTMLButtonElement>('.t05-school__evidence-options button')]
-      .find((button) => button.textContent?.includes('班主任的回忆')) ?? null;
-    await click(teacherSource, 'teacher evidence selector');
-    await clickTextButton(container, '休学后他的表现和成绩都有明显变化');
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account']);
-
-    const confirm = () => container.querySelector<HTMLButtonElement>('button[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
-    expect(confirm()?.getAttribute('data-action-state')).toBe('blocked');
-    await click(confirm(), 'confirm timeline action');
-    expect(container.querySelector('.investigation-navigation__reason')?.textContent).toContain('还没有选作支持来源');
-    expect(container.querySelector('.t05-school__evidence-count')?.textContent).toContain('1 / 2');
-    const relatedSource = container.querySelector<HTMLButtonElement>('.investigation-navigation__material');
-    expect(relatedSource?.textContent).toContain('历次成绩记录 · 选作支持来源');
-    await click(relatedSource, 'directly open the missing school source');
-    const rankSource = [...container.querySelectorAll<HTMLButtonElement>('.t05-school__evidence-options button')]
-      .find((button) => button.textContent?.includes('历次成绩记录')) ?? null;
-    expect(document.activeElement).toBe(rankSource);
-    expect(manager.getState().modules.act2Research.school.inspectedHotspotIds).not.toContain('HOTSPOT_A2_T05_QIMING_TEXT');
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account']);
-    expect(manager.getState().game.flags.FLAG_A2_SS_MATCH_CONFIRMED).toBeUndefined();
-    await click(rankSource, 'rank evidence selector');
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account', 'rank-record']);
-    expect(confirm()?.getAttribute('data-action-state')).toBe('ready');
-    await click(confirm(), 'confirm timeline action');
-    expect(manager.getState().game.flags.FLAG_A2_SS_MATCH_CONFIRMED).toBe(true);
+    expect(container.querySelector('.investigation-shell')?.classList.contains('investigation-shell--school-journey')).toBe(true);
+    expect(container.querySelector('[data-school-step="memory"]')).not.toBeNull();
     expect(manager.getState().modules.act2Research.stage).toBe('school');
   });
 

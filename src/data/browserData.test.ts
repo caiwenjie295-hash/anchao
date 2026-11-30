@@ -6,8 +6,9 @@ describe('browser data', () => {
     expect(() => validateBrowserData()).not.toThrow();
   });
   it('normalizes whitespace and case so aliases reach the same result set', () => {
-    expect(normalizeSearchQuery('  XX县   鸡公岭 ')).toBe('xx县 鸡公岭');
+    expect(normalizeSearchQuery('  XX 县   鸡公岭 ')).toBe('桐岫县 鸡公岭');
     expect(findSearchQuery('xx县鸡公岭')?.id).toBe('QUERY_A1_E_007');
+    expect(findSearchQuery('桐岫县 4月19日 失联')?.id).toBe('QUERY_A1_E_002');
     expect(getResultsForQuery('鸡公岭 徒步').map((page) => page.id)).toEqual(getResultsForQuery('鸡公岭徒步').map((page) => page.id));
   });
   it('keeps data-defined order and does not make every result a strong clue', () => {
@@ -80,7 +81,7 @@ describe('act2 T06 gated search data', () => {
     expect(getResultsForQuery('启明 投诉', 'school')).toEqual([]);
     expect(getResultsForQuery('启明 投诉', 'qiming')[0]?.id).toBe('PAGE_A2_T06_006');
     expect(getResultsForQuery('启明青少年成长中心', 'qiming')[0]?.id).toBe('PAGE_A2_T06_001');
-    expect(browserPages.find((page) => page.id === 'PAGE_A2_T06_004')?.interactions?.[0]).toMatchObject({ type: 'copy-names', names: [{ value: '黄子山' }, { value: '钟子月' }] });
+    expect(browserPages.find((page) => page.id === 'PAGE_A2_T06_004')?.interactions).toBeUndefined();
     expect(browserPages.find((page) => page.id === 'PAGE_A2_T06_006')?.interactions).toBeUndefined();
     expect(browserPages.find((page) => page.id === 'PAGE_A2_T06_007')?.interactions).toBeUndefined();
     expect(browserPages.find((page) => page.id === 'PAGE_A2_T06_009')?.interactions).toBeUndefined();

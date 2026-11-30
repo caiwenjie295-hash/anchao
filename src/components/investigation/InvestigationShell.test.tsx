@@ -69,20 +69,23 @@ describe('InvestigationShell guidance variants', () => {
       contextLabel="同名现场照片 2 / 3"
       objective="查看厨房门牌。"
       helpText="拖动画面查看细节。"
+      photoSubtitle="雨声把走廊衬得格外安静。"
+      statusMessage="当前还有一处待看。"
       photoStage
+      actions={[{ actionId: 'next', kind: 'move', label: '下一张现场照片', state: 'ready' }]}
       onExit={vi.fn()}
     >照片</InvestigationShell>));
-    const photoHelp = host.querySelector<HTMLDetailsElement>('.investigation-shell__photo-help')!;
-    expect(photoHelp.open).toBe(false);
-    expect(photoHelp.querySelector('summary')?.getAttribute('aria-label')).toBe('打开看图操作说明');
-    expect(photoHelp.textContent).toContain('拖动画面查看细节');
-    await act(async () => { photoHelp.querySelector('summary')?.click(); });
-    expect(photoHelp.open).toBe(true);
     const tools = host.querySelector<HTMLDetailsElement>('.investigation-shell__photo-tools')!;
     expect(tools.querySelector('summary')?.textContent).toBe('更多');
     expect(host.querySelector('.investigation-shell__goal')).toBeNull();
     expect(host.querySelector('.investigation-shell__header-actions')).not.toBeNull();
     expect(host.querySelector('.investigation-shell__photo-tools-panel')?.textContent).toContain('查看厨房门牌。');
+    const photoHelp = host.querySelector<HTMLDetailsElement>('.investigation-shell__photo-help')!;
+    expect(photoHelp.open).toBe(false);
+    expect(photoHelp.querySelector('summary')?.getAttribute('aria-label')).toBe('打开看图操作说明');
+    expect(photoHelp.textContent).toContain('拖动画面查看细节');
+    expect(host.querySelector('.investigation-navigation__subtitle')?.textContent).toBe('雨声把走廊衬得格外安静。');
+    expect(host.querySelector('.investigation-shell__status')?.textContent).toContain('观察进度');
     await act(async () => { tools.querySelector('summary')?.click(); });
     expect(tools.querySelector('.investigation-shell__exit')?.textContent).toBe('退出调查，返回桌面');
   });

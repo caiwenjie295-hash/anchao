@@ -1,11 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { InvestigationNavigation } from './investigation/InvestigationNavigation';
+import { InvestigationSpotlight } from '../design/photoInteractions/InvestigationSpotlight';
+import { LiquidGlassCursor } from '../design/liquidGlass/LiquidGlassCursor';
 import type { InvestigationAction, InvestigationActionKind, InvestigationActionState } from './investigation/types';
 import './photoViewport.css';
+import '../design/photo-spotlight.css';
 
 export interface PhotoMarker {
   id: string;
   label: string;
+  /** Optional spoken name independent of the concise visual marker label. */
+  ariaLabel?: string;
   x: number;
   y: number;
   kind?: 'object' | 'sound' | 'memory' | 'direction';
@@ -30,6 +35,8 @@ export interface PhotoViewportProps {
   routes: PhotoMarker[];
   children?: ReactNode;
   imageOverlay?: ReactNode;
+  /** Optional tap on the displayed image, in fractional image coordinates. */
+  onImageTap?: (point: { x: number; y: number }) => void;
   /** Opt-in framing for a photo-led scene; all existing callers keep the uncropped contain default. */
   fit?: PhotoFit;
   /** Optional first view for a real photo-plane detail view. Coordinates are fractions of the image. */
@@ -43,9 +50,19 @@ export interface PhotoViewportProps {
   quietHotspotLabels?: boolean;
   /** Opt-in compact zoom controls for mobile photo stages; other callers keep the full toolbar. */
   compactMobileControls?: boolean;
+  /** Optional frame-sized investigation veil. Disabled for all existing callers by default. */
+  investigationSpotlight?: boolean;
   onImageAvailabilityChange?: (available: boolean) => void;
+  /** Lets photo-led callers fall back from an optional wide variant to its original. */
+  onImageError?: () => void;
+  /** Allow photo-focused callers to retry a failed source without replacing the viewport. */
+  onImageRetry?: () => void;
+  /** Opt-in pointer spotlight for investigation photos; existing callers stay unchanged. */
+  pointerSpotlight?: boolean;
+  /** Opt-out for the liquid-glass cursor; by default it appears only on photos with hotspots. */
+  liquidGlassCursor?: boolean;
 }
-export type PhotoFit = 'contain' | 'cover';
+export type PhotoFit = 'contain' | 'cover' | 'adaptive';
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 export const calculatePhotoPanLimits = (planeWidth: number, planeHeight: number, frameWidth: number, frameHeight: number, scale: number) => ({
   x: Math.max(0, (planeWidth * scale - frameWidth) / 2),
@@ -78,7 +95,59 @@ export const calculatePhotoInitialOffset = (
   };
 };
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, onImageAvailabilityChange }: PhotoViewportProps) {
+const SPOTLIGHT_FILL = 'rgb(0 0 0 / 52%)';
+const SPOTLIGHT_CORE_PX = 120;
+const SPOTLIGHT_FEATHER_PX = 64;
+const SPOTLIGHT_GLOW_REACH_PX = 200;
+
+function prefersSpotlightReducedMotion() {
+  try {
+    return typeof window === 'undefined' || !window.matchMedia
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
+  } catch {
+    return true;
+  }
+}
+
+function readCssPx(element: Element | null, name: string, fallback: number) {
+  if (!element) return fallback;
+  const value = Number.parseFloat(getComputedStyle(element).getPropertyValue(name));
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function isSpotlightChrome(target: EventTarget | null) {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest('[data-photo-control], .photo-viewport__controls, .photo-viewport__overlay'));
+}
+
+function fillSpotlightCover(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = SPOTLIGHT_FILL;
+  ctx.fillRect(0, 0, width, height);
+}
+
+function eraseSpotlightHole(ctx: CanvasRenderingContext2D, x: number, y: number, core: number, feather: number) {
+  const outer = Math.max(core + feather, 1);
+  const inner = Math.max(Math.min(core - 8, outer), 0);
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, outer);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
+  gradient.addColorStop(inner / outer, 'rgba(0, 0, 0, 1)');
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(x, y, outer, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallbackHeight: number) {
+  const width = parseFloat(plane?.style.width || '') || fallbackWidth;
+  const height = parseFloat(plane?.style.height || '') || fallbackHeight;
+  return { width, height };
+}
+
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, onImageTap, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -93,9 +162,23 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const [failedResourceKey, setFailedResourceKey] = useState<string | null>(null);
   const [handoffImage, setHandoffImage] = useState<{ url: string; width: number; height: number } | null>(null);
   const imageLoaded = Boolean(imageUrl && loadedResourceKey === resourceKey && imageSize.width > 0 && imageSize.height > 0);
-  const effectiveFit = fullImageView ? 'contain' : fit;
+  const showLiquidGlassCursor = liquidGlassCursor ?? hotspots.length > 0;
+  const adaptiveFit = frameSize.width > 0 && frameSize.height > 0 && imageSize.width > 0 && imageSize.height > 0
+    ? frameSize.width / frameSize.height < imageSize.width / imageSize.height ? 'contain' : 'cover'
+    : 'cover';
+  const effectiveFit = fullImageView ? 'contain' : fit === 'adaptive' ? adaptiveFit : fit;
+  const fullImageControlVisible = fit === 'cover' || (fit === 'adaptive' && (effectiveFit === 'cover' || fullImageView));
   const imageFailed = Boolean(imageUrl && failedResourceKey === resourceKey);
   const frame = useRef<HTMLDivElement>(null);
+  const planeRef = useRef<HTMLDivElement>(null);
+  const imageTapStart = useRef<{ id: number; x: number; y: number } | null>(null);
+  const spotlightCanvasRef = useRef<HTMLCanvasElement>(null);
+  const glowLayerRef = useRef<HTMLDivElement>(null);
+  const reducedSpotlightRef = useRef(true);
+  const spotlightBufferKey = useRef<string | null>(null);
+  const lastErasePoint = useRef<{ x: number; y: number } | null>(null);
+  const hotspotsRef = useRef(hotspots);
+  hotspotsRef.current = hotspots;
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const markerGestures = useRef(new Map<number, { markerId: string; startX: number; startY: number; lastX: number; lastY: number; moved: boolean }>());
   const suppressedMarkerClicks = useRef(new Set<string>());
@@ -131,6 +214,153 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   }, [compactMobileControls]);
 
   useEffect(() => { if (compactMobileControls) setAdjustmentsOpen(false); }, [sceneKey, compactMobileControls]);
+
+  const markSpotlightReduced = (reduced: boolean) => {
+    reducedSpotlightRef.current = reduced;
+    const reducedValue = reduced ? 'true' : 'false';
+    if (spotlightCanvasRef.current) spotlightCanvasRef.current.dataset.reduced = reducedValue;
+    if (glowLayerRef.current) glowLayerRef.current.dataset.reduced = reducedValue;
+  };
+
+  const resetSpotlightGlow = () => {
+    const layer = glowLayerRef.current;
+    if (!layer) return;
+    for (const spot of layer.querySelectorAll<HTMLElement>('[data-glow-id]')) {
+      spot.style.setProperty('--spotlight-glow-intensity', '0');
+    }
+  };
+
+  const updateSpotlightGlow = (clientX: number, clientY: number) => {
+    const layer = glowLayerRef.current;
+    const plane = planeRef.current;
+    if (!layer || !plane || reducedSpotlightRef.current) return;
+    const planeRect = plane.getBoundingClientRect();
+    if (planeRect.width < 1 || planeRect.height < 1) return;
+    const reach = readCssPx(layer, '--spotlight-glow-reach', SPOTLIGHT_GLOW_REACH_PX);
+    const css = planeCssSize(plane, planeRect.width, planeRect.height);
+    const screenScale = planeRect.width / Math.max(css.width, 1);
+    layer.style.setProperty('--spotlight-glow-size', `${(reach * 2) / screenScale}px`);
+    for (const spot of layer.querySelectorAll<HTMLElement>('[data-glow-id]')) {
+      const marker = hotspotsRef.current.find((item) => item.id === spot.dataset.glowId && !item.disabled);
+      if (!marker) {
+        spot.style.setProperty('--spotlight-glow-intensity', '0');
+        continue;
+      }
+      const x = planeRect.left + marker.x * planeRect.width;
+      const y = planeRect.top + marker.y * planeRect.height;
+      const distance = Math.hypot(clientX - x, clientY - y);
+      const intensity = distance >= reach ? 0 : 1 - distance / reach;
+      spot.style.setProperty('--spotlight-glow-intensity', String(intensity));
+    }
+  };
+
+  const eraseSpotlightAtPointer = (clientX: number, clientY: number) => {
+    if (reducedSpotlightRef.current) return;
+    const canvas = spotlightCanvasRef.current;
+    const plane = planeRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !plane || !ctx || canvas.width < 1 || canvas.height < 1) return;
+    const rect = plane.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return;
+    const x = (clientX - rect.left) / rect.width * canvas.width;
+    const y = (clientY - rect.top) / rect.height * canvas.height;
+    const screenToCanvas = canvas.width / rect.width;
+    const core = readCssPx(canvas, '--spotlight-core', SPOTLIGHT_CORE_PX) * screenToCanvas;
+    const feather = readCssPx(canvas, '--spotlight-feather', SPOTLIGHT_FEATHER_PX) * screenToCanvas;
+    const previous = lastErasePoint.current;
+    const stamp = (px: number, py: number) => eraseSpotlightHole(ctx, px, py, core, feather);
+    if (!previous) stamp(x, y);
+    else {
+      const dx = x - previous.x;
+      const dy = y - previous.y;
+      const distance = Math.hypot(dx, dy);
+      const step = Math.max(core / 4, 8);
+      const count = Math.max(1, Math.ceil(distance / step));
+      for (let index = 1; index <= count; index += 1) stamp(previous.x + dx * index / count, previous.y + dy * index / count);
+    }
+    lastErasePoint.current = { x, y };
+  };
+
+  const applySpotlightPointer = (event: { clientX: number; clientY: number; target: EventTarget | null }) => {
+    if (!pointerSpotlight || reducedSpotlightRef.current) return;
+    updateSpotlightGlow(event.clientX, event.clientY);
+    if (isSpotlightChrome(event.target)) return;
+    eraseSpotlightAtPointer(event.clientX, event.clientY);
+  };
+
+  const leaveSpotlightPointer = () => {
+    lastErasePoint.current = null;
+    resetSpotlightGlow();
+  };
+
+  useLayoutEffect(() => {
+    if (!pointerSpotlight || !imageLoaded) {
+      if (!imageLoaded) spotlightBufferKey.current = null;
+      return;
+    }
+    const canvas = spotlightCanvasRef.current;
+    const plane = planeRef.current;
+    if (!canvas || !plane) return;
+    const css = planeCssSize(plane, 0, 0);
+    if (css.width < 1 || css.height < 1) return;
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const nextWidth = Math.max(1, Math.round(css.width * dpr));
+    const nextHeight = Math.max(1, Math.round(css.height * dpr));
+    const sameResource = spotlightBufferKey.current === resourceKey;
+    const sizeChanged = canvas.width !== nextWidth || canvas.height !== nextHeight;
+    let preserved: HTMLCanvasElement | null = null;
+    if (sameResource && sizeChanged && canvas.width > 0 && canvas.height > 0) {
+      preserved = document.createElement('canvas');
+      preserved.width = canvas.width;
+      preserved.height = canvas.height;
+      preserved.getContext('2d')?.drawImage(canvas, 0, 0);
+    }
+    if (sizeChanged) {
+      canvas.width = nextWidth;
+      canvas.height = nextHeight;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    if (!sameResource) {
+      fillSpotlightCover(ctx, canvas.width, canvas.height);
+      lastErasePoint.current = null;
+      spotlightBufferKey.current = resourceKey;
+    } else if (preserved) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(preserved, 0, 0, canvas.width, canvas.height);
+    }
+    markSpotlightReduced(prefersSpotlightReducedMotion());
+  }, [pointerSpotlight, imageLoaded, resourceKey, imageSize.width, imageSize.height, frameSize.width, frameSize.height, effectiveFit]);
+
+  useEffect(() => {
+    if (!pointerSpotlight) return;
+    const box = frame.current;
+    const sync = () => {
+      const reduced = prefersSpotlightReducedMotion();
+      markSpotlightReduced(reduced);
+      if (reduced) {
+        lastErasePoint.current = null;
+        resetSpotlightGlow();
+      }
+    };
+    sync();
+    const follow = (event: PointerEvent) => { applySpotlightPointer(event); };
+    const leave = () => { leaveSpotlightPointer(); };
+    box?.addEventListener('pointerenter', follow);
+    box?.addEventListener('pointermove', follow);
+    box?.addEventListener('pointerleave', leave);
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    media?.addEventListener?.('change', sync);
+    return () => {
+      box?.removeEventListener('pointerenter', follow);
+      box?.removeEventListener('pointermove', follow);
+      box?.removeEventListener('pointerleave', leave);
+      media?.removeEventListener?.('change', sync);
+    };
+  }, [pointerSpotlight, sceneKey, imageLoaded]);
+
 
   // 审查 P1：sceneKey 变化会重建 key={sceneKey} 子树，frame 节点被替换但组件不重挂载。
   // 依赖 sceneKey 重新绑定观察，并始终读取 ref.current，避免观察已分离的旧节点。
@@ -285,6 +515,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const planeStyle: CSSProperties = fitScale > 0
     ? { width: imageSize.width * fitScale, height: imageSize.height * fitScale }
     : { width: 0, height: 0, visibility: 'hidden' };
+  const worldTransform = 'translate(' + offset.x + 'px, ' + offset.y + 'px) scale(' + zoom + ')';
   const routeActions: InvestigationAction[] = routes.map((route) => ({
     actionId: route.id,
     kind: route.actionKind ?? (route.kind === 'direction' ? 'move' : 'story'),
@@ -425,7 +656,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   };
 
   return (
-    <div className={'photo-viewport photo-viewport--' + transitionDirection + (explorationMode ? ' photo-viewport--exploration' : '') + (effectiveFit === 'cover' ? ' photo-viewport--cover' : '') + (quietHotspotLabels ? ' photo-viewport--quiet-hotspot-labels' : '')}>
+    <div className={'photo-viewport photo-viewport--' + transitionDirection + (explorationMode ? ' photo-viewport--exploration' : '') + (effectiveFit === 'cover' ? ' photo-viewport--cover' : '') + (quietHotspotLabels ? ' photo-viewport--quiet-hotspot-labels' : '') + (pointerSpotlight ? ' photo-viewport--spotlight' : '')}>
       <div className={'photo-viewport__scene' + (handoffImage ? ' is-transitioning' : '')} key={sceneKey} style={{ '--scene-transition-ms': `${transitionMs}ms` } as CSSProperties} onFocusCapture={(event) => {
         if (restoringFocus.current) return;
         const target = event.target as HTMLElement;
@@ -458,14 +689,22 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
         }}
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button, summary, a, input, select, textarea, [role="button"], [data-photo-control]')) return;
+          if (onImageTap && event.button !== 0) return;
+          if (onImageTap) imageTapStart.current = pointers.current.size === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
           frame.current?.setPointerCapture(event.pointerId);
           pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
           pinch.current = pointers.current.size === 2 ? distance() : null;
           pointerMoved.current = false;
         }}
+        onPointerEnter={(event) => {
+          applySpotlightPointer(event);
+        }}
         onPointerMove={(event) => {
+          applySpotlightPointer(event);
           const prior = pointers.current.get(event.pointerId);
           if (!prior) return;
+          const tap = imageTapStart.current;
+          if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6) imageTapStart.current = null;
           pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
           if (pointers.current.size >= 2 && imageLoaded) {
             const now = distance();
@@ -482,14 +721,27 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           }
         }}
         onPointerUp={(event) => {
+          const tap = imageTapStart.current;
+          imageTapStart.current = null;
           pointers.current.delete(event.pointerId);
           pinch.current = null;
+          if (onImageTap) {
+            const rect = planeRef.current?.getBoundingClientRect();
+            if (!tap || tap.id !== event.pointerId || !imageLoaded || pointerMoved.current || !rect?.width || !rect.height) return;
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            if (x >= 0 && x <= 1 && y >= 0 && y <= 1) onImageTap({ x, y });
+            return;
+          }
           if (!pointerMoved.current && imageLoaded && event.target === frame.current) changeZoom(zoom === 1 ? 1.7 : 1);
         }}
-        onPointerCancel={(event) => { pointers.current.delete(event.pointerId); pinch.current = null; }}
+        onPointerCancel={(event) => { pointers.current.delete(event.pointerId); pinch.current = null; imageTapStart.current = null; }}
+        onPointerLeave={() => {
+          leaveSpotlightPointer();
+        }}
       >
-        <div className="photo-viewport__world" style={{ transform: 'translate(' + offset.x + 'px, ' + offset.y + 'px) scale(' + zoom + ')' }}>
-          {imageUrl && <div className="photo-viewport__plane" style={planeStyle}>
+        <div className="photo-viewport__world" style={{ transform: worldTransform }}>
+          {imageUrl && <div ref={planeRef} className="photo-viewport__plane" style={planeStyle}>
             <img
               key={resourceKey}
               src={imageUrl}
@@ -515,61 +767,89 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                 setFailedResourceKey(resourceKey);
                 setLoadedResourceKey(null);
                 setImageSize({ width: 0, height: 0 });
+                onImageError?.();
               }}
             />
-            {imageLoaded && hotspots.map((marker) => (
-              <button
-                key={marker.id}
-                data-clue-id={marker.id}
-                data-region={marker.region ? 'true' : undefined}
-                type="button"
-                className={'photo-viewport__marker photo-viewport__marker--' + (marker.kind ?? 'object') + (marker.presentation === 'focus-box' ? ' photo-viewport__marker--focus-box' : '') + (marker.region ? ' photo-viewport__marker--region' : '') + (marker.active ? ' photo-viewport__marker--active' : '')}
-                style={{
-                  '--marker-x': (marker.x * 100) + '%',
-                  '--marker-y': (marker.y * 100) + '%',
-                  '--marker-scale': marker.region ? 1 : 1 / zoom,
-                  ...(marker.region ? {
-                    '--marker-region-width': (marker.region.width * 100) + '%',
-                    '--marker-region-height': (marker.region.height * 100) + '%',
-                    '--marker-hit-size': (44 / zoom) + 'px',
-                    '--marker-label-scale': 1 / zoom,
-                    '--marker-label-left': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '100%' : '50%',
-                    '--marker-label-shift-x': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '-100%' : '-50%',
-                    '--marker-label-top': marker.y > 0.82 ? 'auto' : 'calc(100% + 2px)',
-                    '--marker-label-bottom': marker.y > 0.82 ? 'calc(100% + 2px)' : 'auto',
-                    '--marker-label-origin': marker.y > 0.82
-                      ? marker.x < 0.18 ? 'bottom left' : marker.x > 0.82 ? 'bottom right' : 'bottom center'
-                      : marker.x < 0.18 ? 'top left' : marker.x > 0.82 ? 'top right' : 'top center',
-                  } : {}),
-                } as CSSProperties}
-                disabled={marker.disabled}
-                title={marker.label}
-                aria-label={marker.label}
-                onPointerDown={(event) => beginMarkerGesture(event, marker)}
-                onPointerMove={moveMarkerGesture}
-                onPointerUp={(event) => endMarkerGesture(event)}
-                onPointerCancel={(event) => endMarkerGesture(event, true)}
-                onLostPointerCapture={(event) => {
-                  markerGestures.current.delete(event.pointerId);
-                  pointers.current.delete(event.pointerId);
-                  pinch.current = null;
-                }}
-                onFocus={(event) => ensureMarkerVisible(event.currentTarget)}
-                onClick={(event) => activateMarker(event, marker)}
-              >
-                <span aria-hidden="true">{marker.presentation === 'focus-box' ? '＋' : marker.kind === 'sound' ? '◖))' : marker.kind === 'memory' ? '◌' : '＋'}</span>
-                <span className="photo-viewport__marker-label">{marker.label}</span>
-              </button>
-            ))}
+            {pointerSpotlight && imageLoaded && (
+              <canvas ref={spotlightCanvasRef} className="photo-viewport__spotlight" aria-hidden="true" style={{ pointerEvents: 'none' }} />
+            )}
+            {pointerSpotlight && imageLoaded && (
+              <div ref={glowLayerRef} className="photo-viewport__spotlight-glow" aria-hidden="true" style={{ pointerEvents: 'none' }}>
+                {hotspots.filter((marker) => !marker.disabled).map((marker) => (
+                  <span
+                    key={marker.id}
+                    data-glow-id={marker.id}
+                    className="photo-viewport__spotlight-glow-spot"
+                    style={{
+                      '--marker-x': (marker.x * 100) + '%',
+                      '--marker-y': (marker.y * 100) + '%',
+                      '--spotlight-glow-intensity': 0,
+                    } as CSSProperties}
+                  />
+                ))}
+              </div>
+            )}
             {imageLoaded && imageOverlay && <div className="photo-viewport__image-overlay">{imageOverlay}</div>}
           </div>}
         </div>
+        {imageLoaded && hotspots.length > 0 && (
+          <div className="photo-viewport__marker-layer" style={{ transform: worldTransform }}>
+            <div className="photo-viewport__marker-plane" style={planeStyle}>
+              {hotspots.map((marker) => (
+                <button
+                  key={marker.id}
+                  data-clue-id={marker.id}
+                  data-region={marker.region ? 'true' : undefined}
+                  type="button"
+                  className={'photo-viewport__marker photo-viewport__marker--' + (marker.kind ?? 'object') + (marker.presentation === 'focus-box' ? ' photo-viewport__marker--focus-box' : '') + (marker.region ? ' photo-viewport__marker--region' : '') + (marker.active ? ' photo-viewport__marker--active' : '')}
+                  style={{
+                    '--marker-x': (marker.x * 100) + '%',
+                    '--marker-y': (marker.y * 100) + '%',
+                    '--marker-scale': marker.region ? 1 : 1 / zoom,
+                    ...(marker.region ? {
+                      '--marker-region-width': (marker.region.width * 100) + '%',
+                      '--marker-region-height': (marker.region.height * 100) + '%',
+                      '--marker-hit-size': (44 / zoom) + 'px',
+                      '--marker-label-scale': 1 / zoom,
+                      '--marker-label-left': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '100%' : '50%',
+                      '--marker-label-shift-x': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '-100%' : '-50%',
+                      '--marker-label-top': marker.y > 0.82 ? 'auto' : 'calc(100% + 2px)',
+                      '--marker-label-bottom': marker.y > 0.82 ? 'calc(100% + 2px)' : 'auto',
+                      '--marker-label-origin': marker.y > 0.82
+                        ? marker.x < 0.18 ? 'bottom left' : marker.x > 0.82 ? 'bottom right' : 'bottom center'
+                        : marker.x < 0.18 ? 'top left' : marker.x > 0.82 ? 'top right' : 'top center',
+                    } : {}),
+                  } as CSSProperties}
+                  disabled={marker.disabled}
+                  title={marker.ariaLabel ?? marker.label}
+                  aria-label={marker.ariaLabel ?? marker.label}
+                  onPointerDown={(event) => beginMarkerGesture(event, marker)}
+                  onPointerMove={moveMarkerGesture}
+                  onPointerUp={(event) => endMarkerGesture(event)}
+                  onPointerCancel={(event) => endMarkerGesture(event, true)}
+                  onLostPointerCapture={(event) => {
+                    markerGestures.current.delete(event.pointerId);
+                    pointers.current.delete(event.pointerId);
+                    pinch.current = null;
+                  }}
+                  onFocus={(event) => ensureMarkerVisible(event.currentTarget)}
+                  onClick={(event) => activateMarker(event, marker)}
+                >
+                  <span aria-hidden="true">{marker.presentation === 'focus-box' ? '＋' : marker.kind === 'sound' ? '◖))' : marker.kind === 'memory' ? '◌' : '＋'}</span>
+                  <span className="photo-viewport__marker-label">{marker.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {imageLoaded && investigationSpotlight && !pointerSpotlight && <InvestigationSpotlight key={resourceKey} frameRef={frame} />}
+        {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} hotspotTint={pointerSpotlight} />}
         {imageUrl && !imageLoaded && <div className="photo-viewport__load-state" role="status">{imageFailed ? `${imageAlt}载入失败。可从下方文字线索继续调查。` : `正在载入${imageAlt}…`}</div>}
         {!imageUrl && <div className="photo-viewport__missing" role="img" aria-label={imageAlt}>眼前的景象隐入暗处。可从文字线索继续调查</div>}
         <div className={'photo-viewport__controls' + (compactMobileControls ? ' photo-viewport__controls--compact-mobile' : '')} aria-label="画面操作" data-photo-control={compactMobileControls ? true : undefined}>
           {compactMobileControls ? <>
-            <button type="button" className={fit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={fit === 'cover' ? '放大画面' : '放大'} title={fit === 'cover' ? '放大画面' : undefined}>{fit === 'cover' ? '放大' : '＋'}</button>
-            {fit === 'cover' && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
+            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
+            {fullImageControlVisible && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
             <details
               className="photo-viewport__adjustments"
               open={!compactViewport || adjustmentsOpen}
@@ -587,8 +867,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           </> : <>
             <button type="button" onClick={() => changeZoom(zoom - 0.25)} aria-label="缩小">−</button>
             <span>{Math.round(zoom * 100)}%</span>
-            <button type="button" className={fit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={fit === 'cover' ? '放大画面' : '放大'} title={fit === 'cover' ? '放大画面' : undefined}>{fit === 'cover' ? '放大' : '＋'}</button>
-            {fit === 'cover' && <button type="button" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
+            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
+            {fullImageControlVisible && <button type="button" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
             <button type="button" onClick={() => { setFullImageView(false); changeZoom(1); setOffset({ x: 0, y: 0 }); }}>复位</button>
           </>}
         </div>
@@ -598,6 +878,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
       {routeActions.length > 0 && <div className="photo-viewport__fixed-operations"><InvestigationNavigation actions={routeActions} compact /></div>}
       {(!imageUrl || imageFailed || !imageLoaded) && hotspots.length > 0 && (
         <nav className="photo-viewport__fallback" aria-label="无图文字入口">
+          {imageFailed && onImageRetry && <button type="button" className="photo-viewport__retry" onClick={onImageRetry}>重试加载照片</button>}
           {hotspots.map((marker) => (
             <button key={marker.id} type="button" disabled={marker.disabled} onClick={(event) => marker.onActivate(event.currentTarget)}>{marker.label}</button>
           ))}

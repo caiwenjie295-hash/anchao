@@ -1,5 +1,37 @@
 # 《暗潮》 Changelog
 
+## 2026-11-12 玻璃物理效果纠偏（APPROVED，本地）
+
+用户纠偏已由Luna Max完成，最终产品/完整门禁068b230（执行bbb603e、9dfb356、c828cd5）。速度驱动dt弹簧追随、方向拉伸和停下回弹；显式复制当前真实照片显示几何，局部SVG位移scale64，形状层与样本逆变换分离，避免照片随轮廓旋转。A1热点在镜片上；PhotoViewport以单独透明marker-layer复用相同planeStyle/worldTransform，保留原按钮、手势、aria与坐标。
+
+主审真实IAB生产页捕获移动scaleX1.115/Y.936，停下回1.00005/.99997，sample=true；无镜片对照与移动/停稳截图见外层QA/glass-physics-*.png。A3放大、平移后两层transform相同，热点能打开原拍立得。716项/138文件、网页/离线构建、默认双轮A–K及扩展四幕/存档/清零/无网络/零运行错误、279文件86,768,887bytes校验、本机Chrome file均通过，最终glass-physics-gate-final.log。旧computed滤镜生效不是折射实测的充分证据，以下前轮记录保留为历史。
+
+定位src/design/liquidGlass/**与PhotoViewport的marker-layer；只显示动态跟随，按键拖动照片时让出操作，未接管拖拽事件。Safari磨砂动态未单独实测，触屏/reduce禁用回退保留；原学校、按钮、桌面、拍立得、素材与main不变。不ZIP、不上传。
+
+
+## 2026-11-12 学校流程、液态玻璃与稀疏主按钮（APPROVED，本地）
+
+Luna Max产品已集成至codex/UX-DESIGNEER-20261110-review，最终产品与完整组合验收冻结19a61e2。716项/138文件、网页构建、默认双轮A–K及扩展四幕离线/存档重载/清零/无网络/零运行错误、279文件SHA和Mac Chrome file全部通过；1280×800与1440×900学校从记忆到浏览器实看通过。合同、实施、审查与证据见UX-SCHOOL-GLASS-20261111对应文档；外层03_测试与验收/UX-SCHOOL-GLASS-20261111保存日志/截图。
+
+定位：src/design/press-buttons.css只覆盖稀疏调查主CTA，10/7/0硬影；桌面15项样式/尺寸与改前完全一致，六应用85个窗口按钮无新增立体效果。src/design/liquidGlass/接A1与有热点PhotoViewport，Chromium实际径向折射；标准滤镜声明须放WebKit之后以防生产压缩丢失，Blob映射随图清理，触屏/reduce禁用，Safari磨砂运动未单独实测。
+
+学校入口SchoolInvestigation.tsx仅薄适配；独立src/scenes/act2/schoolJourney/中SchoolJourney为视图、SchoolMaterials为原件、useSchoolJourneyController为合法API/回看、schoolJourneyModel为已读步骤/幂等来源，schoolJourney.css以.school-journey与独有shell--school-journey限定样式。顺序记忆→老师→完整成绩与落款→旧笔记→双S→边界判断→浏览器；阅读收入来源，玩家选判断。已确认判断不可改，回看比较可返判断，换步重置局部滚动。改风格优先只动该CSS与材料视图，勿改core/schema13/素材/桌面。
+
+旧Terra报告已完成并作为学校方向参考；旧library隔离入口遗漏A1_SS_FOUND已在QA夹具补合法历史，不删除真实A1前置。原拍立得、素材、main与远程保持；用户要求只本地，不ZIP/上传/合main。手机不专项，旧第一幕持续擦除/接近热点白光仍为独立待办，本轮玻璃不冒称完成那项。
+
+
+## 2026-11-11 支持片段集中到判断页（APPROVED，本地）
+
+产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。
+
+719项、构建、默认双轮四幕与本机Chrome/完整性、1280/1440真实页面通过；质量脚本因说明提交发生一次包版本标记不一致，受影响构建/完整性/Chrome重验通过，游戏文件表无变化，详见validation。只本地，不打包/上传/合main。下一步按用户要求另开Terra独立新对话盲测图书馆和学校，先只玩UI，冻结事实后给学校整体流程建议；尚未改学校。
+
+## 2026-11-11 图书馆流畅交互修订（APPROVED，本地）
+
+产品b875e5c已纳入codex/UX-DESIGNEER-20261110-review：书架透明底加黄色边缘光晕；补母志直接记录且留页，页角直入同卷旧录，无T04中间卡；400ms正反纸叶，快速点击/关闭/reduce清理。原拍立得与虚拟桌面保持。719项（137文件）、网页/离线构建、默认双轮四幕/存档/清零/无网络/零错误、279文件SHA和Mac Chrome file通过；1280/1440实际页面通过。定位docs/ux-library-flow-20261111/及同任务工单/review。
+
+用户最新明确不打离线压缩包、不上传GitHub，当前只保留本地，不合main；旧远程/ZIP不含这轮修订。五小时低于30%已获本轮继续授权。手机与旧第一幕擦除/接近热点白光仍是范围外待办。
+
 ## 2026-10-26 互动引导、视频加载与截图一致性
 
 Luna Max按22项修改/复验：邮件搜索交接与恢复、环境可选和拍照条件、来源自动登记与可选摘录；视频慢载停钟、恢复续播、真实重试、缓存图片回切、截图时刻一致与主动重播；第三幕必需/路线/可选观察分清，纸片原观察前不提前表示收好。学校/个案等已有行为定向复验。前轮蓝色/59热点区域一并保留交付。679项、父完整门禁及真实宽窄/媒体故障恢复/正式静态正常路线厨房复核通过，APPROVED。剧情/原图/存档/解锁不变，无再次盲测；最终合并后同源双包见release-main.json。
@@ -438,3 +470,16 @@ Node24.15.0/npm11.12.1。最终提交101文件472项完整通过，运行命令 
 ### Changed
 
 - 确定第一幕实现以 01–04 为基准，四幕整体文档仅作方向参考。
+
+
+## 2026-11-10 UX-DESIGNEER-20261110 云端接续检查点
+
+电脑端第一轮改造及原桌面恢复已保存到独立分支；产品31fe7ac，检查点679项测试与网页构建通过。新增鼠标聚光、图书馆边距、互动拍立得及最后浏览器/离线完整验收待完成。详见根目录CLOUD_HANDOFF.md和docs/ux-designeer-20261110/validation.md；不合main。
+
+
+## 2026-11-10 UX-PHOTO-INTERACT-20261110 完成
+
+聚光调查遮罩、图书馆间距/页缘与拍立得互动已完成；A4桌面正文遮挡收口。完整691项与双轮离线/四幕流程/277文件SHA及Mac Chrome file通过，1280/1440实看通过。主审APPROVED见docs/reviews/UX-PHOTO-INTERACT-20261110.md。原虚拟桌面/main/剧情/存档/素材不变，手机未专项。当前云端分支codex/UX-DESIGNEER-20261110-review；参考、限制和接续定位见CLOUD_HANDOFF.md及本轮validation。
+
+
+2026-11-11 UX-LIBRARY-V4F-20261111：APPROVED，用户补丁合并、原拍立得保留；718项、279文件SHA、默认双轮四幕离线及Chrome file通过。详见本任务validation/review，main不改。

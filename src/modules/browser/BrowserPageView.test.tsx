@@ -37,7 +37,7 @@ describe('WB-0009 browser page layouts', () => {
     expect(news.querySelector('.browser-page__masthead')).not.toBeNull();
     expect(news.querySelectorAll('.browser-page__figure')).toHaveLength(2);
     expect(news.querySelector('.evidence-thumbnail img')?.getAttribute('data-asset-id')).toBe('IMG_A1_E_001');
-    expect(news.querySelector('.browser-prose__lead')?.textContent).toContain('XX县融媒4月27日讯');
+    expect(news.querySelector('.browser-prose__lead')?.textContent).toContain('桐岫县融媒4月27日讯');
 
     const encyclopedia = await openPage('PAGE_A1_E_003');
     expect(encyclopedia.querySelector('.browser-page__aside')?.textContent).toContain('最近更新');
@@ -68,8 +68,8 @@ describe('WB-0009 browser page layouts', () => {
     expect(listing.querySelector('.browser-listing')?.textContent).toContain('请勿将本页面作为户外路线或安全建议');
 
     const cases = await openPage('PAGE_A2_T06_004');
-    expect(cases.querySelectorAll('.browser-cases li')).toHaveLength(2);
-    expect(cases.querySelector('.browser-page__actions button')?.textContent).toBe('复制黄子山');
+    expect(cases.querySelectorAll('.qiming-source__profiles section')).toHaveLength(2);
+    expect(cases.querySelector('.browser-page__actions')).toBeNull();
   });
 
   it('keeps the same masthead identity for pages coming from one source', async () => {
@@ -86,60 +86,31 @@ describe('WB-0009 browser page layouts', () => {
     expect(article.querySelector('.browser-page__crumb')?.textContent).toBe('about › education');
   });
 
-  it('keeps copy feedback honest while providing direct case entry and person-specific return context', async () => {
-    const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  it('places one search action next to each name and a direct comparison action after reading the report', async () => {
     const started: string[] = [];
     const returned: string[] = [];
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
-    try {
-      await act(async () => { root.render(createElement(BrowserPageView, {
-        page: browserPageById.get('PAGE_A2_T06_004'),
-        manager,
-        onStartQimingCase: (person) => started.push(person),
-      })); });
-      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('复制姓名只用于手动搜索');
-      expect(host.querySelectorAll('.browser-page__case-entry')).toHaveLength(2);
-      expect(host.querySelector('.browser-page__actions button')?.textContent).toBe('复制黄子山');
-      await act(async () => {
-        (host.querySelector('.browser-page__actions button') as HTMLButtonElement).click();
-        await Promise.resolve();
-      });
-      expect(host.querySelector('.browser-page__copy-feedback--failure')?.textContent).toContain('复制不可用');
-      await act(async () => { (host.querySelectorAll('.browser-page__case-entry')[1] as HTMLButtonElement).click(); });
-      expect(started).toEqual(['zhong']);
-      expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
+    await act(async () => { root.render(createElement(BrowserPageView, {
+      page: browserPageById.get('PAGE_A2_T06_004'),
+      manager,
+      onStartQimingCase: (person) => started.push(person),
+    })); });
+    const profiles = host.querySelectorAll('.qiming-source__profiles section');
+    expect(profiles[0].querySelector('button')?.textContent).toBe('搜索黄子山的后续');
+    const zhong = profiles[1].querySelector('button')!;
+    expect(zhong.textContent).toBe('搜索钟子月的后续');
+    await act(async () => zhong.click());
+    expect(started).toEqual(['zhong']);
 
-      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.resolve() } });
-      await act(async () => {
-        (host.querySelector('.browser-page__actions button') as HTMLButtonElement).click();
-        await Promise.resolve();
-      });
-      expect(host.querySelector('.browser-page__copy-feedback--success')?.textContent).toContain('已复制');
-      await act(async () => { root.render(createElement(BrowserPageView, {
-        page: browserPageById.get('PAGE_A2_T06_004'),
-        manager,
-        copyContextKey: 'review:zhong',
-        casePerson: 'zhong',
-        onReturnToQimingCase: (person) => returned.push(person),
-      })); });
-      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：钟子月');
-      expect(host.querySelector('.browser-page__copy-feedback')).toBeNull();
-      await act(async () => { root.render(createElement(BrowserPageView, {
-        page: browserPageById.get('PAGE_A2_T06_009'),
-        manager,
-        copyContextKey: 'browser:zhong',
-        casePerson: 'zhong',
-        onReturnToQimingCase: (person) => returned.push(person),
-      })); });
-      expect(host.querySelector('.browser-page__case-path')?.textContent).toContain('正在调查：钟子月');
-      expect(host.querySelector('.browser-page__case-context-return')?.textContent).toBe('返回钟子月材料核对');
-      expect(host.querySelector('.browser-page__copy-feedback')).toBeNull();
-      await act(async () => { (host.querySelector('.browser-page__case-context-return') as HTMLButtonElement).click(); });
-      expect(returned).toEqual(['zhong']);
-    } finally {
-      if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard);
-      else Reflect.deleteProperty(navigator, 'clipboard');
-    }
+    manager.getState().modules.browser.visitedPageIds = ['PAGE_A2_T06_004', 'PAGE_A2_T06_009'];
+    await act(async () => { root.render(createElement(BrowserPageView, {
+      page: browserPageById.get('PAGE_A2_T06_009'),
+      manager,
+      onReturnToQimingCase: (person) => returned.push(person),
+    })); });
+    const compare = host.querySelector<HTMLButtonElement>('.browser-page__case-context-return')!;
+    expect(compare.textContent).toBe('对照钟子月的两份材料');
+    await act(async () => compare.click());
+    expect(returned).toEqual(['zhong']);
   });
 });
 
@@ -165,7 +136,7 @@ describe('WB-0009 search result structure', () => {
     const expected = getResultsForQuery('鸡公岭');
     await search('鸡公岭');
     expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('鸡公岭');
-    const titles = [...host.querySelectorAll('.browser-result__title')].map((node) => node.textContent);
+    const titles = [...host.querySelectorAll('.browser-result')].map((node) => node.textContent);
     expect(titles).toEqual(expected.map((page) => page.headline));
     expect(titles.map((title) => browserPages.find((page) => page.headline === title)!.id)).toEqual(definition.resultPageIds);
     const sourceCount = new Set(expected.map((page) => page.domain)).size;
@@ -173,26 +144,16 @@ describe('WB-0009 search result structure', () => {
     expect(host.querySelector('.browser-results__stats')?.textContent).toContain(`来自 ${sourceCount} 个来源`);
   });
 
-  it('renders source, date, snippet and type per result without leaking resultTier', async () => {
+  it('gives each result a source, date, title link and snippet without exposing its tier', async () => {
     await search('鸡公岭');
-    const results = [...host.querySelectorAll('.browser-result')];
+    const results = [...host.querySelectorAll('.chacha-result')];
     expect(results).toHaveLength(7);
     for (const result of results) {
-      expect(result.querySelector('.browser-result__site')?.textContent).toBeTruthy();
-      expect(result.querySelector('.browser-result__snippet')?.textContent).toBeTruthy();
-      expect(result.querySelector('.browser-result__footer')?.textContent).toBeTruthy();
-      expect(result.querySelectorAll('.browser-result__date')).toHaveLength(1);
+      expect(result.querySelector('.chacha-result__source')?.textContent).toBeTruthy();
+      expect(result.querySelector('.chacha-result__snippet')?.textContent).toBeTruthy();
+      expect(result.querySelectorAll('time')).toHaveLength(1);
+      expect(result.querySelector('a.browser-result')?.getAttribute('href')).toMatch(/^#record-/u);
     }
     expect(host.innerHTML).not.toContain('resultTier');
-    expect(host.innerHTML).not.toContain('strong"');
-    expect([...host.querySelectorAll('.browser-result')].map((item) => item.className)).toEqual(expect.arrayContaining([expect.stringContaining('browser-result--reference'), expect.stringContaining('browser-result--report')]));
-  });
-
-  it('shows the picture of pages that carry one and keyword rows only for lookup pages', async () => {
-    await search('XX县失踪');
-    expect(host.querySelectorAll('.browser-result__thumb img')).toHaveLength(1);
-    await search('鸡公岭');
-    expect(host.querySelectorAll('.browser-result__keywords')).toHaveLength(2);
-    expect(host.querySelectorAll('.browser-result__thumb img')).toHaveLength(0);
   });
 });

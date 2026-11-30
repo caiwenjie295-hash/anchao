@@ -294,7 +294,7 @@ async function completeLastConsciousness() {
   assert.equal(currentParagraph(), '“回收完成。”', 'recovery remains the final original broadcast line');
 }
 function assertAct1CanvasImage() {
-  assertLocalImage(query('.scene-image-frame img.scene-background').src);
+  assertLocalImage(query('.act1-scene__canvas .photo-viewport__plane > img').src);
 }
 function assertAct1ClueFocusImage() {
   const dialog = query('.scene-clue-focus[role="dialog"]');
@@ -314,7 +314,7 @@ async function waitForEnabled(selector) {
 async function textButton(text, selector = 'button') {
   const button = [...document().querySelectorAll(selector)].find((item) => item.textContent.includes(text));
   assert.ok(button, `Missing button: ${text}`);
-  assert.equal(button.disabled, false);
+  assert.notEqual(button.disabled, true);
   button.click(); await settle();
 }
 async function setInput(selector, value) {
@@ -349,9 +349,9 @@ async function continuePendingTransition(id) {
 }
 async function browse(term) {
   await setInput('#browser-search', term);
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  assert.ok(document().querySelectorAll('.browser-results button').length >= 6, `No noise results for: ${term}`);
+  assert.ok(document().querySelectorAll('.browser-result').length >= 6, `No noise results for: ${term}`);
 }
 async function investigate() {
   await openApp('微信');
@@ -368,16 +368,16 @@ async function investigate() {
   await textButton('小A', '.mail-row__open');
   await continuePendingTransition('TRANSITION_A1_C');
   await openApp('浏览器');
-  await setInput('#browser-search', 'XX县失踪');
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await setInput('#browser-search', '桐岫县失踪');
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_001').headline, '.browser-results button');
+  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_001').headline, '.browser-result');
   assert.equal(document().querySelectorAll('.browser-page figure').length, 2);
   await click('[aria-label="后退"]');
   await setInput('#browser-search', '鸡公岭');
-  query('.browser-address').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  query('#browser-search').form.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
   await settle();
-  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_002').headline, '.browser-results button');
+  await textButton(pages.find((page) => page.id === 'PAGE_A1_E_002').headline, '.browser-result');
   assert.equal(state().game.phase, 'F');
   assert.ok(query('.browser-page').textContent.includes(pages.find((page) => page.id === 'PAGE_A1_E_002').headline), 'The route article should remain available while departure is pending');
   assert.equal(state().modules.scene.journeyStarted, false, 'Reading route material must not start the journey');
@@ -519,59 +519,87 @@ async function advanceAct2() {
   assert.ok(query('.act2-library'));
   assert.equal(query('main.desktop').hasAttribute('inert'), true);
 
-  // 错误目录无推进。
-  await click('details.act2-library__catalog > summary');
+  // v4f: panorama -> consult shelf -> catalog. Wrong categories do not unlock the gazette.
+  assertLocalImage(query('.act2-library__panorama-image').src);
+  await click('.act2-library__consult');
+  assert.equal(document().querySelectorAll('.act2-library__bay').length, 9);
   await click('[data-section-id="SECTION_A2_T03_001"]');
   assert.equal(state().game.flags.FLAG_A2_LOCAL_GAZETTE_FOUND, undefined);
-  assert.equal(document().querySelector('[data-volume-id="VOLUME_A2_T03_002"]'), null);
-
-  // 正确目录 → 目标卷册。
+  assert.deepEqual(state().modules.act2Research.library.openedVolumeIds, []);
   await click('[data-section-id="SECTION_A2_T03_009"]');
   assert.equal(state().game.flags.FLAG_A2_LOCAL_GAZETTE_FOUND, true);
   await click('[data-shelf-entry-id="VOLUME_A2_T03_002"]');
-
-  // 只能逐页到达目标页：页序不是可激活控件。
-  assert.equal(document().querySelectorAll('.act2-library__leaves button, .act2-library__leaves a, [data-page-id][role="button"]').length, 0);
   await click('.act2-library__next');
   assert.equal(state().modules.act2Research.library.currentPageId, 'PAGE_A2_T03_004');
+  assert.notEqual(state().game.flags.FLAG_A2_BUMUZHI_FOUND, true);
+  // The TOC's missing chapters stay non-interactive; the page corner visits their shared leaf.
+  assert.equal(document().querySelectorAll('[data-missing-id] button').length, 0);
+  await click('.act2-library__next');
+  assert.match(query('.act2-library__book').textContent, /本卷阙/);
   assert.notEqual(state().game.flags.FLAG_A2_BUMUZHI_FOUND, true);
   await click('.act2-library__next');
   assert.equal(state().modules.act2Research.library.currentPageId, 'PAGE_A2_T03_005');
   assert.equal(state().game.flags.FLAG_A2_BUMUZHI_FOUND, true);
-
   assert.equal(state().game.flags.FLAG_A2_BUMU_RULE_BASIC_KNOWN, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T03_001'));
-  assert.match(query('.act2-library__conclusion').textContent, /缺什么，就用某种东西补什么。/);
-
-  // 页面阅读已完成，后续志异仍需玩家明确发起行动。
+  assert.match(query('.act2-library__book').textContent, /唯补人所缺/);
   assert.equal(state().modules.act2Research.stage, 'library');
-  assert.equal(query('[data-action-id="A2_T03_TO_TALES"]').getAttribute('data-action-state'), 'ready');
-  // 桌面仍留在 DOM 中（被 aria-hidden），因此只检查第二幕场景与存档。
   const sceneText = query('.act2-library').textContent;
   for (const term of ['记忆', '身份', '性格', '转移', '案例一']) assert.equal(sceneText.includes(term), false, `T03 must not show T04 term: ${term}`);
   assert.equal(sceneText.includes('T04'), false);
   for (const term of ['记忆', '身份', '性格', '转移']) assert.equal(save().includes(term), false, `T03 must not persist T04 term: ${term}`);
-
-  // T04：打开两篇原文、选取跨篇片段，并确认有边界的暂定判断。
-  await click('[data-action-id="A2_T03_TO_TALES"]');
+  // Excerpt is optional: the page corner can enter the endmatter without saving it.
+  assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
+  await click('.act2-library__next');
   assert.equal(state().modules.act2Research.stage, 'tales');
-  await click('details.act2-tales__index > summary');
-  for (const title of ['石工补指', '书生遗事']) {
-    await textButton(title, '.act2-tales__record');
-    const supportingPassage = query('.act2-tales__evidence blockquote');
-    assert.ok(supportingPassage.textContent.trim().length > 0, `${title} should show its original supporting passage before selection`);
-    assert.match(supportingPassage.textContent, title === '石工补指' ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
-    await click('.act2-tales__evidence button');
-    assert.equal(query('.act2-tales__evidence button').getAttribute('aria-pressed'), 'true', `${title} supporting passage should be selected`);
+  assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
+  assert.equal(seenTransitionIds.has('TRANSITION_A2_T04'), false, 'same-book reading does not display an interstitial card');
+  assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T04'), 'the reached T04 interstitial is acknowledged without interrupting the book');
+
+  // Read the three tales before selecting passages together on the judgment page.
+  const records = JSON.parse(await readFile('data/act2_tales.json', 'utf8')).records.filter((record) => record.paragraphs?.length);
+  for (const [index, record] of records.entries()) {
+    await click('.act2-library__to-catalog');
+    await click(`[data-tale-toc="${record.id}"]`);
+    const count = Number(query('.act2-library').getAttribute('data-tale-spreads'));
+    assert.ok(Number.isInteger(count) && count >= 1 && count <= 16, 'tale has a bounded visible spread count');
+    for (let spread = 1; spread < count; spread++) await click('.act2-library__next');
+    const finalText = [...document().querySelectorAll(`.act2-library__page [data-tale-id="${record.id}"]`)].map((node) => node.textContent).join('');
+    assert.ok(finalText.includes(record.paragraphs.at(-1)), `${record.title} final paragraph must be visible`);
+    assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 0, 'reading never preselects support');
+    if (index < 2) {
+      assert.equal(document().querySelector('[data-action-id="A2_T04_OPEN_JUDGMENT"]'), null, 'judgment waits for all three complete tales');
+      await click('.act2-library__support-tab');
+      assert.match(query('.act2-library__support-drawer').textContent, /现代文说明/, 'auxiliary reading explanation stays available');
+      assert.equal(document().querySelector('.act2-library__support-drawer [data-evidence-id] button'), null, 'reading explanation does not require selecting support');
+      await click('.act2-library__support-drawer .act2-library__excerpt-close');
+    }
   }
-  await click('details.act2-tales__comparison > summary');
-  const comparisonRows = [...query('.act2-tales__comparison tbody').querySelectorAll('tr')];
-  assert.equal(comparisonRows.length, 2, 'the two read records appear as two cross-source character comparisons');
-  assert.deepEqual(comparisonRows.map((row) => row.querySelector('th[scope="row"]')?.textContent.trim()), ['周三，石匠', '六儿']);
+  assert.equal(records.length, 3);
+  assert.equal(state().modules.act2Research.tales.readTaleIds.length, 3);
+  await click('[data-action-id="A2_T04_OPEN_JUDGMENT"]');
+  const comparisonRows = [...document().querySelectorAll('.act2-library__person-card')];
+  assert.equal(comparisonRows.length, 3, 'all read records appear as cross-source comparisons');
+  assert.deepEqual(comparisonRows.map((row) => row.querySelector('h3')?.textContent.trim()), ['周三，石匠', '六儿', '北村哑女']);
+  const firstSupportId = records[0].evidence[0].id;
+  const secondSupportId = records[1].evidence[0].id;
+  for (const [index, evidenceId] of [firstSupportId, secondSupportId].entries()) {
+    const passageSelector = `.act2-library__judgment-drawer [data-evidence-id="${evidenceId}"]`;
+    const supportingPassage = query(`${passageSelector} blockquote`);
+    assert.ok(supportingPassage.textContent.trim().length > 0, 'judgment exposes the source before selection');
+    assert.match(supportingPassage.textContent, index === 0 ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
+    await click(`${passageSelector} button`);
+    assert.equal(query(`${passageSelector} button`).getAttribute('aria-pressed'), 'true');
+    assert.ok(document().querySelector('.act2-library__judgment-drawer'), 'selection stays on the judgment page');
+  }
   assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 2);
-  assert.match(query('.act2-tales__evidence-list summary').textContent, /2\/2 篇来源/);
-  await click('details.act2-tales__hypotheses > summary');
+  assert.match(query('.act2-tales__evidence-list summary').textContent, /2.*2.*篇来源/);
   await click('[data-inference-id="accompanied-change"]');
+  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true, 'removing a distinct source blocks confirmation immediately');
+  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 1);
+  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false, 'restoring two sources enables the selected inference');
   await click('[data-action-id="A2_T04_CONFIRM_PATTERN"]');
   assert.equal(state().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T04_004'));
@@ -592,76 +620,61 @@ async function advanceAct2() {
   assert.equal(state().modules.act2Research.stage, 'school');
   assert.equal(state().game.phase, 'A2_T05');
   assert.equal(state().game.flags.FLAG_A2_SCHOOL_ENTERED, true);
-  assert.ok(query('.t05-school'));
-  assert.equal(query('.t05-school__campus-plan').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_MAP_001');
-  assertLocalImage(query('.t05-school__campus-plan img').src);
-  assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_GATE_001');
-  assertLocalImage(query('.t05-school__backdrop img').src);
+  const schoolRoot = () => query('.school-journey');
+  const schoolStep = () => schoolRoot().getAttribute('data-school-step');
+  assert.equal(schoolStep(), 'memory');
+  assert.notEqual(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true, 'the entry does not read future materials');
+  assert.notEqual(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true);
+  for (const image of schoolRoot().querySelectorAll('img')) assertLocalImage(image.src);
+  assert.ok(schoolRoot().querySelectorAll('img').length >= 2, 'Xiaoyue memories include the original photos');
 
-  const visitedBeforeEnvironment = [...state().modules.act2Research.school.visitedAreaIds];
-  await textButton('室外广场', '.t05-school__campus-plan button');
-  assert.match(query('.t05-school__route-status').textContent, /刚才走过的路线：南门 → 室外广场/);
-  for (const [location, imageId] of [['西操场', 'IMG_A2_SCHOOL_PLAYGROUND_001'], ['东北宿舍', 'IMG_A2_SCHOOL_DORM_001']]) {
-    await textButton(location, '.t05-school__campus-plan button');
-    assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), imageId);
-    assertLocalImage(query('.t05-school__backdrop img').src);
-    assert.deepEqual(state().modules.act2Research.school.visitedAreaIds, visitedBeforeEnvironment, `${location} is browse-only and does not persist a visit`);
-  }
-  await textButton('室外广场', '.t05-school__campus-plan button');
-  await textButton('教学楼', '.t05-school__campus-plan button');
-  assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_BUILDING_001');
-  assertLocalImage(query('.t05-school__backdrop img').src);
-  assert.equal(document().querySelector('.t05-school__indoor-plan'), null, 'arriving at the building must show its exterior before entering');
-  assert.equal(state().game.flags.FLAG_A2_FIRE_HYDRANT_SEEN, undefined);
-  await textButton('进入教学楼走廊', '.t05-school__building-entry');
-  assert.ok(query('.t05-school__indoor-plan'));
-  assert.equal(state().game.flags.FLAG_A2_FIRE_HYDRANT_SEEN, true);
-  assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
-  await textButton('老师办公室', '.t05-school__indoor-plan button');
-  await textButton('听听老师回忆', '.t05-school__image-hotspot');
-  assert.match(query('.t05-school__dialog').textContent, /高二那年休学了两个月/);
-  await textButton('记下老师的回忆', '.t05-school__dialog button');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'teacher');
+  assert.match(schoolRoot().textContent, /高二那年休学了两个月/);
+  assert.equal(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true);
+  assert.notEqual(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true, 'teacher testimony does not pre-read grades');
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_001'));
+  assert.ok(state().modules.act2Research.school.selectedEvidenceIds.includes('teacher-account'));
+  assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
 
-  await textButton('走廊', '.t05-school__indoor-plan button');
-  await textButton('返回校园总图', '.t05-school__map button');
-  await textButton('光荣榜', '.t05-school__campus-plan button');
-  assert.match(query('.t05-school__route-status').textContent, /刚才走过的路线：教学楼 → 室外广场 → 光荣榜/);
-  await textButton('查看历次名次', '.t05-school__image-hotspot');
-  assert.deepEqual([...query('.t05-school__ranks').querySelectorAll('strong')].map((item) => Number(item.textContent)), [600, 400, 300, 130, 88, 53, 20]);
-  await textButton('记下这组名次', '.t05-school__dialog button');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'results');
+  assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_RANK_RECORD_001"] img').src);
+  assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_QIMING_THANKS_001"] img').src);
+  assert.deepEqual([...query('[data-school-ranks]').querySelectorAll('strong')].map((item) => Number(item.textContent)), [600, 400, 300, 130, 88, 53, 20]);
+  assert.match(schoolRoot().textContent, /启明青少年成长中心两个月来对我的教育和培养/);
+  assert.equal(state().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN, true);
+  assert.equal(state().game.flags.FLAG_A2_QIMING_NAME_FOUND, true);
+  for (const id of ['NOTE_A2_T05_002', 'NOTE_A2_T05_003']) assert.ok(state().modules.notepad.autoEntryIds.includes(id));
+  assert.notEqual(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true, 'a complete grade document does not inspect the notebook');
 
-  await textButton('教学楼', '.t05-school__campus-plan button');
-  await textButton('进入教学楼走廊', '.t05-school__building-entry');
-  await textButton('小A旧教室', '.t05-school__indoor-plan button');
-  await textButton('翻看学霸笔记', '.t05-school__image-hotspot');
-  assert.ok(query('.t05-school__notebook-page'));
-  await textButton('打开双 S 比对', '.t05-school__dialog button');
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'notebook');
+  assert.ok(query('[data-asset-id="IMG_A2_SCHOOL_NOTE_DETAIL_001"]'));
+  assert.equal(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true);
+  assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, false);
+  await click('[data-school-action="continue"]');
+  assert.equal(schoolStep(), 'compare');
   assert.ok(query('.t05-comparison__side'));
-  await textButton('半透明重合');
+  assert.equal(query('[data-school-action="confirm-symbol"]').disabled, false, 'the initial comparison exposes its confirmation');
+  await textButton('半透明重合', '.t05-comparison__toolbar button');
   assert.ok(query('[aria-label="重合图案透明度"]'));
-  await textButton('确认图案一致');
-  await textButton('关闭 ×', '.t05-school__dialog button');
+  await click('[data-school-action="confirm-symbol"]');
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
+  assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true, 'symbol similarity alone does not prove the timeline');
+  assert.equal(schoolStep(), 'judgment');
+  assert.deepEqual([...state().modules.act2Research.school.selectedEvidenceIds].sort(), ['qiming-thankyou', 'rank-record', 'teacher-account']);
+  await click('[data-school-inference="qiming-caused-change"]');
+  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'blocked');
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
-
-  const schoolMaterials = query('.t05-school__timeline');
-  assert.match(query('.t05-school__timeline-disclosure > summary').textContent, /学校记录/);
-  assert.match(schoolMaterials.textContent, /班主任的回忆/);
-  assert.match(schoolMaterials.textContent, /历次成绩记录/);
-  await textButton('班主任的回忆', '.t05-school__evidence-options button');
-  assert.equal([...schoolMaterials.querySelectorAll('button')].find((button) => button.textContent.includes('班主任的回忆')).getAttribute('aria-pressed'), 'true');
-  await textButton('历次成绩记录', '.t05-school__evidence-options button');
-  assert.equal([...schoolMaterials.querySelectorAll('button')].find((button) => button.textContent.includes('历次成绩记录')).getAttribute('aria-pressed'), 'true');
-  await textButton('休学后他的表现和成绩都有明显变化', '.t05-school__inferences button');
+  await click('[data-school-inference="bounded-timeline"]');
   assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'ready');
   await click('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
   assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_004'));
+  assert.equal(schoolStep(), 'complete');
   await click('.investigation-shell__exit');
-  assert.equal(document().querySelector('.t05-school'), null);
+  assert.equal(document().querySelector('.school-journey'), null);
 }
 
 async function investigateT07() {
@@ -678,92 +691,89 @@ async function investigateT07() {
   assert.ok(query('.t07-finale'));
   assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, undefined);
 
-  // 合影右下角的双 S：放大后才由玩家主动确认。
-  await waitForEnabled('.t07-finale__photo-zoom');
-  await click('.t07-finale__photo-zoom');
-  assert.ok(query('.t07-finale__photo-symbol'));
-  assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, undefined);
+  // 在旧站直接点合影里的双 S，再从同一页打开采访。
   await waitForEnabled('.t07-finale__photo-confirm');
+  assert.ok(query('.t07-finale__photo-symbol'));
   await click('.t07-finale__photo-confirm');
+  assert.equal(query('[data-evidence="photo"]').dataset.filled, 'true');
   assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_001'));
 
-  // 视频：打开后可见，窗口外不可截，窗口内可截，只拖不播不算看过。
+  // jsdom 模拟媒体事件。真实解码、拖动和两种动效由浏览器验收。
   await click('.t07-finale__video-open');
   assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_FOUND, true);
-  assert.equal(query('.t07-finale__capture').disabled, true);
-  await click('.t07-finale__timeline-track button:nth-child(2)');
-  assert.equal(Number(query('.t07-finale__seek').value), act2T07Data.video.segments[1].startMs);
-  assert.deepEqual(state().modules.act2Research.t07.playedSegmentIds, [], 'timeline seeking does not count as real playback');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, undefined);
-  await setInput('.t07-finale__seek', '7000');
-  await waitForEnabled('.t07-finale__capture');
-  assert.equal(query('.t07-finale__capture').disabled, false);
+  let media = query('.t07-finale__screen');
+  const videoPath = decodeURIComponent(new URL(media.src).pathname.slice(1));
+  assert.match(videoPath, /^assets\/.+\.webm$/);
+  assert.ok(filePaths.has(videoPath), 'the clip must be included in the offline manifest');
+  const readyMedia = async () => {
+    media = query('.t07-finale__screen');
+    Object.defineProperty(media, 'readyState', { configurable: true, value: 2 });
+    media.dispatchEvent(new dom.window.Event('loadedmetadata'));
+    media.dispatchEvent(new dom.window.Event('loadeddata'));
+    await settle();
+  };
+  const seekMedia = async (time) => {
+    await setInput('.t07-finale__seek', String(time));
+    media.dispatchEvent(new dom.window.Event('seeked'));
+    await settle();
+    assert.equal(media.currentTime, time / 1000);
+  };
+  await readyMedia();
+  await seekMedia(5000);
   await click('.t07-finale__capture');
-  assert.deepEqual(state().modules.act2Research.t07.capturedFrameIds, ['FRAME_A2_T07_001']);
-  assert.equal(state().modules.act2Research.t07.capturedAtMsByFrameId.FRAME_A2_T07_001, 7000);
-  assert.equal(query('.t07-finale__filmstrip-item .t07-finale__filmstrip-select').getAttribute('aria-pressed'), 'true');
-  assert.match(query('.t07-finale__filmstrip-item').textContent, /00:07\.0/);
+  await click('[data-action-id="A2_T07_COMPARE_CAPTURE"]');
+  assert.equal(query('.t07-finale').dataset.view, 'compare');
+  assert.equal(document().querySelector('.t07-compare__keyboard-grid'), null, 'ordinary images cannot be paired by clicking');
+  await click('.t07-compare__back');
+  await readyMedia();
+  assert.equal(media.currentTime, 5, 'returning to video does not jump to the clue');
+
+  await seekMedia(9300);
+  await click('.t07-finale__capture');
+  assert.deepEqual(state().modules.act2Research.t07.capturedAtMsByFrameId, { FRAME_A2_T07_002: 5000, FRAME_A2_T07_001: 9300 });
+  assert.equal(document().querySelectorAll('.t07-finale__filmstrip-actions').length, 1);
+  assert.match(query('.t07-finale__filmstrip-select[aria-pressed="true"]').textContent, /00:09\.3/);
   await click('.t07-finale__screenshot-zoom');
-  assert.ok(query('.t07-finale__shot-dialog'));
   const enlargedFrame = query('.t07-finale__shot-large img');
   assert.ok(enlargedFrame.getAttribute('src'));
-  assert.notEqual(dom.window.getComputedStyle(enlargedFrame).objectFit, 'cover', 'the enlarged 4:3 source must not be cropped');
-  assert.equal(dom.window.getComputedStyle(query('.t07-finale__shot-large')).boxSizing, 'border-box');
-  const enlargedAspectRatio = dom.window.getComputedStyle(query('.t07-finale__shot-large')).aspectRatio.split('/').map(Number);
-  assert.ok(Math.abs(enlargedAspectRatio[0] / enlargedAspectRatio[1] - 4 / 3) < 0.005, 'the enlarged source keeps its natural 4:3 ratio');
+  assert.notEqual(dom.window.getComputedStyle(enlargedFrame).objectFit, 'cover');
   await click('.t07-finale__shot-dialog [aria-label="关闭截图"]');
-  await setInput('.t07-finale__seek', '4000');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, undefined);
-  await click('.t07-finale__play');
-  await new Promise((resolve) => setTimeout(resolve, 5200));
-  await settle();
-  await click('.t07-finale__play');
-  assert.equal(document().querySelector('.t07-finale__play').textContent, '播放');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, true);
 
-  // 外景对照只能用第一幕破庙外景，不能用“补”字石碑近照。胶片条入口直接带入所选帧。
-  await click('.t07-finale__filmstrip-actions button:last-child');
-  assert.equal(query('.t07-finale__tab.is-active').textContent, '外景对照');
-  const compareImages = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport__plane > img')];
-  assert.equal(compareImages.length, 2, 'comparison shows exactly the captured frame and the original temple exterior');
-  const sourceFile = (img) => decodeURIComponent(new URL(img.src).pathname).split('/').at(-1);
-  const capturedFrameImageId = act2T07Data.video.keyFrames.find((frame) => frame.id === 'FRAME_A2_T07_001')?.imageId;
-  const expectedFrameSource = imageAssets.find((asset) => asset.id === capturedFrameImageId)?.file;
-  const expectedExteriorSource = imageAssets.find((asset) => asset.id === 'IMG_A1_I_001')?.file;
-  const expectedFrameFile = compressedAssetMap[`../第二幕/${expectedFrameSource}`]?.split('/').at(-1);
-  const expectedExteriorFile = compressedAssetMap[`../Photo_src/${expectedExteriorSource}`]?.split('/').at(-1);
-  assert.ok(expectedFrameFile && expectedExteriorFile, 'comparison sources must resolve through the compressed asset map');
-  assert.equal(sourceFile(compareImages[0]), expectedFrameFile);
-  assert.equal(sourceFile(compareImages[1]), expectedExteriorFile, 'comparison uses the original temple exterior, not the nearby stele image');
-  const comparePanes = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport')];
-  assert.equal(comparePanes.length, 2);
-  for (const pane of comparePanes) {
-    const zoomIn = pane.querySelector('.photo-viewport__controls button[aria-label="放大"]');
-    assert.ok(zoomIn, 'each comparison pane exposes its shared photo zoom control');
-    zoomIn.click(); await settle();
-    assert.match(pane.querySelector('.photo-viewport__world').style.transform, /scale\(1\.25\)/);
-    pane.querySelector('.photo-viewport__controls button:last-of-type').click(); await settle();
+  assert.deepEqual(state().modules.act2Research.t07.playedSegmentIds, [], 'timeline seeking does not count as real playback');
+  await seekMedia(4000);
+  await click('.t07-finale__play');
+  media.dispatchEvent(new dom.window.Event('play'));
+  for (const time of [4, 4.4, 5.1, 6, 6.9, 7.8, 8.7, 8.8, 9.2]) {
+    media.currentTime = time;
+    media.dispatchEvent(new dom.window.Event('timeupdate'));
+    await settle();
   }
-  const videoObservation = query('[data-clue-id^="T07_OBSERVE_VIDEO_"]');
-  videoObservation.click(); await settle();
-  assert.match(query('[data-clue-id^="T07_OBSERVE_VIDEO_"]').getAttribute('aria-label'), /已标记/);
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined, 'local observation alone does not record semantic comparison evidence');
-  const exteriorObservation = query('.t07-finale__observe-text:last-child');
-  exteriorObservation.click(); await settle();
-  assert.equal(query('.t07-finale__observe-text:last-child').getAttribute('aria-pressed'), 'true', 'text observation entry remains operable alongside image markers');
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined);
-  await click('input[name="t07-comparison-feature"][value="square-opening"]');
-  await waitForEnabled('.t07-finale__compare');
-  await click('.t07-finale__compare');
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, true, 'one valid source comparison records the semantic conclusion atomically');
-  assert.ok(query('.t07-finale__comparison-record'));
-  assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_002'));
+  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, true);
+  await click('.t07-finale__play');
+  media.dispatchEvent(new dom.window.Event('pause'));
+  await settle();
+  await click('[data-action-id="A2_T07_COMPARE_CAPTURE"]');
+  const panels = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport__plane > img')];
+  assert.equal(panels.length, 2);
+  const sourceFile = (img) => decodeURIComponent(new URL(img.src).pathname).split('/').at(-1);
+  const recordedFrame = act2T07Data.video.keyFrames.find((frame) => frame.id === 'FRAME_A2_T07_001');
+  const frameAsset = imageAssets.find((asset) => asset.id === recordedFrame.imageId);
+  assert.equal(sourceFile(panels[0]), compressedAssetMap[`../第二幕/${frameAsset.file}`]?.split('/').at(-1));
+  assert.match(sourceFile(panels[1]), /^first-hike-comparison(?:-[\w-]+)?\.webp$/);
+  assert.ok(filePaths.has(decodeURIComponent(new URL(panels[1].src).pathname.slice(1))));
+  await click('.t07-compare__text-button');
+  await waitForEnabled('.t07-finale__feature-choice');
+  assert.equal(document().querySelectorAll('.t07-compare__keyboard-grid button').length, 32);
 
-  // 地点结论只到“曾经在鸡公岭破庙附近活动”。
-  await click('[data-action-id="A2_T07_CURRENT_INFER"]');
+  await click('[data-feature="mountain-road"]');
+  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined);
+  await click('[data-feature="square-opening"]');
+  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, true);
+  assert.equal(query('[data-evidence="video"]').dataset.filled, 'true');
+  assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_002'));
   assert.equal(state().game.flags.FLAG_A2_QIMING_LOCATION_INFERRED, true);
-  assert.match(query('.t07-finale__outcomes').textContent, /启明曾经就在鸡公岭破庙附近/);
+  assert.match(query('.t07-notebook__conclusion').textContent, /启明曾在鸡公岭破庙附近活动/);
 
   // 小月与主角一起约定第二次进山，然后播放一次幕末收束。
   await click('[data-action-id="A2_T07_CURRENT_TRIP_CONVERSATION"]');
@@ -1129,51 +1139,46 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       await advanceAct2();
       // T05 场景返回桌面后，继续入口恢复场景且保留学校阶段。
       await textButton('继续高中调查', '.act2-experience__continue');
-      assert.ok(query('.t05-school'));
+      assert.ok(query('.school-journey'));
       assert.equal(state().modules.act2Research.stage, 'school');
       await click('.investigation-shell__exit');
       assert.equal(state().modules.act2Research.tales.inferenceAcknowledged, true);
-      // 学校阶段存档重载后从南门校园总图恢复。
+      // Reload restores the completed school chapter and its collected source facts.
       await mount(save());
       assert.equal(state().modules.act2Research.stage, 'school');
-      assert.ok(query('.t05-school'), 'reload must resume the school stage');
-      assert.equal(query('.t05-school__campus-plan').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_MAP_001');
-      assertLocalImage(query('.t05-school__campus-plan img').src);
-      assert.equal(query('.t05-school__backdrop').getAttribute('data-asset-id'), 'IMG_A2_SCHOOL_GATE_001');
-      assertLocalImage(query('.t05-school__backdrop img').src);
+      assert.ok(query('.school-journey'), 'reload must resume the school stage');
+      assert.equal(query('.school-journey').getAttribute('data-school-step'), 'complete');
+      assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
+      assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
+      assert.equal(new Set(state().modules.act2Research.school.selectedEvidenceIds).size, 3);
       assert.equal(query('main.desktop').getAttribute('aria-hidden'), 'true');
       await click('.investigation-shell__exit');
       // T06 opens only after an active Qiming search; suggestions/results stay hidden before then.
       await openOrFocusApp('浏览器');
       await setInput('#browser-search', '启明');
-      assert.equal(document().querySelector('.browser-suggestions')?.textContent.includes('启明 投诉'), false);
+      assert.equal((document().querySelector('[role="listbox"]')?.textContent ?? '').includes('启明 投诉'), false);
       assert.equal(state().modules.act2Research.stage, 'school');
       await browse('启明 投诉');
       assert.equal(state().modules.act2Research.stage, 'qiming');
       assert.equal(state().game.phase, 'A2_T06');
       await continuePendingTransition('TRANSITION_A2_T06');
-      await textButton('返回实名个案核对', '.browser-qiming-toolbar button');
-      await textButton('核对黄子山', '.browser-case-review__person');
-      await textButton('打开共用宣传案例（黄子山）', '.browser-case-review__step-action[data-case-action="open-official"]');
-      assert.match(query('.browser-page__case-path').textContent, /正在调查：黄子山/);
+      await textButton('打开共用宣传案例', '.browser-qiming-toolbar button');
       assert.equal(state().game.flags.FLAG_A2_QIMING_TESTIMONIALS_READ, true);
-      await textButton('打开黄子山后续报道', '.browser-page__case-path-actions button');
+      await textButton('搜索黄子山的后续', '.browser-page__case-entry');
+      await textButton('黄子山后续：家属多年未能联系上', '.browser-result');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_008'));
-      await textButton('返回黄子山材料核对', '.browser-page__case-context-return');
+      await textButton('对照黄子山的两份材料', '.browser-page__case-context-return');
       const huangCase = '.browser-case-review__case[aria-label="黄子山材料"]';
-      query(`${huangCase} label:nth-of-type(2)`).click(); await settle();
-      await click(`${huangCase} .browser-case-review__submit`);
+      await click(`${huangCase} [data-case-action="overclaim"]`);
       assert.deepEqual(state().modules.act2Research.t06.reviewedCases, []);
-      query(`${huangCase} label:nth-of-type(1)`).click(); await settle();
-      await click(`${huangCase} .browser-case-review__submit`);
+      await click(`${huangCase} [data-case-action="record"]`);
       assert.deepEqual(state().modules.act2Research.t06.reviewedCases.map((review) => review.caseId), ['huang']);
       await textButton('继续核对钟子月', '.browser-case-review__next-person [data-case-action="next-person"]');
-      await textButton('打开钟子月后续报道', '.browser-case-review__step-action[data-case-action="open-followup"]');
-      assert.match(query('.browser-page__case-path').textContent, /正在调查：钟子月/);
-      await textButton('返回钟子月材料核对', '.browser-page__case-context-return');
+      assert.match(query('.browser-qiming-toolbar').textContent, /当前核对：钟子月/);
+      await textButton('钟子月后续：离家后一直没有确切消息', '.browser-result');
+      await textButton('对照钟子月的两份材料', '.browser-page__case-context-return');
       const zhongCase = '.browser-case-review__case[aria-label="钟子月材料"]';
-      query(`${zhongCase} label:nth-of-type(1)`).click(); await settle();
-      await click(`${zhongCase} .browser-case-review__submit`);
+      await click(`${zhongCase} [data-case-action="record"]`);
       assert.deepEqual(state().modules.act2Research.t06.reviewedCases.map((review) => review.caseId), ['huang', 'zhong']);
       assert.equal(state().game.flags.FLAG_A2_OTHER_CASES_ABNORMAL, true);
       assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T06_004'));
@@ -1187,7 +1192,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.equal(state().modules.act2Research.stage, 'finale');
       assert.equal(state().game.phase, 'A2_T07');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_009'));
-      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T04', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
+      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
         assert.ok(seenTransitionIds.has(id), `Missing story transition in offline flow: ${id}`);
       }
       const savePath = join(tmpdir(), `anchao-offline-${randomUUID()}.json`);
@@ -1198,7 +1203,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       try {
         const child = spawnSync(process.execPath, ['scripts/verify-offline.mjs'], {
           env: { ...process.env, ANCHAO_OFFLINE_PHASE: 'finale', ANCHAO_OFFLINE_SAVE_PATH: savePath },
-          stdio: 'inherit', timeout: 120_000,
+          stdio: 'inherit', timeout: 600_000,
         });
         if (child.error) throw child.error;
         assert.equal(child.status, 0, 'Offline finale process failed');

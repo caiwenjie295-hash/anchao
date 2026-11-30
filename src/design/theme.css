@@ -1,0 +1,340 @@
+/* Theme variables are local to scenes and native app content. The virtual OS
+   keeps the original root tokens and browser defaults from styles.css. */
+:where(.app-window .wechat-app, .app-window .mail-app, .app-window .browser-app,
+  .app-window .notepad-app, .app-window .explorer-app, .app-window .photos-app,
+  .investigation-shell, .investigation-progress, .chapter-navigation:not(.chapter-navigation--taskbar),
+  .story-transition) {
+  color-scheme: light;
+  --ui-page: #e9e8e1;
+  --ui-surface: #fbfaf5;
+  --ui-surface-muted: #efede5;
+  --ui-text: #202b31;
+  --ui-text-muted: #59666a;
+  --ui-border: #c9c8be;
+  --ui-interactive-border: #78868a;
+  --ui-accent: #8b6d3d;
+  --ui-accent-soft: #eee6d5;
+  --ui-danger: #a8493f;
+  --ui-success: #45614e;
+  --anchao-accent: #b69456;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-reader: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --ink-950: #08131c;
+  --ink-900: #0d1c27;
+  --ink-800: #162936;
+  --ink-700: #263c47;
+  --brass-500: #b69456;
+  --paper-100: #fbfaf5;
+}
+/* Opening and scene transitions use editorial spacing, a real photo, and a paper edge. */
+.story-transition {
+  color: #efeee8;
+  background: radial-gradient(ellipse at 80% 50%, #1a2b34 0%, #101b22 38%, #071019 100%);
+  font-family: var(--font-reader);
+}
+.story-transition::before {
+  position: absolute;
+  inset: 26px;
+  border: 1px solid rgb(194 170 117 / 17%);
+  pointer-events: none;
+  content: "";
+}
+.story-transition__content { position: relative; width: min(680px, 100%); }
+.story-transition__eyebrow { color: #c2a56a; font: 12px/1.5 var(--font-ui); letter-spacing: .24em; }
+.story-transition h1 { margin-bottom: 27px; color: #f2eee2; font-weight: 500; letter-spacing: .2em; }
+.story-transition__copy { max-width: 42em; }
+.story-transition__copy p { color: #d6d8d2; font-size: clamp(17px, 1.55vw, 20px); line-height: 1.95; }
+.story-transition button {
+  min-height: 48px;
+  border-color: #aa8c55;
+  border-radius: 2px;
+  color: #f5f0e2;
+  background: #71592f;
+  box-shadow: 0 3px 0 #493b27;
+  font: 13px var(--font-ui);
+  letter-spacing: .08em;
+}
+.story-transition button:hover { background: #856b3d; }
+.story-transition button:active { transform: translateY(2px); box-shadow: 0 1px 0 #493b27; }
+.story-transition-launch { border-color: #b9a777; border-radius: 2px; color: #23323a; background: #f2eee2f2; }
+.story-transition-launch button { border-color: #73592f; border-radius: 2px; background: #73592f; }
+.scene-polish-opening-prelude {
+  background:
+    linear-gradient(90deg, rgb(7 15 21 / 82%) 0%, rgb(9 18 24 / 73%) 46%, rgb(8 16 21 / 55%) 100%),
+    url("../assets/compressed/Photo_src/鸡公岭_旧林道.webp") center / cover,
+    #0b1720;
+}
+.scene-polish-opening-prelude .story-transition__content {
+  display: grid;
+  width: min(1100px, 100%);
+  grid-template-columns: minmax(0, 1.06fr) minmax(280px, .94fr);
+  grid-template-areas: "eyebrow image" "title image" "copy image" "time image" "action image";
+  align-content: center;
+  align-items: start;
+  column-gap: clamp(32px, 7vw, 96px);
+}
+.scene-polish-opening-prelude .story-transition__content::before {
+  grid-area: image;
+  grid-row: 1 / span 5;
+  min-height: min(66vh, 610px);
+  border: 1px solid rgb(212 190 139 / 48%);
+  background:
+    linear-gradient(180deg, rgb(12 27 35 / 5%), rgb(8 15 19 / 26%)),
+    url("../assets/compressed/Photo_src/鸡公岭_旧林道.webp") center / cover;
+  box-shadow: 0 26px 70px rgb(0 0 0 / 35%), inset 0 0 0 8px rgb(10 21 26 / 72%);
+  content: "";
+}
+.scene-polish-opening-prelude .story-transition__eyebrow { grid-area: eyebrow; margin-top: 8px; }
+.scene-polish-opening-prelude h1 { grid-area: title; align-self: end; font-size: clamp(3.4rem, 8vw, 6.5rem); line-height: 1.05; }
+.scene-polish-opening-prelude .story-transition__copy { grid-area: copy; }
+.scene-polish-opening-prelude .scene-polish-opening-prelude__time { grid-area: time; margin-top: 4px; color: #c3ab77; font: 12px/1.6 var(--font-ui); letter-spacing: .08em; }
+.scene-polish-opening-prelude .story-transition__content > button { grid-area: action; justify-self: start; margin-top: 28px; }
+
+/* Chapter choices and progress drawer become part of the same material system. */
+.chapter-navigation:not(.chapter-navigation--taskbar) { color: #edf0e9; }
+.investigation-shell .chapter-navigation__trigger { border-color: #8d805f; border-radius: 2px; background: rgb(17 34 44 / 94%); box-shadow: 0 7px 22px #0005; }
+.investigation-shell .chapter-navigation__trigger:hover, .investigation-shell .chapter-navigation__trigger:focus-visible { border-color: #d3b878; background: #2b414b; outline-color: #d3b878; }
+.chapter-navigation__menu { border-color: #88764e; border-radius: 2px; background: #10212bf7; box-shadow: 0 24px 70px #0009; }
+.chapter-navigation__menu h2 { font-family: var(--font-reader); font-size: 1.25rem; font-weight: 500; }
+.chapter-navigation__menu p { color: #c5cbc5; }
+.chapter-navigation__music, .chapter-navigation__wait, .chapter-navigation__prefetch-row { border-radius: 2px; border-color: #465d66; background: #142832; }
+.chapter-navigation__choice, .chapter-navigation__music-toggle, .chapter-navigation__music-retry, .chapter-navigation__wait-actions button, .chapter-navigation__close { border-radius: 2px; border-color: #596e73; background: #203842; }
+.chapter-navigation__choice:not(:disabled):hover, .chapter-navigation__choice:not(:disabled):focus-visible,
+.chapter-navigation__music-toggle:hover, .chapter-navigation__music-retry:hover { background: #304a51; }
+.chapter-navigation__choice[aria-current="true"], .chapter-navigation__choice[aria-pressed="true"] { border-color: #bc9b5c; box-shadow: inset 3px 0 #bc9b5c; }
+.chapter-navigation__confirmation { border-color: #967c4b; border-radius: 2px; background: #14252e; }
+.chapter-navigation__confirmation-actions button { border-radius: 2px; background: #30444a; }
+.chapter-navigation__menu-backdrop { background: rgb(4 10 14 / 70%); backdrop-filter: blur(5px); }
+.investigation-progress {
+  border-left-color: #867653;
+  color: #263138;
+  background: #f3f1e8;
+  box-shadow: -20px 0 60px rgb(0 8 13 / 28%);
+}
+.investigation-progress::backdrop { background: rgb(5 14 20 / 56%); backdrop-filter: blur(3px); }
+.investigation-progress__header { border-bottom-color: #d1cbb9; background: #f9f7ef; }
+.investigation-progress__header p { color: #806a40; }
+.investigation-progress__header h2 { color: #1c2d35; font-family: var(--font-reader); font-size: 22px; font-weight: 500; }
+.investigation-progress__body section, .investigation-progress__facts { border-color: #d7d1c3; border-radius: 2px; background: #fbfaf5; box-shadow: 0 1px 2px #101b2010; }
+.investigation-progress__body h3 { color: #46585f; }
+.investigation-progress__current .investigation-progress__next-action { border-left-color: #9b7a43; border-radius: 0; color: #344148; background: #eee7d7; }
+.investigation-progress__open-app { border-color: #72592e; border-radius: 2px; background: #72592e; box-shadow: 0 2px 0 #503e25; }
+.investigation-progress__open-app:hover { background: #5f4929; }
+.investigation-progress__route-node { border-left-color: #b9b4a5; border-radius: 0; background: #f0eee6; }
+.investigation-progress__route-node--complete { border-left-color: #5b735d; }
+.investigation-progress__route-node--current { border-left-color: #a48043; background: #eee7d8; }
+.investigation-progress__route-node--upcoming { background: #f7f6f0; }
+.investigation-progress__route-node--current .investigation-progress__route-status { color: #745b31; }
+.investigation-progress__route-node--current .investigation-progress__route-status::before { border-color: #ad8a4d; box-shadow: 0 0 0 3px #e4d6b7; }
+.investigation-progress__facts li { border-color: #e0dccf; border-radius: 0; background: #f8f6ef; }
+.investigation-progress__close, .investigation-progress-trigger { border-color: #7c8178; border-radius: 2px; color: #27383e; background: #f7f5ed; }
+.investigation-progress-trigger:hover { background: #ebe4d3; }
+
+/* Evidence shell: dark title rail, pale work surface, brass primary actions. */
+.investigation-shell {
+  color: #263239;
+  background: #eeede6;
+  font-family: var(--font-ui);
+}
+.investigation-shell__header {
+  min-height: 54px;
+  padding: 8px clamp(14px, 2.4vw, 28px);
+  border-bottom-color: #253943;
+  color: #f3efe4;
+  background: linear-gradient(180deg, #203742, #142a35);
+}
+.investigation-shell__place p { color: #c5a96e; font-size: .7rem; letter-spacing: .12em; }
+.investigation-shell__place h1 { color: #f3efe4; font-family: var(--font-reader); font-size: clamp(1.15rem, 2.1vw, 1.55rem); font-weight: 500; letter-spacing: .035em; }
+.investigation-shell__place span { color: #c2cecc; }
+.investigation-shell .investigation-shell__exit,
+.investigation-shell .investigation-progress-trigger {
+  min-height: 44px;
+  border: 1px solid #7b8172;
+  border-radius: 2px;
+  color: #ede9dc;
+  background: #243c45;
+}
+.investigation-shell .investigation-shell__exit:hover,
+.investigation-shell .investigation-progress-trigger:hover { color: #fff; background: #34515a; }
+.investigation-shell__goal { padding: 10px clamp(14px, 2.4vw, 28px); border-bottom-color: #d1cbb9; background: #f7f5ed; }
+.investigation-shell__goal strong { color: #806a40; font-size: .75rem; letter-spacing: .05em; }
+.investigation-shell__goal span { color: #2f3d42; }
+.investigation-shell__scene { background: #f2f0e8; }
+.investigation-shell__operations { padding: 8px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-top-color: #263b43; background: #152a34; }
+.investigation-shell__operations .investigation-navigation__title { color: #c8c9be; }
+.investigation-shell .investigation-navigation__action { min-height: 46px; border-radius: 2px; }
+.investigation-shell .investigation-navigation__action--ready { border-color: #a2834a; color: #fffaf0; background: #80663a; box-shadow: 0 2px 0 #564326; }
+.investigation-shell .investigation-navigation__action--ready:hover:not(:disabled) { border-color: #c1a266; background: #927848; }
+.investigation-shell .investigation-navigation__action--blocked { border-color: #718087; color: #e5e7e0; background: #203640; }
+.investigation-shell .investigation-navigation__action--completed { border-color: #52696e; color: #bcc6c2; background: #1d333d; }
+.investigation-navigation__reason { border-left-color: #b19158; background: #f7f4eb; }
+.investigation-shell__status { border-top-color: #d1cbb9; color: #3a5143; background: #e7ece3; }
+.investigation-shell--reading .investigation-shell__scene,
+.investigation-shell--memory .investigation-shell__scene { background: #eee9dc; }
+.investigation-shell--reading .investigation-shell__goal,
+.investigation-shell--memory .investigation-shell__goal { background: #f7f3e9; }
+
+.investigation-shell--act3-photo-stage { background: #0d1d27; }
+.investigation-shell--act3-photo-stage .investigation-shell__header { min-height: 52px; padding: 5px clamp(12px, 2vw, 24px); }
+.investigation-shell--act3-photo-stage .investigation-shell__scene { background: #0a1720; }
+.investigation-shell--act3-photo-stage .investigation-shell__operations { padding-inline: max(12px, env(safe-area-inset-right)); }
+.investigation-shell--act3-photo-stage .investigation-navigation__photo-pair .investigation-navigation__action,
+.investigation-shell--act3-photo-stage .investigation-navigation__photo-empty,
+.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary { border-radius: 2px; }
+.investigation-shell--act3-photo-stage .investigation-navigation__photo-pair .investigation-navigation__action[data-action-emphasis="secondary"] { border-color: #65777c; color: #e4e8e1; background: #203640; }
+.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary { border-color: #91805c; color: #eee7d5; background: #203740; }
+.investigation-shell--act3-photo-stage .investigation-navigation__other-actions[open] > .investigation-navigation__actions { border-color: #8c7b55; border-radius: 2px; background: #122832f7; }
+.investigation-shell--act3-photo-stage .investigation-shell__status { border-top-color: #394d54; color: #d0d8d2; background: #162b35; }
+.investigation-shell--act3-photo-stage .photo-viewport__frame { background: #07131c; }
+.investigation-shell--act3-photo-stage .photo-viewport__controls { border: 1px solid rgb(195 166 107 / 52%); border-radius: 2px; background: rgb(10 23 31 / 88%); }
+.investigation-shell--act3-photo-stage .photo-viewport__controls button { border-color: #65777c !important; border-radius: 2px !important; color: #f0ede4 !important; background: #233b45 !important; }
+.investigation-shell--act3-photo-stage .photo-viewport__marker--region { border-color: rgb(224 190 116 / 82%) !important; }
+.investigation-shell--act3-photo-stage .investigation-shell__photo-help > summary,
+.investigation-shell--act3-photo-stage .investigation-shell__photo-tools > summary { border-color: #8d805f; border-radius: 2px; color: #eee9dc; background: #1d333d; }
+.investigation-shell--act3-photo-stage .investigation-shell__photo-help-panel,
+.investigation-shell--act3-photo-stage .investigation-shell__photo-tools-panel { border-color: #91805c; border-radius: 2px; background: rgb(248 246 238 / 98%); }
+.investigation-detail__backdrop { background: rgb(4 12 17 / 72%); backdrop-filter: blur(4px); }
+.investigation-detail { border-color: #a28a5c; border-radius: 2px; background: #f7f4eb; box-shadow: 0 28px 90px #0008; }
+.investigation-detail__header h2 { font-family: var(--font-reader); font-size: clamp(1.2rem, 2.7vw, 1.65rem); font-weight: 500; }
+.investigation-detail__header button { border-radius: 2px; }
+
+/* Button roles stay legible across tools: filled brass is the primary action,
+   paper is secondary, and compact controls retain a full touch target. */
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(.wechat-conversation):not(.mail-row__open):not(.browser-tab__select):not(.browser-tab__close):not(.browser-result):not(.photo-file):not(:where(.browser-toolbar button, .browser-tabs button, .chacha-search button, .chacha-results__header button, .browser-page--qiming button, .browser-qiming-workspace button)) {
+  min-height: 44px;
+  border-radius: 2px;
+  transition: color 130ms ease, border-color 130ms ease, background-color 130ms ease, box-shadow 130ms ease, transform 130ms ease;
+}
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:not(:disabled):active { transform: translateY(1px); }
+.app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button:disabled { opacity: 1; cursor: not-allowed; }
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type) {
+  border: 1px solid #b7b4a7;
+  color: #344248;
+  background: #f8f7f1;
+}
+.app-window :is(.wechat-chat__history-button, .mail-toolbar__actions button, .mail-folders-toggle, .mail-star, .explorer-app aside > button, .photo-zoom-controls button, .photo-controls__heading button, .photo-discovery button:first-of-type):hover:not(:disabled) {
+  border-color: #9a7a46;
+  color: #2e3b40;
+  background: #eee7d8;
+}
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child) {
+  min-height: 46px;
+  border: 1px solid #7a6032;
+  border-radius: 2px;
+  color: #fffaf0;
+  background: #7a6032;
+  box-shadow: 0 2px 0 #4f3f27;
+  font-weight: 650;
+}
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):hover:not(:disabled) { border-color: #927547; background: #8b7040; }
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue, .photo-discovery button:last-child):active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.app-window :is(.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button, .investigation-hub__continue):disabled { border-color: #c5c1b5; color: #687274; background: #e9e7df; box-shadow: none; }
+.app-window .debug-reset__danger,
+.chapter-navigation__confirmation-actions .chapter-navigation__danger {
+  min-height: 44px;
+  border: 1px solid #8d3e35;
+  border-radius: 2px;
+  color: #fff7f2;
+  background: #8d3e35;
+  box-shadow: 0 2px 0 #5c2c27;
+}
+.app-window .debug-reset__danger:hover, .chapter-navigation__confirmation-actions .chapter-navigation__danger:hover { background: #a64b40; }
+.app-window .debug-reset__danger:active, .chapter-navigation__confirmation-actions .chapter-navigation__danger:active { transform: translateY(2px); box-shadow: none; }
+.mail-row__open { min-height: 52px; border: 0; border-radius: 0; background: transparent; }
+.browser-tab { min-height: 44px; }
+.browser-tab__select { min-height: 44px; }
+.browser-tab__close { min-width: 36px; min-height: 44px; border: 0; background: transparent; }
+.browser-new-tab { width: 44px; min-height: 44px; }
+.mail-star { min-width: 44px; min-height: 44px; }
+.photo-file { min-height: 44px; border-radius: 2px; }
+.photo-file:active { transform: scale(.99); }
+.investigation-shell .investigation-navigation__action--ready:active:not(:disabled),
+.investigation-shell .investigation-shell__exit:active,
+.investigation-shell .investigation-progress-trigger:active,
+.investigation-progress__open-app:active,
+.investigation-shell .chapter-navigation__trigger:active,
+.chapter-navigation__choice:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 transparent; }
+
+/* The progress drawer uses a route and editorial dividers instead of nested cards. */
+.investigation-progress__body section, .investigation-progress__facts {
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid #d2ccbd;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.investigation-progress__body h3 { margin-bottom: 7px; }
+.investigation-progress__route ol { gap: 0; }
+.investigation-progress__route ol::before { left: 4px; border-left-color: #bdb6a5; }
+.investigation-progress__route-node {
+  grid-template-columns: 94px minmax(0, 1fr);
+  gap: 9px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid #ded9cc;
+  background: transparent;
+}
+.investigation-progress__route-node--current { border-bottom-color: #c4b184; background: linear-gradient(90deg, #eee6d4 0%, transparent 76%); }
+.investigation-progress__facts li { padding: 10px 0; border: 0; border-bottom: 1px solid #e0dccf; border-radius: 0; background: transparent; }
+.chapter-navigation__music { padding-inline: 0; border: 0; border-bottom: 1px solid #52666b; border-radius: 0; background: transparent; }
+.chapter-navigation__wait, .chapter-navigation__prefetch-row { border-radius: 0; }
+.chapter-navigation__choice { min-height: 48px; border-radius: 2px; }
+
+/* Layered opening: the photo arrives first, then the title and readable copy. */
+.scene-polish-opening-prelude .story-transition__content::before { animation: opening-photo-reveal 620ms cubic-bezier(.18,.76,.25,1) both; }
+.scene-polish-opening-prelude .story-transition__eyebrow { animation: opening-copy-reveal 360ms ease-out 90ms both; }
+.scene-polish-opening-prelude h1 { animation: opening-title-reveal 520ms cubic-bezier(.18,.76,.25,1) 150ms both; }
+.scene-polish-opening-prelude .story-transition__copy { animation: opening-copy-reveal 460ms ease-out 280ms both; }
+.scene-polish-opening-prelude .scene-polish-opening-prelude__time { animation: opening-copy-reveal 360ms ease-out 360ms both; }
+.scene-polish-opening-prelude .story-transition__content > button { animation: opening-copy-reveal 360ms ease-out 420ms both; }
+@keyframes opening-photo-reveal { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes opening-title-reveal { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes opening-copy-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 900px) {
+  .scene-polish-opening-prelude .story-transition__content { grid-template-columns: minmax(0, 1fr) minmax(210px, .8fr); column-gap: 28px; }
+}
+@media (max-width: 600px) {
+  .investigation-shell__header { padding-inline: 10px; }
+  .investigation-shell__operations { padding-inline: 8px; }
+  .investigation-shell--act3-photo-stage .investigation-shell__header { min-height: 50px; }
+  .scene-polish-opening-prelude { align-items: start; padding: max(28px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+  .scene-polish-opening-prelude .story-transition__content { grid-template-columns: minmax(0, 1fr); grid-template-areas: "image" "eyebrow" "title" "copy" "time" "action"; row-gap: 0; }
+  .scene-polish-opening-prelude .story-transition__content::before { grid-column: 1; grid-row: 1; min-height: min(30dvh, 230px); margin-bottom: 24px; }
+  .scene-polish-opening-prelude .story-transition__eyebrow { margin: 0 0 8px; }
+  .scene-polish-opening-prelude h1 { margin-bottom: 16px; font-size: clamp(3rem, 16vw, 5rem); }
+  .scene-polish-opening-prelude .story-transition__copy p { margin-bottom: 10px; font-size: 16px; line-height: 1.75; }
+  .scene-polish-opening-prelude .story-transition__content > button { margin-top: 18px; }
+  .story-transition::before { inset: 9px; }
+}
+
+@media (max-width: 600px) {
+  .investigation-shell__header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding-inline: 10px; }
+  .investigation-shell__place { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+  .investigation-shell__place p { flex: 0 0 auto; }
+  .investigation-shell__place h1 { min-width: 0; flex: 0 1 auto; }
+  .investigation-shell__place span { min-width: 0; flex: 1 1 100%; }
+  .investigation-shell__header-actions { display: flex; width: 100%; min-width: 0; flex-direction: row; align-items: stretch; justify-content: flex-end; gap: 6px; }
+  .investigation-shell__header-actions > * { min-width: 0; flex: 1 1 0; }
+  .investigation-shell__header-actions .investigation-progress-trigger,
+  .investigation-shell__header-actions .investigation-shell__exit,
+  .investigation-shell__header-actions .chapter-navigation__trigger { width: 100%; min-width: 0; min-height: 44px; padding: 5px 7px; font-size: 11px; line-height: 1.2; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-window :is(.wechat-app, .mail-app, .browser-app, .notepad-app, .explorer-app, .photos-app) button,
+  .investigation-shell button, .investigation-progress__open-app,
+  .chapter-navigation__menu button, .chapter-navigation__choice,
+  .story-transition button, .photo-file,
+  .scene-polish-opening-prelude .story-transition__content::before,
+  .scene-polish-opening-prelude .story-transition__eyebrow,
+  .scene-polish-opening-prelude h1,
+  .scene-polish-opening-prelude .story-transition__copy,
+  .scene-polish-opening-prelude .scene-polish-opening-prelude__time,
+  .scene-polish-opening-prelude .story-transition__content > button {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}

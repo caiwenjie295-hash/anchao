@@ -3,6 +3,18 @@ import { hydrateState } from '../../../src/core/saveManager';
 import { buildCheckpoint, FIXTURE_MODES } from './fixtureCheckpoints';
 
 describe('whole-App legal fixture checkpoints', () => {
+  it('preserves the completed first-act photo discovery in Act 2 entries without completing their current investigation', () => {
+    for (const mode of ['bridge', 'library', 'tales', 'school'] as const) {
+      const state = hydrateState(JSON.parse(JSON.stringify(buildCheckpoint(mode))));
+      expect(state.game.flags.FLAG_A1_SS_FOUND, mode).toBe(true);
+      expect(state.game.flags.FLAG_A2_SCHOOL_SS_FOUND, mode).not.toBe(true);
+      expect(state.modules.act2Research.school.symbolMatchConfirmed, mode).toBe(false);
+    }
+    const library = buildCheckpoint('library');
+    expect(library.game.flags.FLAG_A2_BUMU_RULE_BASIC_KNOWN).not.toBe(true);
+    expect(library.modules.act2Research.tales.readTaleIds).toEqual([]);
+  });
+
   it('keeps every advertised checkpoint after a save/load hydration cycle', () => {
     const expectedStages: Record<(typeof FIXTURE_MODES)[number], string> = {
       'a1-start': 'inactive', 'a1-f': 'inactive', 'a1-ending': 'inactive',

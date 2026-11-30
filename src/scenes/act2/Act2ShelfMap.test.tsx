@@ -72,7 +72,7 @@ describe('Act2ShelfMap', () => {
   it('keeps gated shelf labels generic until the catalog area is available', async () => {
     await act(async () => root.render(<Act2ShelfMap
       assetId="IMG_A2_T03_001" source="/shelf.jpg" imageAlt="县图书馆书架" label="地方志书架"
-      entries={[{ id: 'VOLUME_A2_T03_002', label: 'XX县风土志', rect: ACT2_SHELF_ROW_RECTS[1] }]}
+      entries={[{ id: 'VOLUME_A2_T03_002', label: '桐岫县风土志', rect: ACT2_SHELF_ROW_RECTS[1] }]}
       disabled lockedHint="先从目录选择地方传说。" onSelect={vi.fn()}
     />));
     expect(container.querySelector('[data-shelf-entry-id="VOLUME_A2_T03_002"]')?.textContent).toBe('书架第 1 区域');

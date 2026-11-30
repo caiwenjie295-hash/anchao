@@ -9,6 +9,7 @@ import '../../act3/act3Scene.css';
 import { PhotoViewport, type PhotoMarker } from '../../components/PhotoViewport';
 import { InvestigationDetail } from '../../components/investigation/InvestigationDetail';
 import { InvestigationShell } from '../../components/investigation/InvestigationShell';
+import { PolaroidPhoto } from '../../design/photoInteractions/PolaroidPhoto';
 import type { InvestigationAction, InvestigationMaterialLink } from '../../components/investigation/types';
 import { act3PhotoLayout } from '../../data/act3PhotoLayout';
 import { act3ComparisonPhotoDetailAssetId } from '../../data/act3ComparisonPhotoDetails';
@@ -17,6 +18,9 @@ import { act3LensDescriptionFor, act3LensTitleFor, act3MovementClassForStage, ac
 import { findAct3RoutePathToClue, getAct3RouteAvailability } from '../../story/investigation/act3RoutePolicy';
 import { act3HotspotActionLabel } from '../../story/investigation/actionPresentation';
 import { act3HotspotPrompt } from './act3HotspotPrompt';
+import { FilmSubtitle } from '../../design/photoInteractions/FilmSubtitle';
+import { centerPhotoMarkerOnWideCanvas, fullScenePhoto, mapHotspotsToFullScene, shouldFadeWidePhotoEdges, shouldUseWideScenePhoto, wideScenePhoto } from '../../design/photoInteractions/wideScenePhoto';
+import { WidePhotoOriginal } from '../../design/photoInteractions/WidePhotoOriginal';
 
 type Act3PhotoViewportProps = ComponentProps<typeof PhotoViewport> & { explorationMode?: boolean; revealBeat?: boolean };
 const Act3PhotoViewport = PhotoViewport as ComponentType<Act3PhotoViewportProps>;
@@ -109,23 +113,34 @@ const PAPER_TRANSCRIPTS: Record<string, { title: string; alt: string; lines: str
   },
 };
 
-function ClueDetailEvidence({ stage, hotspot }: { stage: Act3ActiveStage; hotspot: Act3Hotspot }) {
+function ClueDetailEvidence({ stage, hotspot, lens, sceneSrc, photoPoint }: { stage: Act3ActiveStage; hotspot: Act3Hotspot; lens: Act3Lens; sceneSrc?: string; photoPoint?: { x: number; y: number } }) {
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const paper = PAPER_TRANSCRIPTS[hotspot.clueId];
   const assetId = act3DetailImageIdForClue(hotspot.clueId);
-  if (!assetId) return null;
-  const asset = assetLoader.get(assetId);
-  return <figure className="act3-investigation__detail-evidence" data-asset-id={assetId}>
-    {asset?.src
-      ? <img src={asset.src} alt={paper?.alt ?? `${hotspot.label}的独立照片细节`} />
-      : <div className="act3-investigation__comparison-placeholder" role="img" aria-label={`${hotspot.label}的独立照片细节暂不可用`}>{hotspot.observation ?? hotspot.label}</div>}
-    <figcaption>{paper ? `${paper.title}纸片 · 实物细节` : stage === 'T06' && hotspot.clueId === 'CLUE_A3_T06_EMPTY_BASE' ? '空神龛底座 · 近景' : `${hotspot.label} · 独立细节`}</figcaption>
+  const asset = assetId ? assetLoader.get(assetId) : undefined;
+  useEffect(() => { setFailed(false); setRetry(0); }, [hotspot.clueId, assetId, sceneSrc]);
+  const caption = paper ? `${paper.title}纸片 · 实物细节` : stage === 'T06' && hotspot.clueId === 'CLUE_A3_T06_EMPTY_BASE' ? '空神龛底座 · 近景' : `${hotspot.label} · 独立细节`;
+  const point = photoPoint ?? act3PhotoLayout[lens.id]?.[hotspot.clueId] ?? { x: .5, y: .5 };
+  return <div className="act3-investigation__detail-evidence" data-asset-id={assetId}>
+    {asset?.src && !failed ? <PolaroidPhoto className="act3-investigation__detail-photo" caption={caption}>
+      {hotspot.clueId === 'CLUE_A3_T04_SIGN'
+        ? <div className="act3-investigation__sign-detail">
+          <img src={`${asset.src}${retry ? `${asset.src.includes('?') ? '&' : '?'}retry=${retry}` : ''}`} alt={paper?.alt ?? `${hotspot.label}的独立照片细节`} onError={() => setFailed(true)} />
+          <span aria-hidden="true">值班表</span>
+        </div>
+        : <img src={`${asset.src}${retry ? `${asset.src.includes('?') ? '&' : '?'}retry=${retry}` : ''}`} alt={paper?.alt ?? `${hotspot.label}的独立照片细节`} onError={() => setFailed(true)} />}
+    </PolaroidPhoto> : sceneSrc && !failed ? <PolaroidPhoto className="act3-investigation__detail-photo scene-clue-focus__image--crop" caption={`${hotspot.label} · 现场照片裁切`}>
+      <img src={`${sceneSrc}${retry ? `${sceneSrc.includes('?') ? '&' : '?'}retry=${retry}` : ''}`} alt={`${hotspot.label}所在位置的现场照片局部`} style={{ transform: `translate(${(0.5 - point.x) * 225}%, ${(0.5 - point.y) * 225}%) scale(2.25)` }} onError={() => setFailed(true)} />
+    </PolaroidPhoto> : <div className="act3-investigation__comparison-placeholder" role="status">{hotspot.observation ?? hotspot.label}（照片暂不可用）</div>}
+    {failed && <div className="scene-clue-focus__image-fallback" role="status"><p>照片暂时无法显示，观察文字仍可阅读。</p>{(asset?.src || sceneSrc) && <button type="button" onClick={() => { setFailed(false); setRetry((attempt) => attempt + 1); }}>重试加载照片</button>}</div>}
     {paper && <div className="act3-investigation__paper-transcript" aria-label={`${paper.title}纸片可辨文字`}>
       <h3>纸面文字</h3>
       <strong>{paper.title}</strong>
       <ul>{paper.lines.map((line) => <li key={line}>{line}</li>)}</ul>
       <p>{paper.note}</p>
     </div>}
-  </figure>;
+  </div>;
 }
 
 export function Act3Investigation({ manager = defaultManager, onReturnToDesktop, onOpenAct4 }: Act3InvestigationProps) {
@@ -133,6 +148,18 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   const stage = state.modules.act3.stage;
   const [hotspotId, setHotspotId] = useState<string | null>(null);
   const [readNarrationLensIds, setReadNarrationLensIds] = useState<Set<string>>(() => new Set());
+  const [hintAvailable, setHintAvailable] = useState(false);
+  const [wideFailureAssetId, setWideFailureAssetId] = useState<string | null>(null);
+  const [originalFailureAssetId, setOriginalFailureAssetId] = useState<string | null>(null);
+  const [photoRetry, setPhotoRetry] = useState(0);
+  useEffect(() => {
+    setHintAvailable(false);
+    if (stage === 'inactive') return;
+    const lensId = state.modules.act3.currentLensId;
+    if (!lensId) return;
+    const timer = window.setTimeout(() => setHintAvailable(true), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [stage, state.modules.act3.currentLensId]);
 
   useEffect(() => {
     if (stage === 'inactive') return;
@@ -152,6 +179,14 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   if (!lens) return <InvestigationShell className={`act3-investigation investigation-shell--exploration act3-investigation--${act3MovementClassForStage(stage)}`} ariaLabel="第三幕调查" actLabel={`第三幕 · ${act3MovementForStage(stage)}`} locationLabel={STAGE_TITLE[stage]} objective={act3ObjectiveFor(stage, state.modules.act3.inspectedClueIds)} onExit={onReturnToDesktop ?? (() => {})}><p className="act3-investigation__empty">当前镜头暂时无法显示，可从已知地点返回。</p></InvestigationShell>;
 
   const assetSrc = assetLoader.get(lens.assetId)?.src;
+  const fullSceneSrc = fullScenePhoto(lens.assetId);
+  const useFullScene = Boolean(fullSceneSrc) && wideFailureAssetId !== lens.assetId && originalFailureAssetId !== lens.assetId;
+  const wideSrc = wideScenePhoto(lens.assetId);
+  const useWidePhoto = !useFullScene && shouldUseWideScenePhoto({ wideAvailable: Boolean(wideSrc), wideFailed: wideFailureAssetId === lens.assetId, originalFailed: originalFailureAssetId === lens.assetId });
+  const photoSrc = useFullScene ? fullSceneSrc : useWidePhoto ? wideSrc : assetSrc;
+  const displayedPhotoSrc = photoSrc && photoRetry > 0
+    ? `${photoSrc}${photoSrc.includes('?') ? '&' : '?'}retry=${photoRetry}`
+    : photoSrc;
   const lensHotspot = hotspotId ? lens.hotspots.find((item) => item.clueId === hotspotId) : undefined;
   const inspected = state.modules.act3.inspectedClueIds;
   const lensTitle = displayedLensTitle(stage, lens, inspected);
@@ -255,7 +290,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     if (manager.enterAct3Lens(path[0])) setHotspotId(null);
   };
 
-  const photoHotspots: PhotoMarker[] = lens.hotspots.map((hotspot) => ({
+  const rawPhotoHotspots: PhotoMarker[] = lens.hotspots.map((hotspot) => ({
     id: hotspot.clueId,
     label: hotspotLabel(hotspot),
     ...act3PhotoLayout[lens.id]?.[hotspot.clueId],
@@ -265,6 +300,15 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     active: inspected.includes(hotspot.clueId),
     onActivate: () => openHotspot(hotspot.clueId),
   }));
+  const photoHotspots = useFullScene
+    ? mapHotspotsToFullScene(lens.assetId, rawPhotoHotspots)
+    : useWidePhoto ? rawPhotoHotspots.map(centerPhotoMarkerOnWideCanvas) : rawPhotoHotspots;
+  const act3StoryMarkOverlay = useFullScene && lens.id === 'LENS_A3_T04_001'
+    ? <div className="wide-photo-original act3-story-mark-overlay" aria-hidden="true">
+      <span className="wide-photo-original__mark wide-photo-original__mark--plaque" style={{ left: '89.5%', top: '21%' }}>档案室</span>
+      <span className="wide-photo-original__mark wide-photo-original__mark--plaque" style={{ left: '89.5%', top: '34%' }}>值班表</span>
+    </div>
+    : undefined;
 
   const actions: InvestigationAction[] = lens.routes.flatMap((route) => {
     const target = act3LensById(stage, route.target);
@@ -357,7 +401,26 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     onOpenMaterial={(_actionId, materialId) => openRelatedMaterial(materialId)}
   >
     <main className="act3-investigation__lens" data-act3-stage={stage} data-asset-id={lens.assetId} data-observation-stance={lens.stance}>
-      <Act3PhotoViewport sceneKey={lens.id} imageUrl={assetSrc} imageAlt={lensTitle} hotspots={photoHotspots} routes={[]} fit="cover" transitionDirection={lens.stance === 'crouch' ? 'back' : 'forward'} explorationMode revealBeat={revealBeat} quietHotspotLabels compactMobileControls>
+        <Act3PhotoViewport sceneKey={lens.id} imageUrl={displayedPhotoSrc} imageAlt={lensTitle} hotspots={photoHotspots} routes={[]} fit={useWidePhoto || useFullScene ? 'adaptive' : 'contain'} transitionDirection={lens.stance === 'crouch' ? 'back' : 'forward'} explorationMode={useWidePhoto || useFullScene} revealBeat={revealBeat} quietHotspotLabels compactMobileControls pointerSpotlight onImageError={() => {
+          if (useFullScene || useWidePhoto) setWideFailureAssetId(lens.assetId);
+          else setOriginalFailureAssetId(lens.assetId);
+        }} onImageRetry={() => {
+          setWideFailureAssetId(null);
+          setOriginalFailureAssetId(null);
+          setPhotoRetry((attempt) => attempt + 1);
+        }} imageOverlay={useWidePhoto && assetSrc ? <WidePhotoOriginal source={assetSrc} onError={() => setOriginalFailureAssetId(lens.assetId)} fadeEdges={shouldFadeWidePhotoEdges(lens.assetId)} /> : act3StoryMarkOverlay}>
+        <FilmSubtitle text={lensDescription} />
+        {hintAvailable && pendingPhotoHotspots.length > 0 && <button type="button" className="act3-investigation__hint-button" onClick={(event) => {
+          const hintButton = event.currentTarget;
+          const pending = pendingPhotoHotspots[0];
+          const marker = [...document.querySelectorAll<HTMLElement>('[data-clue-id]')].find((item) => item.dataset.clueId === pending.clueId)
+            ?? document.querySelectorAll<HTMLElement>('.photo-viewport__fallback button')[lens.hotspots.indexOf(pending)];
+          if (!marker) return;
+          marker.focus({ preventScroll: true });
+          hintButton.focus({ preventScroll: true });
+          marker.classList.add('photo-viewport__marker--hinted');
+          window.setTimeout(() => marker.classList.remove('photo-viewport__marker--hinted'), 2200);
+        }}>需要提示？</button>}
         <div className="act3-investigation__photo-overlay" data-photo-control>
           <details
             key={lens.id}
@@ -451,7 +514,13 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     {lensHotspot && <InvestigationDetail title={act3HotspotActionLabel(stage, lensHotspot.clueId, lensHotspot.label, inspected)} onClose={() => setHotspotId(null)} fallbackFocus={() => document.querySelector<HTMLElement>(`[data-clue-id="${lensHotspot.clueId}"]`) ?? [...document.querySelectorAll<HTMLButtonElement>('.photo-viewport__fallback button')].find((button) => button.textContent === act3HotspotActionLabel(stage, lensHotspot.clueId, lensHotspot.label, inspected)) ?? null}>
       {/* A34-NARRATIVE-0001 D-3：热点详情只讲这一件物品。
           没有正文时宁可说明缺什么，也不回退到整段镜头说明。 */}
-      <ClueDetailEvidence stage={stage} hotspot={lensHotspot} />
+      <ClueDetailEvidence
+        stage={stage}
+        hotspot={lensHotspot}
+        lens={lens}
+        sceneSrc={assetSrc}
+        photoPoint={act3PhotoLayout[lens.id]?.[lensHotspot.clueId]}
+      />
       {lensHotspot.observation
         ? <p>{lensHotspot.observation}</p>
         : <p className="act3-investigation__empty">这里暂时没有可记的观察文字。</p>}

@@ -11,7 +11,14 @@
 .photo-viewport__plane>img{width:100%;height:100%;object-fit:fill;display:block;user-select:none;pointer-events:none}
 .photo-viewport--exploration .photo-viewport__plane:after{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 54%,rgb(0 0 0 / 8%) 74%,rgb(0 0 0 / 29%) 100%)}
 .photo-viewport__image-overlay{position:absolute;z-index:3;inset:0;pointer-events:none}
+.photo-viewport--spotlight .photo-viewport__image-overlay{z-index:1}
 .photo-viewport__image-overlay>*{pointer-events:auto}
+.wide-photo-original{position:absolute;inset:0;pointer-events:none}
+.wide-photo-original__placeholder{position:absolute;top:0;left:12.5%;width:75%;height:100%;background:#18201d}
+.wide-photo-original>img{position:absolute;left:12.5%;top:0;width:75%;height:100%;object-fit:fill;display:block;user-select:none;pointer-events:none}
+.wide-photo-original--fade-edges>img{-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0%,#000 3%,#000 97%,transparent 100%)}
+.wide-photo-original__mark{position:absolute;z-index:2;display:block;transform:translate(-50%,-50%);color:#f1e5bd;font:600 clamp(12px,1.15vw,18px)/1.2 "Bradley Hand", "Comic Sans MS", cursive;letter-spacing:.12em;text-shadow:0 1px 2px #211c18,0 0 5px #211c18;white-space:nowrap;opacity:.92}
+.wide-photo-original__mark--plaque{color:#28241f;font:600 clamp(8px,.68vw,12px)/1.1 system-ui,sans-serif;letter-spacing:.12em;text-shadow:none;opacity:.94}
 .photo-viewport__load-state,.photo-viewport__missing{position:absolute;z-index:2;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;color:#dae5e8;background:linear-gradient(145deg,#33444a,#131c21)}
 .photo-viewport__missing{z-index:2}
 .photo-viewport__marker{position:absolute;z-index:2;left:var(--marker-x);top:var(--marker-y);transform:translate(-50%,-50%) scale(var(--marker-scale));transform-origin:center;display:grid;place-items:center;min-width:48px;min-height:48px;padding:5px!important;border:1px solid #c4dce0b9!important;border-radius:50%!important;background:#0d2025b8!important;color:#f5fbfa!important;box-shadow:0 2px 15px #0008;backdrop-filter:blur(10px);touch-action:manipulation}
