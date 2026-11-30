@@ -691,92 +691,89 @@ async function investigateT07() {
   assert.ok(query('.t07-finale'));
   assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, undefined);
 
-  // 合影右下角的双 S：放大后才由玩家主动确认。
-  await waitForEnabled('.t07-finale__photo-zoom');
-  await click('.t07-finale__photo-zoom');
-  assert.ok(query('.t07-finale__photo-symbol'));
-  assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, undefined);
+  // 在旧站直接点合影里的双 S，再从同一页打开采访。
   await waitForEnabled('.t07-finale__photo-confirm');
+  assert.ok(query('.t07-finale__photo-symbol'));
   await click('.t07-finale__photo-confirm');
+  assert.equal(query('[data-evidence="photo"]').dataset.filled, 'true');
   assert.equal(state().game.flags.FLAG_A2_PROMO_PHOTO_SS_FOUND, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_001'));
 
-  // 视频：打开后可见，窗口外不可截，窗口内可截，只拖不播不算看过。
+  // jsdom 模拟媒体事件。真实解码、拖动和两种动效由浏览器验收。
   await click('.t07-finale__video-open');
   assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_FOUND, true);
-  assert.equal(query('.t07-finale__capture').disabled, true);
-  await click('.t07-finale__timeline-track button:nth-child(2)');
-  assert.equal(Number(query('.t07-finale__seek').value), act2T07Data.video.segments[1].startMs);
-  assert.deepEqual(state().modules.act2Research.t07.playedSegmentIds, [], 'timeline seeking does not count as real playback');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, undefined);
-  await setInput('.t07-finale__seek', '7000');
-  await waitForEnabled('.t07-finale__capture');
-  assert.equal(query('.t07-finale__capture').disabled, false);
+  let media = query('.t07-finale__screen');
+  const videoPath = decodeURIComponent(new URL(media.src).pathname.slice(1));
+  assert.match(videoPath, /^assets\/.+\.webm$/);
+  assert.ok(filePaths.has(videoPath), 'the clip must be included in the offline manifest');
+  const readyMedia = async () => {
+    media = query('.t07-finale__screen');
+    Object.defineProperty(media, 'readyState', { configurable: true, value: 2 });
+    media.dispatchEvent(new dom.window.Event('loadedmetadata'));
+    media.dispatchEvent(new dom.window.Event('loadeddata'));
+    await settle();
+  };
+  const seekMedia = async (time) => {
+    await setInput('.t07-finale__seek', String(time));
+    media.dispatchEvent(new dom.window.Event('seeked'));
+    await settle();
+    assert.equal(media.currentTime, time / 1000);
+  };
+  await readyMedia();
+  await seekMedia(5000);
   await click('.t07-finale__capture');
-  assert.deepEqual(state().modules.act2Research.t07.capturedFrameIds, ['FRAME_A2_T07_001']);
-  assert.equal(state().modules.act2Research.t07.capturedAtMsByFrameId.FRAME_A2_T07_001, 7000);
-  assert.equal(query('.t07-finale__filmstrip-item .t07-finale__filmstrip-select').getAttribute('aria-pressed'), 'true');
-  assert.match(query('.t07-finale__filmstrip-item').textContent, /00:07\.0/);
+  await click('[data-action-id="A2_T07_COMPARE_CAPTURE"]');
+  assert.equal(query('.t07-finale').dataset.view, 'compare');
+  assert.equal(document().querySelector('.t07-compare__keyboard-grid'), null, 'ordinary images cannot be paired by clicking');
+  await click('.t07-compare__back');
+  await readyMedia();
+  assert.equal(media.currentTime, 5, 'returning to video does not jump to the clue');
+
+  await seekMedia(9300);
+  await click('.t07-finale__capture');
+  assert.deepEqual(state().modules.act2Research.t07.capturedAtMsByFrameId, { FRAME_A2_T07_002: 5000, FRAME_A2_T07_001: 9300 });
+  assert.equal(document().querySelectorAll('.t07-finale__filmstrip-actions').length, 1);
+  assert.match(query('.t07-finale__filmstrip-select[aria-pressed="true"]').textContent, /00:09\.3/);
   await click('.t07-finale__screenshot-zoom');
-  assert.ok(query('.t07-finale__shot-dialog'));
   const enlargedFrame = query('.t07-finale__shot-large img');
   assert.ok(enlargedFrame.getAttribute('src'));
-  assert.notEqual(dom.window.getComputedStyle(enlargedFrame).objectFit, 'cover', 'the enlarged 4:3 source must not be cropped');
-  assert.equal(dom.window.getComputedStyle(query('.t07-finale__shot-large')).boxSizing, 'border-box');
-  const enlargedAspectRatio = dom.window.getComputedStyle(query('.t07-finale__shot-large')).aspectRatio.split('/').map(Number);
-  assert.ok(Math.abs(enlargedAspectRatio[0] / enlargedAspectRatio[1] - 4 / 3) < 0.005, 'the enlarged source keeps its natural 4:3 ratio');
+  assert.notEqual(dom.window.getComputedStyle(enlargedFrame).objectFit, 'cover');
   await click('.t07-finale__shot-dialog [aria-label="关闭截图"]');
-  await setInput('.t07-finale__seek', '4000');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, undefined);
-  await click('.t07-finale__play');
-  await new Promise((resolve) => setTimeout(resolve, 5200));
-  await settle();
-  await click('.t07-finale__play');
-  assert.equal(document().querySelector('.t07-finale__play').textContent, '播放');
-  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, true);
 
-  // 外景对照只能用第一幕破庙外景，不能用“补”字石碑近照。胶片条入口直接带入所选帧。
-  await click('.t07-finale__filmstrip-actions button:last-child');
-  assert.equal(query('.t07-finale__tab.is-active').textContent, '外景对照');
-  const compareImages = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport__plane > img')];
-  assert.equal(compareImages.length, 2, 'comparison shows exactly the captured frame and the original temple exterior');
-  const sourceFile = (img) => decodeURIComponent(new URL(img.src).pathname).split('/').at(-1);
-  const capturedFrameImageId = act2T07Data.video.keyFrames.find((frame) => frame.id === 'FRAME_A2_T07_001')?.imageId;
-  const expectedFrameSource = imageAssets.find((asset) => asset.id === capturedFrameImageId)?.file;
-  const expectedExteriorSource = imageAssets.find((asset) => asset.id === 'IMG_A1_I_001')?.file;
-  const expectedFrameFile = compressedAssetMap[`../第二幕/${expectedFrameSource}`]?.split('/').at(-1);
-  const expectedExteriorFile = compressedAssetMap[`../Photo_src/${expectedExteriorSource}`]?.split('/').at(-1);
-  assert.ok(expectedFrameFile && expectedExteriorFile, 'comparison sources must resolve through the compressed asset map');
-  assert.equal(sourceFile(compareImages[0]), expectedFrameFile);
-  assert.equal(sourceFile(compareImages[1]), expectedExteriorFile, 'comparison uses the original temple exterior, not the nearby stele image');
-  const comparePanes = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport')];
-  assert.equal(comparePanes.length, 2);
-  for (const pane of comparePanes) {
-    const zoomIn = pane.querySelector('.photo-viewport__controls button[aria-label="放大"]');
-    assert.ok(zoomIn, 'each comparison pane exposes its shared photo zoom control');
-    zoomIn.click(); await settle();
-    assert.match(pane.querySelector('.photo-viewport__world').style.transform, /scale\(1\.25\)/);
-    pane.querySelector('.photo-viewport__controls button:last-of-type').click(); await settle();
+  assert.deepEqual(state().modules.act2Research.t07.playedSegmentIds, [], 'timeline seeking does not count as real playback');
+  await seekMedia(4000);
+  await click('.t07-finale__play');
+  media.dispatchEvent(new dom.window.Event('play'));
+  for (const time of [4, 4.4, 5.1, 6, 6.9, 7.8, 8.7, 8.8, 9.2]) {
+    media.currentTime = time;
+    media.dispatchEvent(new dom.window.Event('timeupdate'));
+    await settle();
   }
-  const videoObservation = query('[data-clue-id^="T07_OBSERVE_VIDEO_"]');
-  videoObservation.click(); await settle();
-  assert.match(query('[data-clue-id^="T07_OBSERVE_VIDEO_"]').getAttribute('aria-label'), /已标记/);
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined, 'local observation alone does not record semantic comparison evidence');
-  const exteriorObservation = query('.t07-finale__observe-text:last-child');
-  exteriorObservation.click(); await settle();
-  assert.equal(query('.t07-finale__observe-text:last-child').getAttribute('aria-pressed'), 'true', 'text observation entry remains operable alongside image markers');
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined);
-  await click('input[name="t07-comparison-feature"][value="square-opening"]');
-  await waitForEnabled('.t07-finale__compare');
-  await click('.t07-finale__compare');
-  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, true, 'one valid source comparison records the semantic conclusion atomically');
-  assert.ok(query('.t07-finale__comparison-record'));
-  assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_002'));
+  assert.equal(state().game.flags.FLAG_A2_PROMO_VIDEO_WATCHED, true);
+  await click('.t07-finale__play');
+  media.dispatchEvent(new dom.window.Event('pause'));
+  await settle();
+  await click('[data-action-id="A2_T07_COMPARE_CAPTURE"]');
+  const panels = [...query('.t07-finale__compare-grid').querySelectorAll('.photo-viewport__plane > img')];
+  assert.equal(panels.length, 2);
+  const sourceFile = (img) => decodeURIComponent(new URL(img.src).pathname).split('/').at(-1);
+  const recordedFrame = act2T07Data.video.keyFrames.find((frame) => frame.id === 'FRAME_A2_T07_001');
+  const frameAsset = imageAssets.find((asset) => asset.id === recordedFrame.imageId);
+  assert.equal(sourceFile(panels[0]), compressedAssetMap[`../第二幕/${frameAsset.file}`]?.split('/').at(-1));
+  assert.match(sourceFile(panels[1]), /^first-hike-comparison(?:-[\w-]+)?\.webp$/);
+  assert.ok(filePaths.has(decodeURIComponent(new URL(panels[1].src).pathname.slice(1))));
+  await click('.t07-compare__text-button');
+  await waitForEnabled('.t07-finale__feature-choice');
+  assert.equal(document().querySelectorAll('.t07-compare__keyboard-grid button').length, 32);
 
-  // 地点结论只到“曾经在鸡公岭破庙附近活动”。
-  await click('[data-action-id="A2_T07_CURRENT_INFER"]');
+  await click('[data-feature="mountain-road"]');
+  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, undefined);
+  await click('[data-feature="square-opening"]');
+  assert.equal(state().game.flags.FLAG_A2_TEMPLE_FRAME_FOUND, true);
+  assert.equal(query('[data-evidence="video"]').dataset.filled, 'true');
+  assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T07_002'));
   assert.equal(state().game.flags.FLAG_A2_QIMING_LOCATION_INFERRED, true);
-  assert.match(query('.t07-finale__outcomes').textContent, /启明曾经就在鸡公岭破庙附近/);
+  assert.match(query('.t07-notebook__conclusion').textContent, /启明曾在鸡公岭破庙附近活动/);
 
   // 小月与主角一起约定第二次进山，然后播放一次幕末收束。
   await click('[data-action-id="A2_T07_CURRENT_TRIP_CONVERSATION"]');

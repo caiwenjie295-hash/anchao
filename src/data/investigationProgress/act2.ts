@@ -65,11 +65,11 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     const nextAction = flags.FLAG_A2_PROMO_PHOTO_SS_FOUND !== true
       ? '和小月打开校门合影，核对照片中的双 S。'
       : flags.FLAG_A2_PROMO_VIDEO_FOUND !== true
-        ? '打开创始人受访视频，找到可与第一次徒步拍下的破庙外景比较的画面。'
+        ? '在启明旧站的媒体报道里打开创始人采访。'
         : flags.FLAG_A2_TEMPLE_FRAME_FOUND !== true
-          ? '在视频中截取清晰画面，再与第一次徒步拍下的破庙外景并排比对；不必完整播放视频。'
+          ? '截取清晰画面，与第一次徒步时拍的照片并排核对。'
           : flags.FLAG_A2_QIMING_LOCATION_INFERRED !== true
-            ? '把已截取的画面与第一次徒步拍下的破庙外景并排核对，再记录能支持的地点结论。'
+            ? '把已核对的两份资料记入地点判断。'
             : flags.FLAG_A2_SECOND_TRIP_PLANNED !== true
               ? '和小月商量是否安排第二次进山。'
               : '点击黑幕中的“再次进山，调查启明旧址”完成第二幕并直接开始下一幕。';

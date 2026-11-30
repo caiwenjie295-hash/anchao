@@ -35,6 +35,8 @@ export interface PhotoViewportProps {
   routes: PhotoMarker[];
   children?: ReactNode;
   imageOverlay?: ReactNode;
+  /** Optional tap on the displayed image, in fractional image coordinates. */
+  onImageTap?: (point: { x: number; y: number }) => void;
   /** Opt-in framing for a photo-led scene; all existing callers keep the uncropped contain default. */
   fit?: PhotoFit;
   /** Optional first view for a real photo-plane detail view. Coordinates are fractions of the image. */
@@ -145,7 +147,7 @@ function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallback
   return { width, height };
 }
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, onImageTap, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -169,6 +171,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const imageFailed = Boolean(imageUrl && failedResourceKey === resourceKey);
   const frame = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
+  const imageTapStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const spotlightCanvasRef = useRef<HTMLCanvasElement>(null);
   const glowLayerRef = useRef<HTMLDivElement>(null);
   const reducedSpotlightRef = useRef(true);
@@ -686,6 +689,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
         }}
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('button, summary, a, input, select, textarea, [role="button"], [data-photo-control]')) return;
+          if (onImageTap && event.button !== 0) return;
+          if (onImageTap) imageTapStart.current = pointers.current.size === 0 ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
           frame.current?.setPointerCapture(event.pointerId);
           pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
           pinch.current = pointers.current.size === 2 ? distance() : null;
@@ -698,6 +703,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           applySpotlightPointer(event);
           const prior = pointers.current.get(event.pointerId);
           if (!prior) return;
+          const tap = imageTapStart.current;
+          if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6) imageTapStart.current = null;
           pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
           if (pointers.current.size >= 2 && imageLoaded) {
             const now = distance();
@@ -714,11 +721,21 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
           }
         }}
         onPointerUp={(event) => {
+          const tap = imageTapStart.current;
+          imageTapStart.current = null;
           pointers.current.delete(event.pointerId);
           pinch.current = null;
+          if (onImageTap) {
+            const rect = planeRef.current?.getBoundingClientRect();
+            if (!tap || tap.id !== event.pointerId || !imageLoaded || pointerMoved.current || !rect?.width || !rect.height) return;
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            if (x >= 0 && x <= 1 && y >= 0 && y <= 1) onImageTap({ x, y });
+            return;
+          }
           if (!pointerMoved.current && imageLoaded && event.target === frame.current) changeZoom(zoom === 1 ? 1.7 : 1);
         }}
-        onPointerCancel={(event) => { pointers.current.delete(event.pointerId); pinch.current = null; }}
+        onPointerCancel={(event) => { pointers.current.delete(event.pointerId); pinch.current = null; imageTapStart.current = null; }}
         onPointerLeave={() => {
           leaveSpotlightPointer();
         }}

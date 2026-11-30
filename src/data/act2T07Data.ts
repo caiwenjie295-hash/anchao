@@ -11,6 +11,7 @@ export type T07Material = {
   kind: 'photo' | 'video';
   title: string;
   imageId: string;
+  publisher?: string;
   altText: string;
   placeholderLabel: string;
   placeholderNote: string;
@@ -55,6 +56,7 @@ export type T07KeyFrame = {
 };
 
 export type T07VisualFrame = { startMs: number; endMs: number; imageId: string };
+export type T07MatchArea = { x: number; y: number; radiusX: number; radiusY: number; magnification: number };
 
 export type Act2T07Data = {
   schemaVersion: number;
@@ -77,6 +79,7 @@ export type Act2T07Data = {
     segments: T07Segment[];
     keyFrames: T07KeyFrame[];
     visualFrames: T07VisualFrame[];
+    assistRange: { startMs: number; endMs: number };
     captureHint: string;
     captureLabel: string;
     captureOutsideLabel: string;
@@ -84,6 +87,7 @@ export type Act2T07Data = {
     watchedNote: string;
   };
   comparison: {
+    matchAreas: { video: T07MatchArea; exterior: T07MatchArea };
     exteriorImageId: string;
     exteriorCaption: string;
     exteriorAltText: string;
@@ -139,12 +143,30 @@ export const comparisonReferenceForFrame = (frame: Pick<T07KeyFrame, 'frameKind'
 
 export const segmentAt = (timeMs: number): T07Segment | undefined => act2T07.video.segments.find((segment) => timeMs >= segment.startMs && timeMs < segment.endMs);
 export const keyFrameAt = (timeMs: number): T07KeyFrame | undefined => act2T07.video.keyFrames.find((frame) => timeMs >= frame.startMs && timeMs <= frame.endMs);
-export const visualFrameAt = (timeMs: number): T07VisualFrame | undefined => act2T07.video.visualFrames.find((frame) => timeMs >= frame.startMs && timeMs < frame.endMs);
-/** 只有落在登记窗口内的截图才推进剧情；窗口外的画面不可截。 */
+export const visualFrameAt = (timeMs: number): T07VisualFrame | undefined => {
+  const position = timeMs === act2T07.video.durationMs ? timeMs - 1 : timeMs;
+  return act2T07.video.visualFrames.find((frame) => position >= frame.startMs && position < frame.endMs);
+};
+/** 允许截图的时段对应当前原图，只有支持外景对照的画面能推进剧情。 */
 export const isFrameCapturableAt = (frameId: string, timeMs: number): boolean => {
   const frame = keyFrameById.get(frameId);
   return frame !== undefined && Number.isFinite(timeMs) && timeMs >= frame.startMs && timeMs <= frame.endMs;
 };
+
+/** Preserve older captures from before the interview was authored as a video. */
+export function restoreT07CaptureTime(frameId: string, savedTime: unknown): number | undefined {
+  if (typeof savedTime !== 'number' || !Number.isFinite(savedTime)) return undefined;
+  if (isFrameCapturableAt(frameId, savedTime)) return savedTime;
+  const earlierTiming: Record<string, [number, number]> = {
+    FRAME_A2_T07_001: [6800, 8600],
+    FRAME_A2_T07_003: [9000, 15999],
+  };
+  const frame = keyFrameById.get(frameId);
+  const range = earlierTiming[frameId];
+  if (!frame || !range || savedTime < range[0] || savedTime > range[1]) return undefined;
+  const fraction = (savedTime - range[0]) / (range[1] - range[0]);
+  return Math.round(frame.startMs + fraction * (frame.endMs - frame.startMs));
+}
 
 /** P05：错帧教学文案；不改提交对错，只改展示提示。 */
 export const resolveT07MismatchNote = (frame: T07KeyFrame | undefined, featureId: string): string => {
@@ -208,6 +230,10 @@ export function validateAct2T07Data(): void {
   if (!act2T07.comparison.trailReference.caption || !act2T07.comparison.trailReference.altText || !act2T07.comparison.trailReference.note) throw new Error('T07 树林参照缺少图注、替代文本或说明。');
   if (act2T07.comparison.guide.steps.length !== 3 || Object.values(act2T07.comparison.guide).some((value) => !value || (Array.isArray(value) && value.some((step) => !step)))) throw new Error('T07 对照区三步引导配置不完整。');
   if (!act2T07.comparison.featureOptions.some((option) => option.id === act2T07.comparison.matchFeatureId)) throw new Error('T07 外景对照特征选项无效。');
+  for (const area of Object.values(act2T07.comparison.matchAreas)) {
+    if (area.radiusX <= 0 || area.radiusY <= 0 || area.x < area.radiusX || area.x + area.radiusX > 1
+      || area.y < area.radiusY || area.y + area.radiusY > 1 || area.magnification <= 1) throw new Error('T07 外景点选区域须位于图像内。');
+  }
   if (video.segments.length === 0 || video.segments[0].startMs !== 0 || video.segments[video.segments.length - 1].endMs !== video.durationMs) throw new Error('T07 视频片段必须覆盖完整时长。');
   for (let index = 1; index < video.segments.length; index += 1) {
     if (video.segments[index].startMs !== video.segments[index - 1].endMs) throw new Error(`T07 视频片段必须首尾相接：${video.segments[index].id}`);
@@ -219,8 +245,9 @@ export function validateAct2T07Data(): void {
   for (const frame of video.keyFrames) {
     const segment = segmentById.get(frame.segmentId);
     if (!segment) throw new Error(`T07 关键帧片段无效：${frame.id}`);
-    if (frame.startMs < segment.startMs || frame.endMs > segment.endMs || frame.endMs <= frame.startMs) throw new Error(`T07 关键帧窗口越界：${frame.id}`);
-    if (frame.endMs - frame.startMs < 1000) throw new Error(`T07 关键帧窗口过窄：${frame.id}`);
+    const endSegment = segmentAt(Math.min(frame.endMs, video.durationMs - 1));
+    if (segmentAt(frame.startMs) !== segment || endSegment?.shotId !== segment.shotId || frame.endMs > video.durationMs || frame.endMs <= frame.startMs) throw new Error(`T07 截图时段越界：${frame.id}`);
+    if (frame.supportsExteriorMatch && frame.endMs - frame.startMs < 1000) throw new Error(`T07 关键帧窗口过窄：${frame.id}`);
   }
   if (video.visualFrames.length === 0 || video.visualFrames[0].startMs !== 0 || video.visualFrames[video.visualFrames.length - 1].endMs !== video.durationMs) throw new Error('T07 静帧必须覆盖完整视频时长。');
   for (let index = 0; index < video.visualFrames.length; index += 1) {
@@ -231,6 +258,14 @@ export function validateAct2T07Data(): void {
   for (const frame of video.keyFrames) {
     if (visualFrameAt(frame.startMs)?.imageId !== frame.imageId || visualFrameAt(frame.endMs)?.imageId !== frame.imageId) throw new Error(`T07 可截图窗口必须显示对应关键帧：${frame.id}`);
   }
+  const byCaptureTime = [...video.keyFrames].sort((left, right) => left.startMs - right.startMs);
+  if (byCaptureTime[0].startMs !== 0 || byCaptureTime.at(-1)?.endMs !== video.durationMs
+    || byCaptureTime.slice(1).some((frame, index) => frame.startMs !== byCaptureTime[index].endMs + 1)) {
+    throw new Error('T07 截图时段必须覆盖整个视频且互不重叠。');
+  }
+  const { startMs, endMs } = video.assistRange;
+  const matchFrame = video.keyFrames.find((frame) => frame.supportsExteriorMatch)!;
+  if (startMs < 0 || endMs > video.durationMs || startMs >= matchFrame.startMs || endMs <= matchFrame.endMs) throw new Error('T07 定位提示应包含关键画面前后的镜头。');
   if (act2T07.comparison.exteriorImageId !== ACT2_T07_EXTERIOR_IMAGE_ID) throw new Error('T07 外景对照必须使用 IMG_A1_I_001 破庙外景。');
   if (!act2T07.inference.conclusion.includes('鸡公岭破庙附近')) throw new Error('T07 地点结论必须限制在鸡公岭破庙附近。');
   if (act2T07.trip.lines.length === 0 || !act2T07.trip.confirmLabel) throw new Error('T07 缺少共同决定进山的对话。');
