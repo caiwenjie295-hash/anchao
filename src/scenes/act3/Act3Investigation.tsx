@@ -189,6 +189,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     : photoSrc;
   const lensHotspot = hotspotId ? lens.hotspots.find((item) => item.clueId === hotspotId) : undefined;
   const inspected = state.modules.act3.inspectedClueIds;
+  const visitedLensIds = state.modules.act3.visitedLensIds;
   const lensTitle = displayedLensTitle(stage, lens, inspected);
   const lensPlace = displayedLensPlace(stage, lens, inspected);
   const lensDescription = act3LensDescriptionFor(lens.id, lens.description, inspected);
@@ -196,7 +197,10 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   const samePlaceLensIndex = samePlaceLenses.findIndex((item) => item.id === lens.id) + 1;
   const requiredClueIds = act3RequiredClueIds(stage);
   const requiredClueIdSet = new Set(requiredClueIds);
-  const routeRequiredClueIdSet = new Set(doc.lenses.flatMap((item) => item.requiresClueIds ?? []));
+  const routeRequiredClueIdSet = new Set(doc.lenses.flatMap((item) => [
+    ...(item.requiresClueIds ?? []),
+    ...item.routes.flatMap((route) => route.requiresClueIds ?? []),
+  ]));
   const missingRequiredIds = requiredClueIds.filter((id) => !inspected.includes(id));
   const completedRequiredCount = requiredClueIds.length - missingRequiredIds.length;
   const observedPhotoHotspotCount = lens.hotspots.filter((hotspot) => inspected.includes(hotspot.clueId)).length;
@@ -214,7 +218,9 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   }).length;
   const nextStage = ACT3_STAGE_NEXT[stage];
 
-  const hotspotByClue = new Map(doc.lenses.flatMap((item) => item.hotspots.map((hotspot) => [hotspot.clueId, { hotspot, lensId: item.id }] as const)));
+  const hotspotByClue = new Map(doc.lenses.flatMap((item) => item.hotspots.map((hotspot) => [
+    hotspot.clueId, { hotspot, lensId: item.id, lensTitle: item.title },
+  ] as const)));
   const currentMissingRequiredHotspot = lens.hotspots.find((hotspot) => missingRequiredIds.includes(hotspot.clueId));
   const nextMissingRequired = missingRequiredIds.map((id) => hotspotByClue.get(id)?.hotspot).find((hotspot) => hotspot !== undefined);
   const missingXiaoyueMemory = [currentMissingRequiredHotspot, nextMissingRequired]
@@ -263,12 +269,18 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
       findAct3RoutePathToClue(stage, target.lensId, requiredId, inspectedAfterOpening) === null)) return null;
     return path;
   };
+  const hotspotLabel = (hotspot: Act3Hotspot) => act3HotspotPrompt(stage, hotspot.clueId, hotspot.label, inspected);
+  // Fast review of the outer gate only follows routes the player already took.
+  const canReopenGatePhoto = (path: readonly string[], visited: readonly string[]) =>
+    stage === 'T01' && path.length > 0 && path.every((id) => visited.includes(id));
   const findMaterialLinks = (clueIds: string[]): InvestigationMaterialLink[] => clueIds.flatMap((clueId) => {
     const entry = hotspotByClue.get(clueId);
-    if (!entry || safePathToMissingRequiredClue(clueId) === null) return [];
-    return [{ id: clueId, label: act3HotspotPrompt(stage, clueId, entry.hotspot.label, inspected) }];
+    if (!entry) return [];
+    const path = safePathToMissingRequiredClue(clueId);
+    if (path === null) return [];
+    const label = hotspotLabel(entry.hotspot);
+    return [{ id: clueId, label: canReopenGatePhoto(path, visitedLensIds) ? `${entry.lensTitle} · ${label}` : label }];
   });
-  const hotspotLabel = (hotspot: Act3Hotspot) => act3HotspotPrompt(stage, hotspot.clueId, hotspot.label, inspected);
 
   const openHotspot = (clueId: string) => {
     manager.inspectAct3Clue(clueId);
@@ -276,18 +288,23 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   };
 
   const openRelatedMaterial = (clueId: string) => {
-    const liveState = manager.getState();
+    const liveAct3 = manager.getState().modules.act3;
+    if (liveAct3.stage !== stage) return;
     const path = safePathToMissingRequiredClue(
       clueId,
-      liveState.modules.act3.currentLensId ?? lens.id,
-      liveState.modules.act3.inspectedClueIds,
+      liveAct3.currentLensId ?? lens.id,
+      liveAct3.inspectedClueIds,
     );
     if (path === null) return;
     if (path.length === 0) {
       openHotspot(clueId);
       return;
     }
-    if (manager.enterAct3Lens(path[0])) setHotspotId(null);
+    const reviewPath = canReopenGatePhoto(path, liveAct3.visitedLensIds) ? path : path.slice(0, 1);
+    for (const targetLensId of reviewPath) {
+      if (!manager.enterAct3Lens(targetLensId)) break;
+      setHotspotId(null);
+    }
   };
 
   const rawPhotoHotspots: PhotoMarker[] = lens.hotspots.map((hotspot) => ({
@@ -470,6 +487,20 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
                       const entry = hotspotByClue.get(clueId);
                       const path = entry ? findAct3RoutePathToClue(stage, lens.id, clueId, inspected) : null;
                       const safePath = entry ? safePathToMissingRequiredClue(clueId) : null;
+                      if (entry && safePath && canReopenGatePhoto(safePath, visitedLensIds)) {
+                        const label = `${entry.lensTitle} · ${hotspotLabel(entry.hotspot)}`;
+                        return <li key={clueId} data-missing-clue-id={clueId}>
+                          <span>{label}</span>
+                          <button type="button" aria-label={`回到 ${label} 的照片`} onClick={(event) => {
+                            const details = event.currentTarget.closest('details');
+                            openRelatedMaterial(clueId);
+                            if (details) {
+                              details.open = false;
+                              details.querySelector('summary')?.focus();
+                            }
+                          }}>回到这张照片</button>
+                        </li>;
+                      }
                       return <li key={clueId} data-missing-clue-id={clueId}>
                         <span>{entry && entry.lensId === lens.id ? hotspotLabel(entry.hotspot) : '尚缺一处必需观察'}</span>
                         <small>{path === null

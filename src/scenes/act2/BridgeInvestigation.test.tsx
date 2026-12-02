@@ -96,6 +96,8 @@ describe('BridgeInvestigation', () => {
 
   it('maps four dashed picture buttons to the inspected elder identities and keeps a text route', async () => {
     validateBridgeElderTargets();
+    expect(() => validateBridgeElderTargets(ACT2_BRIDGE_ELDER_TARGETS.map((target, index) => index === 1
+      ? { ...target, rect: ACT2_BRIDGE_ELDER_TARGETS[0].rect } : target))).toThrow('桥头人物热点不得重叠');
     await render();
     const buttons = [...container.querySelectorAll<HTMLButtonElement>('.act2-bridge__stage .act2-bridge__elder')];
     expect(buttons).toHaveLength(4);

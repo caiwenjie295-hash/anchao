@@ -278,7 +278,15 @@ describe('Third-act investigation interface', () => {
       expect(manager.getState().modules.act3.inspectedClueIds).not.toContain('CLUE_A3_T01_PILLAR_CLOSE');
       expect(manager.getState().modules.act3.inspectedClueIds).not.toContain('CLUE_A3_T01_SIGN_REVEALED');
 
-      await click(container.querySelector<HTMLButtonElement>('[data-action-id="A3_ROUTE_T01_001_002"]')!);
+      const nextFromGate = container.querySelector<HTMLButtonElement>('[data-action-id="A3_ROUTE_T01_001_002"]')!;
+      expect(nextFromGate.dataset.actionState).toBe('blocked');
+      await click(nextFromGate);
+      expect(container.querySelector('.investigation-navigation__reason')?.textContent).toContain('查看锈门与右柱');
+      expect(manager.getState().modules.act3.currentLensId).toBe('LENS_A3_T01_001');
+      await click(marker('CLUE_A3_T01_GATE_VIEW', '锈门'));
+      await click(container.querySelector<HTMLButtonElement>('.investigation-detail__header button')!);
+      expect(nextFromGate.dataset.actionState).toBe('ready');
+      await click(nextFromGate);
       expect(manager.getState().modules.act3.currentLensId).toBe('LENS_A3_T01_002');
       expect(container.querySelector('.photo-viewport__frame')?.getAttribute('aria-label')).toContain('右柱近景');
       expect(container.querySelector('.photo-viewport__frame')?.getAttribute('aria-label')).not.toContain('启明');
@@ -290,6 +298,65 @@ describe('Third-act investigation interface', () => {
       await click(marker('CLUE_A3_T01_PILLAR_CLOSE', '爬山虎'));
       expect(manager.getState().modules.act3.inspectedClueIds).toContain('CLUE_A3_T01_PILLAR_CLOSE');
       expect(container.querySelector('[role="dialog"]')?.textContent).toContain('启明');
+      await click(container.querySelector<HTMLButtonElement>('.investigation-detail__header button')!);
+      await click(container.querySelector<HTMLButtonElement>('[data-action-id="A3_ROUTE_T01_002_003"]')!);
+      const nextFromSign = container.querySelector<HTMLButtonElement>('[data-action-id="A3_ROUTE_T01_003_004"]')!;
+      expect(nextFromSign.dataset.actionState).toBe('blocked');
+      await click(nextFromSign);
+      expect(container.querySelector('.investigation-navigation__reason')?.textContent).toContain('对照旧宣传合影');
+      expect(manager.getState().modules.act3.currentLensId).toBe('LENS_A3_T01_003');
+      await click(marker('CLUE_A3_T01_SIGN_REVEALED', '宣传合影'));
+      await click(container.querySelector<HTMLButtonElement>('.investigation-detail__header button')!);
+      expect(nextFromSign.dataset.actionState).toBe('ready');
+    } finally {
+      await act(async () => { root.unmount(); });
+      container.remove();
+    }
+  });
+
+  it('lets a save at the playground review both missed gate photos and finish the stage', async () => {
+    localStorage.clear();
+    const state = createDefaultState();
+    state.game.phase = 'A3_T01';
+    state.modules.act3.stage = 'T01';
+    state.modules.act3.currentLensId = 'LENS_A3_T01_006';
+    const visitedLensIds = act3StageDoc('T01').lenses.map(({ id }) => id);
+    state.modules.act3.visitedLensIds = visitedLensIds;
+    state.modules.act3.inspectedClueIds = ['CLUE_A3_T01_MAIN_BUILDING'];
+    const manager = new StateManager(new EventBus(), state);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    const click = async (element: HTMLElement) => act(async () => { element.click(); });
+    const finish = () => container.querySelector<HTMLButtonElement>('[data-action-id="A3_T01_LEAVE_AND_CONTINUE"]')!;
+    try {
+      await act(async () => { root.render(<Act3Investigation manager={manager} />); });
+      expect(container.querySelector('[data-action-id="A3_ROUTE_T01_006_005"]')?.getAttribute('data-action-state')).toBe('ready');
+      expect(finish().dataset.actionState).toBe('blocked');
+      await click(finish());
+      const links = [...container.querySelectorAll<HTMLButtonElement>('.investigation-navigation__material')];
+      expect(links.map((link) => link.textContent)).toEqual(expect.arrayContaining([
+        expect.stringContaining('外门正面 · 查看锈门与右柱'),
+        expect.stringContaining('标牌露出 · 对照旧宣传合影'),
+      ]));
+      await click(links.find((link) => link.textContent?.includes('标牌露出'))!);
+      expect(manager.getState().modules.act3.currentLensId).toBe('LENS_A3_T01_003');
+      expect(manager.getState().modules.act3.inspectedClueIds).toEqual(['CLUE_A3_T01_MAIN_BUILDING']);
+      await act(async () => { manager.inspectAct3Clue('CLUE_A3_T01_SIGN_REVEALED'); });
+
+      const fieldRecord = container.querySelector<HTMLDetailsElement>('.act3-investigation__field-record')!;
+      await click(fieldRecord.querySelector('summary')!);
+      const missingGate = fieldRecord.querySelector('[data-missing-clue-id="CLUE_A3_T01_GATE_VIEW"]')!;
+      expect(missingGate.textContent).toContain('外门正面 · 查看锈门与右柱');
+      await click(missingGate.querySelector('button')!);
+      expect(fieldRecord.open).toBe(false);
+      expect(manager.getState().modules.act3.currentLensId).toBe('LENS_A3_T01_001');
+      expect(manager.getState().modules.act3.visitedLensIds).toEqual(visitedLensIds);
+      expect(manager.getState().modules.act3.inspectedClueIds).not.toContain('CLUE_A3_T01_GATE_VIEW');
+      await act(async () => { manager.inspectAct3Clue('CLUE_A3_T01_GATE_VIEW'); });
+      expect(finish().dataset.actionState).toBe('ready');
+      await click(finish());
+      expect(manager.getState().modules.act3.stage).toBe('T02');
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();

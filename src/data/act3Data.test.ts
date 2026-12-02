@@ -19,6 +19,7 @@ describe('third-act authored lens graph', () => {
           expect(route.actionId).toMatch(/^A3_ROUTE_/);
           expect(route.label.trim().length).toBeGreaterThan(0);
           expect(['move', 'return']).toContain(route.kind);
+          for (const clueId of route.requiresClueIds ?? []) expect(act3StageClueIds(stage)).toContain(clueId);
         }
         expect(lens.links).toEqual(lens.routes.map((route) => route.target));
         for (const clueId of lens.requiresClueIds ?? []) expect(act3StageClueIds(stage)).toContain(clueId);

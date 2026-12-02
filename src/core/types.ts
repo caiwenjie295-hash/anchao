@@ -225,6 +225,7 @@ export interface Act3Route {
   kind: 'move' | 'return';
   target: string;
   label: string;
+  requiresClueIds?: string[];
 }
 
 export interface Act3Hotspot {

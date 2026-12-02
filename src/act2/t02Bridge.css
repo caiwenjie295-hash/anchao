@@ -73,7 +73,7 @@
   outline: 2px solid #8a6a3b; outline-offset: 3px; box-shadow: 0 0 0 2px rgba(138, 106, 59, 0.35);
 }
 .act2-bridge__elder-number {
-  position: absolute; top: -10px; left: -10px; display: grid; width: 24px; height: 24px; place-items: center;
+  position: absolute; top: 2px; left: 2px; display: grid; width: 22px; height: 22px; place-items: center; pointer-events: none;
   border: 1px solid #f0e6d4; border-radius: 50%; color: #f7f5ef; background: #8a6a3b;
   box-shadow: 0 1px 3px rgba(42, 41, 38, 0.25); font-size: 12px; font-weight: 700;
 }

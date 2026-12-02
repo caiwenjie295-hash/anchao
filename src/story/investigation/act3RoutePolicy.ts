@@ -21,7 +21,9 @@ export function getAct3RouteAvailability(
   const target = act3LensById(stage, targetLensId);
   if (!route || !target) return { state: 'unavailable', relatedClueIds: [] };
 
-  const relatedClueIds = (target.requiresClueIds ?? []).filter((id) => !inspectedClueIds.includes(id));
+  const routeClues = route.requiresClueIds ?? [];
+  const relatedClueIds = [...new Set([...routeClues, ...(target.requiresClueIds ?? [])])]
+    .filter((id) => !inspectedClueIds.includes(id));
   if (!relatedClueIds.length) return { state: 'ready', relatedClueIds: [] };
 
   const labels = new Map(
@@ -30,7 +32,9 @@ export function getAct3RouteAvailability(
   const materialNames = relatedClueIds.map((id) => labels.get(id) ?? '一项已知材料');
   return {
     state: 'blocked',
-    reason: '还没有核对' + materialNames.join('、') + '。',
+    reason: routeClues.some((id) => relatedClueIds.includes(id))
+      ? `先完成观察「${materialNames.join('」「')}」，再前往下一张照片。`
+      : '还没有核对' + materialNames.join('、') + '。',
     relatedClueIds,
   };
 }
@@ -56,8 +60,7 @@ export function findAct3RoutePathToClue(
     if (!lens) continue;
     for (const route of lens.routes) {
       if (visited.has(route.target)) continue;
-      const target = act3LensById(stage, route.target);
-      if (!target || (target.requiresClueIds ?? []).some((id) => !inspectedClueIds.includes(id))) continue;
+      if (getAct3RouteAvailability(stage, lensId, route.target, inspectedClueIds).state !== 'ready') continue;
       const nextPath = [...path, route.target];
       if (route.target === lensWithClue.id) return nextPath;
       visited.add(route.target);

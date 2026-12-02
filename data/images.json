@@ -1763,7 +1763,7 @@
       "act": 4,
       "phase": "A4_T08",
       "source": "scene",
-      "purpose": "手机上发信后的夜行行李，地点向鸡头岭切换，邮件内容另以文字层显示。",
+      "purpose": "手机上发信后的夜行行李，地点向鸡公岭切换，邮件内容另以文字层显示。",
       "unlockCondition": [],
       "relatedFlags": [],
       "notes": "",
@@ -1772,7 +1772,7 @@
     },
     {
       "id": "IMG_A4_T08_004",
-      "title": "鸡头岭山脚",
+      "title": "鸡公岭山脚",
       "act": 4,
       "phase": "A4_T08",
       "source": "scene",

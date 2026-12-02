@@ -135,7 +135,7 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
               {sceneImage && !sceneFailed
                 ? <img className="act2-bridge__scene-image" src={sceneImage} alt="桥头休息区，四位老人坐在石凳旁" data-asset-id="IMG_A2_T02_001" onError={() => setSceneFailed(true)} />
                 : <div className="act2-bridge__scene-fallback" role="img" aria-label="桥头照片暂时无法显示，仍可从下方名单选择老人"><span aria-hidden="true">桥</span><p>桥头照片暂时无法显示；可以从下方名单选择老人继续交谈。</p></div>}
-              {!sceneFailed && sceneImage && bridgeElders.map((elder) => {
+              {!sceneFailed && sceneImage && bridgeElders.map((elder, index) => {
                 const target = ACT2_BRIDGE_ELDER_TARGETS.find((item) => item.elderId === elder.id);
                 if (!target) return null;
                 const talked = bridge.talkedElderIds.includes(elder.id);
@@ -144,13 +144,13 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                   key={elder.id}
                   type="button"
                   className={`act2-bridge__elder${active ? ' act2-bridge__elder--active' : ''}`}
-                  style={{ ...bridgeRectToPercentStyle(target.rect), zIndex: elder.id.endsWith('_001') ? 3 : elder.id.endsWith('_002') ? 4 : elder.id.endsWith('_003') ? 5 : 2 }}
+                  style={bridgeRectToPercentStyle(target.rect)}
                   aria-label={`${elder.name}，${talked ? '聊过了' : '还没聊'}`}
                   aria-pressed={active}
                   data-elder-id={elder.id}
                   data-image-rect={`${target.rect.x},${target.rect.y},${target.rect.width},${target.rect.height}`}
                   onClick={() => selectElder(elder.id)}
-                ><span className="act2-bridge__elder-number" aria-hidden="true">{bridgeElders.indexOf(elder) + 1}</span></button>;
+                ><span className="act2-bridge__elder-number" aria-hidden="true">{index + 1}</span></button>;
               })}
             </div>
             <figcaption><span>桥头现场</span><span>点照片中的人物，或从人物索引选择。</span></figcaption>
