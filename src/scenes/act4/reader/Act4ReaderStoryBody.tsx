@@ -5,6 +5,22 @@ import type { ActiveAct4NarrativeStage } from '../../../story/act4/narrativePoli
 import { Act4LastConsciousness } from './Act4LastConsciousness';
 import { act4EmphasisRuns } from '../../../data/narrative/act4Emphasis';
 
+function FinalMail({ paragraphs }: { paragraphs: readonly string[] }) {
+  const [arrival, subject, sender, , ...body] = paragraphs;
+  return <div className="a4-reader__final-mail">
+    <p className="a4-reader__mail-arrival">{arrival}</p>
+    <article className="a4-reader__mail-letter" aria-label="启明最后一封邮件">
+      <header>
+        <h3><span className="sr-only">主题：</span>{subject?.replace(/^主题：/, '')}</h3>
+        <p>{sender}</p>
+      </header>
+      <div className="a4-reader__mail-letter-body">
+        {body.map((line, index) => <p key={index}>{line}</p>)}
+      </div>
+    </article>
+  </div>;
+}
+
 export function Act4ReaderStoryBody({
   stage,
   blockId,
@@ -15,7 +31,7 @@ export function Act4ReaderStoryBody({
   pageCount,
   headingTitle,
   focusCurrentPage = true,
-  onBroadcastCompleteChange,
+  onAdvanceBroadcast,
 }: {
   stage: ActiveAct4NarrativeStage;
   blockId: string;
@@ -26,7 +42,7 @@ export function Act4ReaderStoryBody({
   pageCount: number;
   headingTitle: string;
   focusCurrentPage?: boolean;
-  onBroadcastCompleteChange?: (complete: boolean) => void;
+  onAdvanceBroadcast?: () => void;
 }) {
   return <div className="a4-reader__segment-pages" data-active-segment-id={currentPage?.id} data-active-page={pageIndex + 1} data-page-count={pageCount}>
     {visibleSegments.map((contentSegment) => {
@@ -42,10 +58,11 @@ export function Act4ReaderStoryBody({
         : contentSegment.sceneId
           ? `${contentSegment.sceneLabel || ''}${(contentSegment.scenePageCount ?? 1) > 1 ? ` · 第 ${(contentSegment.scenePageIndex ?? 0) + 1} 页` : ''}`
           : contentSegment.label;
+      const isFinalMail = stage === 'T10' && blockId === 'T10_FINAL_MAIL';
       const showSegmentHeading = Boolean(pageHeading)
         && pageHeading !== headingTitle
         && !/^第\s*\d+\s*(页|段)$/.test(pageHeading)
-        && (stage === 'T02' || (stage === 'T10' && blockId === 'T10_FINAL_MAIL' && pageIndex === 0));
+        && stage === 'T02';
       return <section
         className={`a4-reader__segment a4-reader__segment--${contentSegment.role}`}
         data-segment-id={contentSegment.id}
@@ -56,8 +73,10 @@ export function Act4ReaderStoryBody({
       >
         {showSegmentHeading && <h4>{pageHeading}</h4>}
         {dateHeading && <h4 className="a4-reader__social-date"><time dateTime={dateHeading}>{segmentParagraphs[0]}</time></h4>}
-        {stage === 'T09' && blockId === 'T09_BROADCAST'
-          ? <Act4LastConsciousness paragraphs={paragraphs} onCompleteChange={onBroadcastCompleteChange} />
+        {isFinalMail
+          ? <FinalMail paragraphs={paragraphs} />
+          : stage === 'T09' && blockId === 'T09_BROADCAST'
+          ? <Act4LastConsciousness paragraphs={paragraphs} onAdvance={onAdvanceBroadcast} />
           : <div className="a4-reader__paragraphs">{segmentParagraphs.map((paragraph, localIndex) => {
           const index = contentSegment.from + localIndex;
           if (firstParagraphIsDate && localIndex === 0) return null;

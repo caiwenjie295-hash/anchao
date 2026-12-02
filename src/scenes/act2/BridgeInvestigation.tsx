@@ -121,13 +121,11 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
       locationLabel={bridgeScene.location}
       contextLabel={bridgeScene.title}
       objective="先听桥边闲谈，再问鸡公岭；带相关照片给老人看看。"
-      helpText="四位老人都能交谈。照片里的虚线框可直接选择人物，也可以从下方名单开始。"
+      helpText="可以点照片中的人物，也可以用照片下方的名单。"
       actions={actions}
       onExit={() => onReturnDesktop?.()}
     >
     <section className="act2-bridge" aria-label={bridgeScene.title}>
-      {!heard && <p className="act2-bridge__intro">{bridgeScene.intro}</p>}
-
       <div className="act2-bridge__fieldbook">
         <aside className="act2-bridge__fieldbook-index" aria-label="桥头现场与人物索引">
           <figure className="act2-bridge__scene-record">
@@ -135,7 +133,7 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
               {sceneImage && !sceneFailed
                 ? <img className="act2-bridge__scene-image" src={sceneImage} alt="桥头休息区，四位老人坐在石凳旁" data-asset-id="IMG_A2_T02_001" onError={() => setSceneFailed(true)} />
                 : <div className="act2-bridge__scene-fallback" role="img" aria-label="桥头照片暂时无法显示，仍可从下方名单选择老人"><span aria-hidden="true">桥</span><p>桥头照片暂时无法显示；可以从下方名单选择老人继续交谈。</p></div>}
-              {!sceneFailed && sceneImage && bridgeElders.map((elder, index) => {
+              {!sceneFailed && sceneImage && bridgeElders.map((elder) => {
                 const target = ACT2_BRIDGE_ELDER_TARGETS.find((item) => item.elderId === elder.id);
                 if (!target) return null;
                 const talked = bridge.talkedElderIds.includes(elder.id);
@@ -150,30 +148,28 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                   data-elder-id={elder.id}
                   data-image-rect={`${target.rect.x},${target.rect.y},${target.rect.width},${target.rect.height}`}
                   onClick={() => selectElder(elder.id)}
-                ><span className="act2-bridge__elder-number" aria-hidden="true">{index + 1}</span></button>;
+                />;
               })}
             </div>
-            <figcaption><span>桥头现场</span><span>点照片中的人物，或从人物索引选择。</span></figcaption>
+            <figcaption>{sceneFailed || !sceneImage ? '从下方名单选择' : '点图中的老人交谈'}</figcaption>
           </figure>
         </aside>
 
         <nav className="act2-bridge__elder-list" aria-label="从文字名单选择老人">
-            <h2>人物索引 <small>已交谈 {bridge.talkedElderIds.length} / {bridgeElders.length}</small></h2>
-            {bridgeElders.map((elder, index) => {
+            {bridgeElders.map((elder) => {
               const talked = bridge.talkedElderIds.includes(elder.id);
               const active = selectedElderId === elder.id;
-              return <button key={elder.id} type="button" className={active ? 'is-active' : ''} aria-pressed={active} onClick={() => selectElder(elder.id)}>
-                <span className="act2-bridge__elder-list-number" aria-hidden="true">{index + 1}</span>
-                <span>{elder.name}</span><small>{talked ? '聊过了' : '开始闲谈'}</small>
+              return <button key={elder.id} type="button" className={active ? 'is-active' : ''} aria-pressed={active} aria-label={talked ? `${elder.name}，已聊过` : elder.name} onClick={() => selectElder(elder.id)}>
+                <span>{elder.name}</span>
               </button>;
             })}
         </nav>
 
         <article className="act2-bridge__fieldbook-page" aria-label="当前谈话与调查记录">
-          {!selectedElder && <section className="act2-bridge__dialogue act2-bridge__dialogue--empty" aria-label="桥边闲谈"><p className="act2-bridge__page-kicker">现场口述 · 01</p><h2>桥边闲谈</h2><p>选一位老人坐下聊聊。问到鸡公岭时，再看看他是否愿意多说几句。</p></section>}
+          {!selectedElder && <section className="act2-bridge__dialogue act2-bridge__dialogue--empty" aria-label="桥边闲谈"><h2>桥边闲谈</h2><p>{bridgeScene.intro}</p></section>}
           {selectedElder && (
             <section className="act2-bridge__dialogue" aria-live="polite" aria-label={`${selectedElder.name}的谈话`}>
-            <div className="act2-bridge__dialogue-heading"><div><p className="act2-bridge__page-kicker">当前口述 · {bridgeElders.indexOf(selectedElder) + 1}</p><h2>{selectedElder.name}</h2></div><span className="act2-bridge__spoken-tag">{bridge.talkedElderIds.includes(selectedElder.id) ? '已交谈' : '正在交谈'}</span></div>
+            <header className="act2-bridge__dialogue-heading"><h2>{selectedElder.name}</h2></header>
             <div className="act2-bridge__chat-lines">{selectedElder.chat.map((line) => <p key={line}>{line}</p>)}</div>
             {!askedMountain && <button type="button" className="act2-bridge__ask" onClick={askMountain}>{bridgeScene.askMountainLabel}</button>}
             {askedMountain && <div className="act2-bridge__reply" aria-label="关于鸡公岭的回答">{selectedElder.mountainReply.map((line) => <p key={line}>{line}</p>)}</div>}

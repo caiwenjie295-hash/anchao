@@ -45,35 +45,28 @@ function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: st
 }
 
 export function SchoolMemoryMaterial() {
-  return <div className="school-journey__memory">
-    <section className="school-journey__memory-records" aria-label="小月和我的原始聊天">
-      <div className="school-journey__chat-photo-list">
-        {memoryPhotos.map((message) => {
-          const photo = assetLoader.get(message.assetId!)?.src;
-          return <figure className="school-journey__memory-photo" data-message-id={message.id} key={message.id}>
-            {photo ? <img src={photo} alt={message.title} /> : <div role="img" aria-label={message.title}>{message.content}</div>}
-            <figcaption><strong>{message.title}</strong><span>{message.content}</span></figcaption>
-          </figure>;
-        })}
-      </div>
-      <div className="school-journey__memory-chat">
-        {memoryMessages.map((message) => <blockquote data-message-id={message.id} key={message.id}>
-          <span>{message.senderId === SELF_CONTACT_ID ? '我' : '小月'}</span>
-          <p>{message.content}</p>
-        </blockquote>)}
-      </div>
-    </section>
-    <aside className="school-journey__memory-note">
-      <span>当时的印象</span>
-      <p>照片与聊天里留着运动会和开学时的样子。下一步，可以听听老师记得的那段休学和返校。</p>
-    </aside>
-  </div>;
+  return <section className="school-journey__memory-records" aria-label="小月发来的照片和聊天">
+    <div className="school-journey__chat-photo-list">
+      {memoryPhotos.map((message) => {
+        const photo = assetLoader.get(message.assetId!)?.src;
+        return <figure className="school-journey__memory-photo" data-message-id={message.id} key={message.id}>
+          {photo ? <img src={photo} alt={message.title} /> : <div role="img" aria-label={message.title}>{message.content}</div>}
+          <figcaption><strong>{message.title}</strong><span>{message.content}</span></figcaption>
+        </figure>;
+      })}
+    </div>
+    <div className="school-journey__memory-chat">
+      {memoryMessages.map((message) => <blockquote data-message-id={message.id} key={message.id}>
+        <cite>{message.senderId === SELF_CONTACT_ID ? '我' : '小月'}</cite>
+        <p>{message.content}</p>
+      </blockquote>)}
+    </div>
+  </section>;
 }
 
 export function SchoolTeacherMaterial() {
   const teacher = schoolHotspotById.get('HOTSPOT_A2_T05_TEACHER')!;
   return <article className="school-journey__teacher-material" data-evidence-id="teacher-account" aria-label="班主任的回忆">
-    <div className="school-journey__teacher-seal" aria-hidden="true">校<br />史</div>
     <div>
       <p className="school-journey__source-line">班主任 · 办公室回忆</p>
       <blockquote>{teacher.content}</blockquote>
@@ -88,11 +81,11 @@ export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
   const rankAlt = '手写高三年级阶段成绩记录，姓名王澳，七次名次依次为600、400、300、130、88、53、20。';
   const thanksText = schoolHotspotById.get('HOTSPOT_A2_T05_QIMING_TEXT')!.content!;
   return <article className="school-journey__results-document" aria-label="成绩表的名次记录与页下落款">
-    <header className="school-journey__document-head">
-      <div><span>光荣榜 · 原始材料</span><h3>历次成绩记录与页下致谢</h3></div>
-      <span className="school-journey__document-mark">T05 / 记录页</span>
-    </header>
     <section className="school-journey__results-ranks" aria-label="名次记录">
+      <figure className="school-journey__results-original">
+        <OriginalPhoto assetId="IMG_A2_SCHOOL_RANK_RECORD_001" src={rankRecord} alt={rankAlt} label="高三年级阶段成绩记录" />
+        <figcaption>手写成绩单</figcaption>
+      </figure>
       <div className="school-journey__results-copy">
         <p className="school-journey__source-line">高三年级阶段成绩记录 · 王澳</p>
         <div data-school-ranks aria-label="七次名次转录">
@@ -100,16 +93,12 @@ export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
         </div>
         <p className="school-journey__source-footnote">数字越小，名次越靠前。原件与转录按记录顺序并列。</p>
       </div>
-      <figure className="school-journey__results-original">
-        <OriginalPhoto assetId="IMG_A2_SCHOOL_RANK_RECORD_001" src={rankRecord} alt={rankAlt} label="高三年级阶段成绩记录" />
-        <figcaption>原件一 · 名次记录</figcaption>
-      </figure>
     </section>
     <div className="school-journey__document-divider"><span>同份材料的页下文字</span></div>
     <section className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
       <figure className="school-journey__thanks-original">
         <OriginalPhoto assetId="IMG_A2_SCHOOL_QIMING_THANKS_001" src={qimingThanks} alt={`手写感谢文字：${thanksText}`} label="成绩表下方的感谢文字" />
-        <figcaption>原件二 · 页下落款</figcaption>
+        <figcaption>页下落款</figcaption>
       </figure>
       <blockquote>{thanksText}</blockquote>
     </section>

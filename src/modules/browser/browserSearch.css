@@ -47,21 +47,6 @@
   background: var(--cc-chrome);
   border-color: var(--cc-line);
 }
-.app-window--browser .window-titlebar__progress {
-  min-height: 30px;
-  border-color: var(--cc-line);
-  color: var(--cc-ink);
-  background: var(--cc-field);
-}
-.app-window--browser .window-titlebar__progress span { color: var(--cc-muted); }
-.app-window--browser .window-titlebar__progress:hover { background: var(--cc-hover); }
-@media (max-width: 520px) {
-  .app-window--browser .window-titlebar__progress {
-    display: flex;
-    flex: 0 1 auto;
-    max-width: 36%;
-  }
-}
 .browser-app {
   color: var(--cc-ink);
   background: var(--cc-surface);

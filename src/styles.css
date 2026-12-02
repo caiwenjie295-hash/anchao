@@ -39,9 +39,8 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 .desktop::after { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; background-image: linear-gradient(120deg, transparent 0 47%, rgba(255,255,255,.5) 48% 50%, transparent 51% 100%); background-size: 31rem 31rem; }
 .desktop__icons { position: absolute; top: 18px; bottom: 64px; left: 16px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 102px); grid-auto-columns: 78px; align-content: start; gap: 10px 14px; width: min(560px, calc(100vw - 2rem)); overflow: auto; padding: 0; }
 .desktop--task-card-visible .desktop__icons { width: min(560px, calc(100vw - 400px)); }
-.desktop-task-card { position: absolute; z-index: 8000; top: 24px; right: 24px; width: min(336px, calc(100vw - 28px)); max-height: calc(100dvh - 88px); overflow: auto; border: 1px solid var(--ui-border); border-radius: 8px; color: var(--ui-text); background: var(--ui-surface); box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }
+.desktop-task-card { position: absolute; z-index: 8000; top: 24px; right: 24px; width: min(336px, calc(100vw - 28px)); max-height: calc(100dvh - 88px); overflow: auto; border: 1px solid #cdd2cd; border-radius: 6px; color: var(--ui-text); background: #f4f5ef; box-shadow: 0 4px 16px #23322c22; }
 .desktop-task-card--notepad-open { top: var(--desktop-task-card-top, 50px); max-height: min(var(--desktop-task-card-max-height, calc(100dvh - var(--desktop-task-card-top, 50px) - 62px)), calc(100dvh - var(--desktop-task-card-top, 50px) - 62px)); }
-.desktop-task-card::before { position: absolute; top: 0; right: 22px; left: 22px; height: 1px; background: var(--ui-border); content: ""; }
 .desktop-task-card__heading { display: flex; align-items: center; gap: 4px; padding-right: 6px; }
 .desktop-task-card__toggle { display: flex; width: 100%; min-width: 0; min-height: 45px; flex: 1 1 auto; align-items: center; gap: 9px; padding: 10px 8px 10px 13px; border: 0; color: inherit; background: transparent; cursor: pointer; text-align: left; }
 .desktop-task-card__progress { flex: 0 0 auto; min-height: 44px; padding: 5px 8px; border: 1px solid var(--ui-interactive-border); border-radius: 5px; color: var(--ui-text); background: var(--ui-surface-muted); cursor: pointer; font-size: 11px; white-space: nowrap; }
@@ -576,10 +575,6 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 .window-titlebar { min-width: 0; gap: 8px; padding-right: 0; justify-content: flex-start; }
 .window-titlebar__name { flex: 0 1 auto; max-width: min(30%, 230px); }
 .window-titlebar__name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.window-titlebar__progress { display: flex; min-width: 0; max-width: min(32%, 300px); min-height: 40px; flex: 0 1 260px; align-items: center; gap: 8px; margin-left: auto; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: 5px; color: var(--ui-text); background: var(--ui-surface); text-align: left; cursor: pointer; }
-.window-titlebar__progress strong { flex: 0 0 auto; font-size: 12px; white-space: nowrap; }
-.window-titlebar__progress span { min-width: 0; overflow: hidden; color: var(--ui-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.window-titlebar__progress:hover { border-color: var(--ui-interactive-border); background: var(--ui-accent-soft); }
 .window-controls { flex: 0 0 auto; margin-left: 2px; }
 .window-controls button { display: grid; width: 44px; min-height: 42px; flex: 0 0 auto; place-items: center; }
 .resize-handle { z-index: 5; width: 44px; height: 44px; background-position: right bottom; background-size: 22px 22px; background-repeat: no-repeat; }
@@ -769,6 +764,5 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 
 @media (max-width: 520px) {
   .window-controls button { width: 42px; }
-  .window-titlebar__progress { display: none; }
   .act1-scene__detail { min-height: 68px; }
 }

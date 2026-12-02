@@ -19,6 +19,7 @@ export interface PhotoMarker {
   region?: { width: number; height: number };
   disabled?: boolean;
   active?: boolean;
+  guided?: boolean;
   actionKind?: InvestigationActionKind;
   actionState?: InvestigationActionState;
   target?: string;
@@ -50,6 +51,8 @@ export interface PhotoViewportProps {
   quietHotspotLabels?: boolean;
   /** Opt-in compact zoom controls for mobile photo stages; other callers keep the full toolbar. */
   compactMobileControls?: boolean;
+  /** Use a portrait-friendly crop and a compact tool menu below the photo on phones. */
+  matchMobilePhotoAspect?: boolean;
   /** Optional frame-sized investigation veil. Disabled for all existing callers by default. */
   investigationSpotlight?: boolean;
   onImageAvailabilityChange?: (available: boolean) => void;
@@ -147,7 +150,7 @@ function planeCssSize(plane: HTMLElement | null, fallbackWidth: number, fallback
   return { width, height };
 }
 
-export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, onImageTap, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
+export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, children, imageOverlay, onImageTap, fit = 'contain', initialView, transitionDirection = 'forward', explorationMode = false, revealBeat = false, quietHotspotLabels = false, compactMobileControls = false, matchMobilePhotoAspect = false, investigationSpotlight = false, pointerSpotlight = false, liquidGlassCursor, onImageAvailabilityChange, onImageError, onImageRetry }: PhotoViewportProps) {
   const [zoom, setZoom] = useState(1);
   const [fullImageView, setFullImageView] = useState(false);
   const [compactViewport, setCompactViewport] = useState(() => compactMobileControls && typeof window !== 'undefined' && window.matchMedia?.('(max-width: 600px)').matches === true);
@@ -166,8 +169,11 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
   const adaptiveFit = frameSize.width > 0 && frameSize.height > 0 && imageSize.width > 0 && imageSize.height > 0
     ? frameSize.width / frameSize.height < imageSize.width / imageSize.height ? 'contain' : 'cover'
     : 'cover';
-  const effectiveFit = fullImageView ? 'contain' : fit === 'adaptive' ? adaptiveFit : fit;
-  const fullImageControlVisible = fit === 'cover' || (fit === 'adaptive' && (effectiveFit === 'cover' || fullImageView));
+  const compactPhotoMenu = matchMobilePhotoAspect && compactViewport;
+  const canCropMobilePhoto = compactPhotoMenu && imageLoaded && imageSize.width > imageSize.height * 4 / 3;
+  const cropMobilePhoto = canCropMobilePhoto && !fullImageView;
+  const effectiveFit = fullImageView ? 'contain' : cropMobilePhoto ? 'cover' : fit === 'adaptive' ? adaptiveFit : fit;
+  const fullImageControlVisible = canCropMobilePhoto || fit === 'cover' || (fit === 'adaptive' && (effectiveFit === 'cover' || fullImageView));
   const imageFailed = Boolean(imageUrl && failedResourceKey === resourceKey);
   const frame = useRef<HTMLDivElement>(null);
   const planeRef = useRef<HTMLDivElement>(null);
@@ -655,8 +661,31 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
     marker.onActivate(event.currentTarget);
   };
 
+  const zoomIn = <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined}
+    onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'}>{compactPhotoMenu || effectiveFit === 'cover' ? '放大' : '＋'}</button>;
+  const zoomOut = <button type="button" onClick={() => changeZoom(zoom - 0.25)} aria-label="缩小">−</button>;
+  const scaleLabel = <span>{Math.round(zoom * 100)}%</span>;
+  const resetView = <button type="button" onClick={() => { setFullImageView(false); changeZoom(1); setOffset({ x: 0, y: 0 }); }}>复位</button>;
+  const toggleFullImage = fullImageControlVisible && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView}
+    onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>;
+  const controls = <div className={'photo-viewport__controls' + (compactMobileControls ? ' photo-viewport__controls--compact-mobile' : '')} aria-label="画面操作" data-photo-control={compactMobileControls ? true : undefined}>
+    {compactMobileControls ? <>
+      {!compactPhotoMenu && <>{zoomIn}{toggleFullImage}</>}
+      <details className="photo-viewport__adjustments" open={!compactViewport || adjustmentsOpen} onToggle={(event) => {
+        if (compactViewport) setAdjustmentsOpen(event.currentTarget.open);
+      }}>
+        <summary aria-label={adjustmentsOpen ? '关闭缩放调节' : '打开缩放调节'}>{compactPhotoMenu ? '看图' : '调节'}</summary>
+        <div className="photo-viewport__adjustment-panel">
+          {compactPhotoMenu && <>{zoomIn}{toggleFullImage}</>}
+          {zoomOut}{scaleLabel}{resetView}
+        </div>
+      </details>
+    </> : <>{zoomOut}{scaleLabel}{zoomIn}{toggleFullImage}{resetView}</>}
+  </div>;
+
   return (
-    <div className={'photo-viewport photo-viewport--' + transitionDirection + (explorationMode ? ' photo-viewport--exploration' : '') + (effectiveFit === 'cover' ? ' photo-viewport--cover' : '') + (quietHotspotLabels ? ' photo-viewport--quiet-hotspot-labels' : '') + (pointerSpotlight ? ' photo-viewport--spotlight' : '')}>
+    <div className={'photo-viewport photo-viewport--' + transitionDirection + (explorationMode ? ' photo-viewport--exploration' : '') + (effectiveFit === 'cover' ? ' photo-viewport--cover' : '') + (quietHotspotLabels ? ' photo-viewport--quiet-hotspot-labels' : '') + (pointerSpotlight ? ' photo-viewport--spotlight' : '') + (matchMobilePhotoAspect ? ' photo-viewport--mobile-aspect' : '')}
+      style={matchMobilePhotoAspect && imageLoaded ? { '--photo-aspect': cropMobilePhoto ? '4 / 3' : `${imageSize.width} / ${imageSize.height}` } as CSSProperties : undefined}>
       <div className={'photo-viewport__scene' + (handoffImage ? ' is-transitioning' : '')} key={sceneKey} style={{ '--scene-transition-ms': `${transitionMs}ms` } as CSSProperties} onFocusCapture={(event) => {
         if (restoringFocus.current) return;
         const target = event.target as HTMLElement;
@@ -779,6 +808,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                   <span
                     key={marker.id}
                     data-glow-id={marker.id}
+                    data-observed={marker.active || undefined}
                     className="photo-viewport__spotlight-glow-spot"
                     style={{
                       '--marker-x': (marker.x * 100) + '%',
@@ -800,6 +830,7 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                   key={marker.id}
                   data-clue-id={marker.id}
                   data-region={marker.region ? 'true' : undefined}
+                  data-guided={marker.guided || undefined}
                   type="button"
                   className={'photo-viewport__marker photo-viewport__marker--' + (marker.kind ?? 'object') + (marker.presentation === 'focus-box' ? ' photo-viewport__marker--focus-box' : '') + (marker.region ? ' photo-viewport__marker--region' : '') + (marker.active ? ' photo-viewport__marker--active' : '')}
                   style={{
@@ -813,8 +844,8 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
                       '--marker-label-scale': 1 / zoom,
                       '--marker-label-left': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '100%' : '50%',
                       '--marker-label-shift-x': marker.x < 0.18 ? '0%' : marker.x > 0.82 ? '-100%' : '-50%',
-                      '--marker-label-top': marker.y > 0.82 ? 'auto' : 'calc(100% + 2px)',
-                      '--marker-label-bottom': marker.y > 0.82 ? 'calc(100% + 2px)' : 'auto',
+                      '--marker-label-top': marker.y > 0.82 ? 'auto' : matchMobilePhotoAspect ? 'calc(50% + 13px)' : 'calc(100% + 2px)',
+                      '--marker-label-bottom': marker.y > 0.82 ? matchMobilePhotoAspect ? 'calc(50% + 13px)' : 'calc(100% + 2px)' : 'auto',
                       '--marker-label-origin': marker.y > 0.82
                         ? marker.x < 0.18 ? 'bottom left' : marker.x > 0.82 ? 'bottom right' : 'bottom center'
                         : marker.x < 0.18 ? 'top left' : marker.x > 0.82 ? 'top right' : 'top center',
@@ -846,34 +877,10 @@ export function PhotoViewport({ sceneKey, imageUrl, imageAlt, hotspots, routes, 
         {imageLoaded && showLiquidGlassCursor && <LiquidGlassCursor key={resourceKey} hostRef={frame} resourceKey={resourceKey} hotspotTint={pointerSpotlight} />}
         {imageUrl && !imageLoaded && <div className="photo-viewport__load-state" role="status">{imageFailed ? `${imageAlt}载入失败。可从下方文字线索继续调查。` : `正在载入${imageAlt}…`}</div>}
         {!imageUrl && <div className="photo-viewport__missing" role="img" aria-label={imageAlt}>眼前的景象隐入暗处。可从文字线索继续调查</div>}
-        <div className={'photo-viewport__controls' + (compactMobileControls ? ' photo-viewport__controls--compact-mobile' : '')} aria-label="画面操作" data-photo-control={compactMobileControls ? true : undefined}>
-          {compactMobileControls ? <>
-            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
-            {fullImageControlVisible && <button type="button" className="photo-viewport__full-image" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
-            <details
-              className="photo-viewport__adjustments"
-              open={!compactViewport || adjustmentsOpen}
-              onToggle={(event) => {
-                if (compactViewport) setAdjustmentsOpen(event.currentTarget.open);
-              }}
-            >
-              <summary aria-label={adjustmentsOpen ? '关闭缩放调节' : '打开缩放调节'}>调节</summary>
-              <div className="photo-viewport__adjustment-panel">
-                <button type="button" onClick={() => changeZoom(zoom - 0.25)} aria-label="缩小">−</button>
-                <span>{Math.round(zoom * 100)}%</span>
-                <button type="button" onClick={() => { setFullImageView(false); changeZoom(1); setOffset({ x: 0, y: 0 }); }}>复位</button>
-              </div>
-            </details>
-          </> : <>
-            <button type="button" onClick={() => changeZoom(zoom - 0.25)} aria-label="缩小">−</button>
-            <span>{Math.round(zoom * 100)}%</span>
-            <button type="button" className={effectiveFit === 'cover' ? 'photo-viewport__zoom-in' : undefined} onClick={() => changeZoom(zoom + 0.25)} aria-label={effectiveFit === 'cover' ? '放大画面' : '放大'} title={effectiveFit === 'cover' ? '放大画面' : undefined}>{effectiveFit === 'cover' ? '放大' : '＋'}</button>
-            {fullImageControlVisible && <button type="button" aria-pressed={fullImageView} onClick={() => { setFullImageView((current) => !current); setZoom(1); setOffset({ x: 0, y: 0 }); }}>{fullImageView ? '铺满画面' : '全图查看'}</button>}
-            <button type="button" onClick={() => { setFullImageView(false); changeZoom(1); setOffset({ x: 0, y: 0 }); }}>复位</button>
-          </>}
-        </div>
+        {!compactPhotoMenu && controls}
         {children && <div className="photo-viewport__overlay">{children}</div>}
       </div>
+      {compactPhotoMenu && controls}
       </div>
       {routeActions.length > 0 && <div className="photo-viewport__fixed-operations"><InvestigationNavigation actions={routeActions} compact /></div>}
       {(!imageUrl || imageFailed || !imageLoaded) && hotspots.length > 0 && (

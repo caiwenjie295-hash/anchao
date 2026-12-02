@@ -52,9 +52,11 @@ function frameForParagraph(paragraphs: readonly string[], paragraphIndex: number
 export function Act4LastConsciousness({
   paragraphs,
   onCompleteChange,
+  onAdvance,
 }: {
   paragraphs: readonly string[];
   onCompleteChange?: (complete: boolean) => void;
+  onAdvance?: () => void;
 }) {
   const [paragraphIndex, setParagraphIndex] = useState(0);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
@@ -122,8 +124,12 @@ export function Act4LastConsciousness({
     <div className="a4-last-consciousness__controls" role="group" aria-label="广播阅读控制">
       <button type="button" onClick={returnToPreviousParagraph} disabled={paragraphIndex === 0}>上一步</button>
       <button type="button" onClick={replay} disabled={paragraphIndex === 0 && !transcriptOpen}>从头重看</button>
-      <button type="button" onClick={revealNextParagraph} disabled={complete || paragraphs.length === 0}>
-        {complete ? '这一段已读完' : `继续听（${paragraphIndex}/${lastParagraphIndex}）`}
+      <button type="button" className="a4-last-consciousness__next"
+        data-action-id={complete && onAdvance ? 'A4_T09_CONTINUE_READING' : undefined}
+        data-action-state={complete && onAdvance ? 'ready' : undefined}
+        onClick={complete ? onAdvance : revealNextParagraph}
+        disabled={paragraphs.length === 0 || (complete && !onAdvance)}>
+        {complete ? onAdvance ? '读完这一段，继续' : '这一段已读完' : `继续听（${paragraphIndex}/${lastParagraphIndex}）`}
       </button>
     </div>
 

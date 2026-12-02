@@ -193,13 +193,10 @@ async function lastPage(blockId) {
     const activePage = Number(pageControl.getAttribute('data-active-page'));
     assert.ok(Number.isInteger(pageCount) && pageCount > 0 && Number.isInteger(activePage), `${blockId} should report its available page count`);
     if (activePage >= pageCount) return;
-    const nextPage = block.querySelector('.a4-reader__pager button:last-child');
-    if (!nextPage) {
-      assert.equal(pageCount, 1, `${blockId} needs the compact pager to reach its last page`);
-      return;
-    }
+    const nextPageSelector = `[data-action-id*="NEXT_PAGE_${blockId}_"]`;
+    const nextPage = query(nextPageSelector);
     assert.equal(nextPage.disabled, false, `${blockId} should allow deliberate progression to its next page`);
-    await click(`${blockSelector} .a4-reader__pager button:last-child`);
+    await click(nextPageSelector);
   }
   assert.fail(`${blockId} did not reach the last page after its cover and pager actions`);
 }
@@ -247,8 +244,8 @@ async function completeLastConsciousness() {
 
   const currentParagraph = () => query(`${blockSelector} .a4-last-consciousness__live-text`).textContent.trim();
   const currentFrameAsset = () => query(`${blockSelector} .a4-last-consciousness__frame img`).getAttribute('data-asset-id');
-  const continueAction = '.investigation-shell__operations .investigation-navigation__action[data-action-id="A4_T09_CONTINUE_READING"]';
-  const assertContinueState = (expected) => assert.equal(query(continueAction).getAttribute('data-action-state'), expected,
+  const continueAction = '[data-action-id="A4_T09_CONTINUE_READING"]';
+  const assertContinueState = (expected) => assert.equal(document().querySelector(continueAction)?.getAttribute('data-action-state'), expected,
     `T09 continue action should remain ${expected} at broadcast index ${scene.getAttribute('data-last-consciousness-index')}`);
 
   assert.equal(scene.getAttribute('data-last-consciousness-index'), '0');
@@ -256,7 +253,7 @@ async function completeLastConsciousness() {
   assert.equal(currentFrameAsset(), 'IMG_A4_T09_004', 'the opening broadcast lines reuse the existing distant door image');
   assert.equal(block.querySelector('[data-asset-id="IMG_A4_FINALE_SURROUND_001"]'), null,
     'the masked figures remain hidden before the fall');
-  assertContinueState('blocked');
+  assertContinueState(undefined);
 
   for (let index = 1; index < expectedParagraphs.length; index += 1) {
     if (index === 10) {
@@ -289,7 +286,7 @@ async function completeLastConsciousness() {
         `masked figures appear with fall paragraph ${index}`);
     }
     if (index === 10) assert.match(currentParagraph(), /左脚已经迈出了那扇门/);
-    assertContinueState(index === expectedParagraphs.length - 1 ? 'ready' : 'blocked');
+    assertContinueState(index === expectedParagraphs.length - 1 ? 'ready' : undefined);
   }
   assert.equal(currentParagraph(), '“回收完成。”', 'recovery remains the final original broadcast line');
 }
@@ -450,15 +447,8 @@ async function advanceAct2() {
   assert.equal(state().game.flags.FLAG_A1_COMPLETE, true);
   assert.equal(state().game.flags.FLAG_A1_BU_FOUND, true);
   assert.deepEqual(state().modules.scene.capturedPhotoIds, ['IMG_A1_H_003', 'IMG_A1_I_004']);
-  // The current step stays visible either on the desktop card or the active app titlebar.
-  const taskCard = document().querySelector('.desktop-task-card');
-  const activeWindowStep = document().querySelector('.app-window--active .window-titlebar__progress');
-  assert.ok(taskCard || activeWindowStep, 'T01 should expose the next step on the desktop card or active-window titlebar');
-  const surfacedStep = [
-    taskCard?.querySelector('.desktop-task-card__next')?.textContent,
-    activeWindowStep?.textContent,
-    activeWindowStep?.getAttribute('aria-label'),
-  ].filter(Boolean).join(' ');
+  assert.equal(document().querySelectorAll('.desktop-task-card').length, 1, 'the desktop shows a single current-step card');
+  const surfacedStep = query('.desktop-task-card__next').textContent;
   assert.match(surfacedStep, /浏览器/);
   assert.match(surfacedStep, /搜索/);
 
@@ -927,13 +917,9 @@ async function investigateAct4() {
       completed = true;
     } else {
       for (let step = 0; step < 80; step += 1) {
-        const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]');
-        if (!action) {
-          const nextPage = document().querySelector(`[data-block-id="${stage}_ORIGINAL"] .a4-reader__pager button:last-child`);
-          assert.ok(nextPage && !nextPage.disabled, `${stage} should expose its next page or a narrative action`);
-          await click(`[data-block-id="${stage}_ORIGINAL"] .a4-reader__pager button:last-child`);
-          continue;
-        }
+        const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]')
+          ?? document().querySelector('[data-action-id="A4_T09_CONTINUE_READING"]');
+        assert.ok(action, `${stage} should expose its next page or a narrative action`);
         const actionId = action.getAttribute('data-action-id');
         if (actionId === 'A4_T01_REVEAL_REACTION') {
           await click(`[data-action-id="${actionId}"]`);
@@ -1016,7 +1002,7 @@ async function investigateAct4() {
   await advanceReaderUntilBlock('T09_BROADCAST');
   assert.ok(query('[data-block-id="T09_BROADCAST"] .a4-reader__segment[data-reader-active="true"]'), 'exiting the door shows the broadcast passage directly');
   assert.equal(query('[data-block-id="T09_BROADCAST"] .a4-last-consciousness').getAttribute('data-last-consciousness-index'), '0', 'direct reveal preserves the first required broadcast step');
-  assert.equal(query('[data-action-id="A4_T09_CONTINUE_READING"]').getAttribute('data-action-state'), 'blocked', 'door exit alone does not bypass the broadcast gate');
+  assert.equal(document().querySelector('[data-action-id="A4_T09_CONTINUE_READING"]'), null, 'door exit alone does not bypass the broadcast gate');
   assert.ok(!state().modules.act4.completedNarrativeSectionIds.includes('A4_READ_T09'), 'door exit does not complete T09');
   await lastPage('T09_BROADCAST');
   await completeLastConsciousness();

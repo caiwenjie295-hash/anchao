@@ -119,10 +119,12 @@ function ClueDetailEvidence({ stage, hotspot, lens, sceneSrc, photoPoint }: { st
   const paper = PAPER_TRANSCRIPTS[hotspot.clueId];
   const assetId = act3DetailImageIdForClue(hotspot.clueId);
   const asset = assetId ? assetLoader.get(assetId) : undefined;
+  const compareSign = hotspot.clueId === 'CLUE_A3_T01_SIGN_REVEALED';
+  const oldGatePhoto = compareSign ? assetLoader.get('IMG_A2_T07_001')?.src : undefined;
   useEffect(() => { setFailed(false); setRetry(0); }, [hotspot.clueId, assetId, sceneSrc]);
-  const caption = paper ? `${paper.title}纸片 · 实物细节` : stage === 'T06' && hotspot.clueId === 'CLUE_A3_T06_EMPTY_BASE' ? '空神龛底座 · 近景' : `${hotspot.label} · 独立细节`;
+  const caption = compareSign ? '现场近照 · 右柱露出的「启明」' : paper ? `${paper.title}纸片 · 实物细节` : stage === 'T06' && hotspot.clueId === 'CLUE_A3_T06_EMPTY_BASE' ? '空神龛底座 · 近景' : `${hotspot.label} · 独立细节`;
   const point = photoPoint ?? act3PhotoLayout[lens.id]?.[hotspot.clueId] ?? { x: .5, y: .5 };
-  return <div className="act3-investigation__detail-evidence" data-asset-id={assetId}>
+  return <div className={`act3-investigation__detail-evidence${oldGatePhoto && !failed ? ' act3-investigation__detail-evidence--gate-pair' : ''}`} data-asset-id={assetId}>
     {asset?.src && !failed ? <PolaroidPhoto className="act3-investigation__detail-photo" caption={caption}>
       {hotspot.clueId === 'CLUE_A3_T04_SIGN'
         ? <div className="act3-investigation__sign-detail">
@@ -133,6 +135,9 @@ function ClueDetailEvidence({ stage, hotspot, lens, sceneSrc, photoPoint }: { st
     </PolaroidPhoto> : sceneSrc && !failed ? <PolaroidPhoto className="act3-investigation__detail-photo scene-clue-focus__image--crop" caption={`${hotspot.label} · 现场照片裁切`}>
       <img src={`${sceneSrc}${retry ? `${sceneSrc.includes('?') ? '&' : '?'}retry=${retry}` : ''}`} alt={`${hotspot.label}所在位置的现场照片局部`} style={{ transform: `translate(${(0.5 - point.x) * 225}%, ${(0.5 - point.y) * 225}%) scale(2.25)` }} onError={() => setFailed(true)} />
     </PolaroidPhoto> : <div className="act3-investigation__comparison-placeholder" role="status">{hotspot.observation ?? hotspot.label}（照片暂不可用）</div>}
+    {oldGatePhoto && !failed && <PolaroidPhoto className="act3-investigation__detail-photo act3-investigation__old-gate" caption="旧宣传合影 · 校门与立柱">
+      <img src={oldGatePhoto} alt="旧宣传合影上的铁门和两侧立柱" />
+    </PolaroidPhoto>}
     {failed && <div className="scene-clue-focus__image-fallback" role="status"><p>照片暂时无法显示，观察文字仍可阅读。</p>{(asset?.src || sceneSrc) && <button type="button" onClick={() => { setFailed(false); setRetry((attempt) => attempt + 1); }}>重试加载照片</button>}</div>}
     {paper && <div className="act3-investigation__paper-transcript" aria-label={`${paper.title}纸片可辨文字`}>
       <h3>纸面文字</h3>
@@ -188,6 +193,9 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     ? `${photoSrc}${photoSrc.includes('?') ? '&' : '?'}retry=${photoRetry}`
     : photoSrc;
   const lensHotspot = hotspotId ? lens.hotspots.find((item) => item.clueId === hotspotId) : undefined;
+  const entranceStage = stage === 'T00' || stage === 'T01';
+  const leftSite = stage === 'T07' && state.game.flags.FLAG_A3_SITE_EXITED === true;
+  const exitView = leftSite && lens.id === 'LENS_A3_T07_008';
   const inspected = state.modules.act3.inspectedClueIds;
   const visitedLensIds = state.modules.act3.visitedLensIds;
   const lensTitle = displayedLensTitle(stage, lens, inspected);
@@ -270,16 +278,15 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     return path;
   };
   const hotspotLabel = (hotspot: Act3Hotspot) => act3HotspotPrompt(stage, hotspot.clueId, hotspot.label, inspected);
-  // Fast review of the outer gate only follows routes the player already took.
-  const canReopenGatePhoto = (path: readonly string[], visited: readonly string[]) =>
-    stage === 'T01' && path.length > 0 && path.every((id) => visited.includes(id));
+  const canReopenApproachPhoto = (path: readonly string[], visited: readonly string[]) =>
+    entranceStage && path.length > 0 && path.every((id) => visited.includes(id));
   const findMaterialLinks = (clueIds: string[]): InvestigationMaterialLink[] => clueIds.flatMap((clueId) => {
     const entry = hotspotByClue.get(clueId);
     if (!entry) return [];
     const path = safePathToMissingRequiredClue(clueId);
     if (path === null) return [];
     const label = hotspotLabel(entry.hotspot);
-    return [{ id: clueId, label: canReopenGatePhoto(path, visitedLensIds) ? `${entry.lensTitle} · ${label}` : label }];
+    return [{ id: clueId, label: canReopenApproachPhoto(path, visitedLensIds) ? `${entry.lensTitle} · ${label}` : label }];
   });
 
   const openHotspot = (clueId: string) => {
@@ -300,7 +307,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
       openHotspot(clueId);
       return;
     }
-    const reviewPath = canReopenGatePhoto(path, liveAct3.visitedLensIds) ? path : path.slice(0, 1);
+    const reviewPath = canReopenApproachPhoto(path, liveAct3.visitedLensIds) ? path : path.slice(0, 1);
     for (const targetLensId of reviewPath) {
       if (!manager.enterAct3Lens(targetLensId)) break;
       setHotspotId(null);
@@ -315,6 +322,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     y: act3PhotoLayout[lens.id]?.[hotspot.clueId]?.y ?? .5,
     presentation: 'focus-box',
     active: inspected.includes(hotspot.clueId),
+    guided: entranceStage && requiredClueIdSet.has(hotspot.clueId),
     onActivate: () => openHotspot(hotspot.clueId),
   }));
   const photoHotspots = useFullScene
@@ -331,7 +339,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     const target = act3LensById(stage, route.target);
     if (!target) return [];
     const availability = getAct3RouteAvailability(stage, lens.id, route.target, inspected);
-    const routeLabel = act3RouteLabelFor(route.kind);
+    const routeLabel = entranceStage && route.kind === 'return' ? route.label : act3RouteLabelFor(route.kind);
     const routeReason = stage === 'T07' && route.target === 'LENS_A3_T07_007' && !inspected.includes('CLUE_A3_T07_NOTEBOOK_PICKUP')
       ? '还没有先完成当前取物动作。'
       : availability.reason;
@@ -347,8 +355,26 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     }];
   });
 
+  if (entranceStage && currentMissingRequiredHotspot) {
+    const clue = currentMissingRequiredHotspot;
+    actions.push({
+      actionId: `A3_OBSERVE_${clue.clueId}`, kind: 'observe', state: 'ready',
+      label: hotspotLabel(clue), onActivate: () => openHotspot(clue.clueId),
+    });
+  } else if (entranceStage && !actions.some((action) => action.kind === 'move' && action.state === 'ready')) {
+    const firstRecoverable = missingRequiredIds.find((clueId) => {
+      const path = safePathToMissingRequiredClue(clueId);
+      return path && canReopenApproachPhoto(path, visitedLensIds);
+    });
+    const location = firstRecoverable && hotspotByClue.get(firstRecoverable);
+    if (firstRecoverable && location) actions.push({
+      actionId: `A3_REVISIT_${firstRecoverable}`, kind: 'observe', state: 'ready',
+      label: `回查${location.lensTitle}`, onActivate: () => openRelatedMaterial(firstRecoverable),
+    });
+  }
+
   if (stage === 'T07') {
-    if (state.game.flags.FLAG_A3_SITE_EXITED === true) {
+    if (leftSite) {
       actions.push({
         actionId: 'A3_T07_OPEN_NOTEBOOK', kind: 'memory', target: 'A4_T01', label: '翻开笔记，继续调查',
         state: onOpenAct4 ? 'ready' : 'blocked',
@@ -356,13 +382,18 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
         onActivate: () => onOpenAct4?.(),
       });
     } else {
-      const readyToLeave = missingRequiredIds.length === 0;
+      const exitPath = findAct3RoutePathToClue(stage, lens.id, 'CLUE_A3_T07_EXIT_ROUTE', inspected);
+      const readyToLeave = missingRequiredIds.length === 0 && exitPath !== null;
       actions.push({
         actionId: 'A3_T07_LEAVE_SITE', kind: 'story', target: 'A3_EXIT', label: '与小月一起离开旧址',
         state: readyToLeave ? 'ready' : 'blocked',
-      reason: readyToLeave ? undefined : blockedForwardHint,
+        reason: readyToLeave ? undefined : missingRequiredIds.length ? blockedForwardHint : '先沿走廊回到能通往出口的位置。',
         relatedMaterials: findMaterialLinks(missingRequiredIds),
-        onActivate: () => { manager.leaveAct3Stage(); setHotspotId(null); },
+        onActivate: () => {
+          if (!exitPath || !exitPath.every((id) => manager.enterAct3Lens(id))) return;
+          manager.leaveAct3Stage();
+          setHotspotId(null);
+        },
       });
     }
   } else {
@@ -417,16 +448,21 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     onExit={onReturnToDesktop ?? (() => {})}
     onOpenMaterial={(_actionId, materialId) => openRelatedMaterial(materialId)}
   >
-    <main className="act3-investigation__lens" data-act3-stage={stage} data-asset-id={lens.assetId} data-observation-stance={lens.stance}>
-        <Act3PhotoViewport sceneKey={lens.id} imageUrl={displayedPhotoSrc} imageAlt={lensTitle} hotspots={photoHotspots} routes={[]} fit={useWidePhoto || useFullScene ? 'adaptive' : 'contain'} transitionDirection={lens.stance === 'crouch' ? 'back' : 'forward'} explorationMode={useWidePhoto || useFullScene} revealBeat={revealBeat} quietHotspotLabels compactMobileControls pointerSpotlight onImageError={() => {
+    <div className="act3-investigation__lens" data-act3-stage={stage} data-asset-id={lens.assetId} data-observation-stance={lens.stance}>
+        <Act3PhotoViewport sceneKey={lens.id} imageUrl={displayedPhotoSrc} imageAlt={lensTitle} hotspots={photoHotspots} routes={[]} fit={useWidePhoto || useFullScene ? 'adaptive' : 'contain'} transitionDirection={exitView ? 'fade' : lens.stance === 'crouch' ? 'back' : 'forward'} explorationMode={useWidePhoto || useFullScene} revealBeat={revealBeat || exitView} quietHotspotLabels compactMobileControls matchMobilePhotoAspect pointerSpotlight onImageError={() => {
           if (useFullScene || useWidePhoto) setWideFailureAssetId(lens.assetId);
           else setOriginalFailureAssetId(lens.assetId);
         }} onImageRetry={() => {
           setWideFailureAssetId(null);
           setOriginalFailureAssetId(null);
           setPhotoRetry((attempt) => attempt + 1);
-        }} imageOverlay={useWidePhoto && assetSrc ? <WidePhotoOriginal source={assetSrc} onError={() => setOriginalFailureAssetId(lens.assetId)} fadeEdges={shouldFadeWidePhotoEdges(lens.assetId)} /> : act3StoryMarkOverlay}>
+        }} imageOverlay={useWidePhoto && assetSrc ? <WidePhotoOriginal source={assetSrc} onError={() => setOriginalFailureAssetId(lens.assetId)} fadeEdges={shouldFadeWidePhotoEdges(lens.assetId)} /> : act3StoryMarkOverlay} />
+        <div className="act3-investigation__scene-caption">
         <FilmSubtitle text={lensDescription} />
+        {exitView && <figure className="act3-investigation__departure-note">
+          {assetLoader.get('IMG_A3_DETAIL_T07_NOTEBOOK_PICKUP')?.src && <img src={assetLoader.get('IMG_A3_DETAIL_T07_NOTEBOOK_PICKUP')?.src} alt="" />}
+          <figcaption>带走了消防栓后包好的笔记。</figcaption>
+        </figure>}
         {hintAvailable && pendingPhotoHotspots.length > 0 && <button type="button" className="act3-investigation__hint-button" onClick={(event) => {
           const hintButton = event.currentTarget;
           const pending = pendingPhotoHotspots[0];
@@ -438,10 +474,12 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
           marker.classList.add('photo-viewport__marker--hinted');
           window.setTimeout(() => marker.classList.remove('photo-viewport__marker--hinted'), 2200);
         }}>需要提示？</button>}
+        </div>
         <div className="act3-investigation__photo-overlay" data-photo-control>
           <details
             key={lens.id}
             className="act3-investigation__narration"
+            name="act3-scene-notes"
             onToggle={(event) => {
               if (!event.currentTarget.open) return;
               setReadNarrationLensIds((previous) => {
@@ -461,7 +499,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
               <p>{doc.intro}</p>
             </div>
           </details>
-          <details className="act3-investigation__field-record">
+          <details className="act3-investigation__field-record" name="act3-scene-notes">
             <summary>现场记录与阶段观察</summary>
             <div className="act3-investigation__field-record-panel">
               <aside className="act3-investigation__observation-progress" aria-label="现场观察进度">
@@ -487,7 +525,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
                       const entry = hotspotByClue.get(clueId);
                       const path = entry ? findAct3RoutePathToClue(stage, lens.id, clueId, inspected) : null;
                       const safePath = entry ? safePathToMissingRequiredClue(clueId) : null;
-                      if (entry && safePath && canReopenGatePhoto(safePath, visitedLensIds)) {
+                      if (entry && safePath && canReopenApproachPhoto(safePath, visitedLensIds)) {
                         const label = `${entry.lensTitle} · ${hotspotLabel(entry.hotspot)}`;
                         return <li key={clueId} data-missing-clue-id={clueId}>
                           <span>{label}</span>
@@ -540,8 +578,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
             </div>
           </details>
         </div>
-      </Act3PhotoViewport>
-    </main>
+    </div>
     {lensHotspot && <InvestigationDetail title={act3HotspotActionLabel(stage, lensHotspot.clueId, lensHotspot.label, inspected)} onClose={() => setHotspotId(null)} fallbackFocus={() => document.querySelector<HTMLElement>(`[data-clue-id="${lensHotspot.clueId}"]`) ?? [...document.querySelectorAll<HTMLButtonElement>('.photo-viewport__fallback button')].find((button) => button.textContent === act3HotspotActionLabel(stage, lensHotspot.clueId, lensHotspot.label, inspected)) ?? null}>
       {/* A34-NARRATIVE-0001 D-3：热点详情只讲这一件物品。
           没有正文时宁可说明缺什么，也不回退到整段镜头说明。 */}

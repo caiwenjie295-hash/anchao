@@ -551,8 +551,9 @@
 .t07-finale__outcomes { width: min(100% - 28px, 760px); margin: 0 auto; padding-block: 10px 24px; }
 .t07-finale__outcomes > p { color: var(--t07-muted); }
 .t07-finale__outcomes .t07-finale__conclusion { color: var(--t07-text); font-size: 16px; }
-.t07-finale__dialogue { display: grid; gap: 8px; padding: 0; list-style: none; }
-.t07-finale__dialogue li { display: grid; grid-template-columns: 2.4em 1fr; gap: 8px; padding: 6px 0; border-top: 1px solid var(--t07-line); }
+.t07-finale .t07-finale__dialogue { display: grid; gap: 0; padding: 0; list-style: none; }
+.t07-finale .t07-finale__dialogue li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--t07-line); color: var(--t07-text); line-height: 1.6; }
+.t07-finale .t07-finale__dialogue strong { color: #b9bbc1; font-size: .86em; }
 .t07-finale__gear { width: min(100%, 360px); margin-block: 12px; }
 .t07-finale__shot-backdrop, .t07-finale__ending {
   position: absolute;

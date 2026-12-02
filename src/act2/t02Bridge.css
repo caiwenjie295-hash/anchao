@@ -18,7 +18,6 @@
   color: var(--bridge-ink);
   font-family: var(--font-ui, system-ui, sans-serif);
 }
-.act2-bridge__intro,
 .act2-bridge__dialogue,
 .act2-bridge__puzzle,
 .act2-bridge__resolution {
@@ -27,11 +26,10 @@
   border-radius: 2px;
   background: var(--ui-surface, #f8f6f0);
 }
-.act2-bridge__intro { width: min(100%, 980px); margin: 0 auto; padding: 9px 13px; border-left: 2px solid var(--bridge-margin); color: var(--bridge-muted); line-height: 1.65; }
 .act2-bridge__fieldbook {
   display: grid;
-  grid-template: "index page" auto "people page" minmax(0, 1fr) / minmax(0, .94fr) minmax(0, 1.06fr);
-  gap: 10px 22px;
+  grid-template: "index page" auto "people page" auto / minmax(0, 1.08fr) minmax(0, .92fr);
+  gap: 5px clamp(18px, 3vw, 40px);
   width: 100%;
   align-items: start;
 }
@@ -50,59 +48,41 @@
 .act2-bridge__scene-fallback { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 20px; color: #f8f6f0; text-align: center; }
 .act2-bridge__scene-fallback > span { display: grid; width: 54px; height: 54px; place-items: center; border: 1px solid #b7c1bb; border-radius: 50%; font-size: 24px; }
 .act2-bridge__scene-fallback p { max-width: 36ch; margin: 0; line-height: 1.6; }
-.act2-bridge__scene-record figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--bridge-line); color: var(--bridge-muted); font-size: 12px; }
-.act2-bridge__scene-record figcaption span:first-child { color: var(--bridge-ink); font-weight: 650; }
-/* P14 — elder hotspot: light tea dashed focus-box; hover ≠ active */
-.investigation-shell .act2-bridge__stage > button.act2-bridge__elder,
-.investigation-shell--act2-field-notes .act2-bridge__stage > button.act2-bridge__elder {
-  position: absolute; z-index: 2; box-sizing: border-box; display: grid; place-items: start; min-height: 0; padding: 0;
-  border: 2px dashed rgba(138, 106, 59, 0.42); border-radius: 2px; color: transparent;
-  background: rgba(248, 246, 240, 0.06); box-shadow: inset 0 0 0 1px rgba(138, 106, 59, 0.12); cursor: pointer;
+.act2-bridge__scene-record figcaption { padding: 6px 0 2px; color: var(--bridge-muted); font-size: 12px; }
+/* Keep the picked person visible while the rest of the photo stays clear. */
+.investigation-shell .act2-bridge__stage > button.act2-bridge__elder {
+  position: absolute; z-index: 2; box-sizing: border-box; min-height: 0; padding: 0;
+  border: 1px solid transparent; border-radius: 5px; color: transparent;
+  background: transparent; box-shadow: none; cursor: pointer;
 }
-.investigation-shell .act2-bridge__stage > button.act2-bridge__elder:hover:not(:disabled):not(.act2-bridge__elder--active),
-.investigation-shell--act2-field-notes .act2-bridge__stage > button.act2-bridge__elder:hover:not(:disabled):not(.act2-bridge__elder--active) {
-  background: rgba(240, 230, 212, 0.28); border: 2px dashed rgba(138, 106, 59, 0.72);
-  box-shadow: 0 0 0 1px rgba(138, 106, 59, 0.2), inset 0 0 0 1px rgba(248, 246, 240, 0.25);
+.investigation-shell .act2-bridge__stage > button.act2-bridge__elder:hover:not(.act2-bridge__elder--active) {
+  background: rgb(255 243 221 / 6%); border-color: rgb(255 235 199 / 56%); box-shadow: 0 0 0 1px #34291e75;
 }
-.investigation-shell .act2-bridge__stage > button.act2-bridge__elder.act2-bridge__elder--active,
-.investigation-shell--act2-field-notes .act2-bridge__stage > button.act2-bridge__elder.act2-bridge__elder--active {
-  background: rgba(138, 106, 59, 0.04); border: 2.5px dashed #8a6a3b; box-shadow: none;
+.investigation-shell .act2-bridge__stage > button.act2-bridge__elder.act2-bridge__elder--active {
+  border-color: #efd9b0; box-shadow: 0 0 0 1px #372d22a8;
 }
-.investigation-shell .act2-bridge__stage > button.act2-bridge__elder:focus-visible,
-.investigation-shell--act2-field-notes .act2-bridge__stage > button.act2-bridge__elder:focus-visible {
-  outline: 2px solid #8a6a3b; outline-offset: 3px; box-shadow: 0 0 0 2px rgba(138, 106, 59, 0.35);
+.investigation-shell .act2-bridge__stage > button.act2-bridge__elder:focus-visible {
+  outline: 2px solid #fff3d6; outline-offset: 2px; box-shadow: 0 0 0 2px #372d22;
 }
-.act2-bridge__elder-number {
-  position: absolute; top: 2px; left: 2px; display: grid; width: 22px; height: 22px; place-items: center; pointer-events: none;
-  border: 1px solid #f0e6d4; border-radius: 50%; color: #f7f5ef; background: #8a6a3b;
-  box-shadow: 0 1px 3px rgba(42, 41, 38, 0.25); font-size: 12px; font-weight: 700;
-}
-.act2-bridge__elder-list { grid-area: people; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
-.act2-bridge__elder-list h2 { display: flex; grid-column: 1 / -1; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--bridge-line); font-size: 14px; font-weight: 600; }
-.act2-bridge__elder-list h2 small { color: var(--bridge-muted); font-size: 11px; font-weight: 400; }
-.act2-bridge__elder-list button { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 8px; min-width: 0; min-height: 50px; padding: 6px 7px; border: 1px solid var(--bridge-line); border-radius: 2px; color: var(--bridge-ink); background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.act2-bridge__elder-list button:hover { border-color: #8a6a3b; background: #f0e6d4; }
-.act2-bridge__elder-list button.is-active { border-color: #6e542e; background: #ebe6dc; box-shadow: inset 0 0 0 1px rgba(138, 106, 59, 0.35); }
+.act2-bridge__elder-list { grid-area: people; display: flex; flex-wrap: wrap; gap: 0 12px; min-width: 0; border-top: 1px solid var(--bridge-line); }
+.act2-bridge__elder-list button { flex: 1 1 92px; min-width: 0; min-height: 44px; padding: 6px 4px; border: 0; border-bottom: 2px solid transparent; color: var(--bridge-muted); background: transparent; font: inherit; font-size: .82rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.act2-bridge__elder-list button:hover { color: var(--bridge-ink); background: #eee9dd; }
+.act2-bridge__elder-list button.is-active { border-bottom-color: #8a6a3b; color: var(--bridge-ink); font-weight: 650; }
 .act2-bridge__elder-list button:focus-visible,
 .act2-bridge__dialogue button:focus-visible,
 .act2-bridge__puzzle button:focus-visible { outline: 3px solid var(--bridge-accent); outline-offset: 2px; }
-.act2-bridge__elder-list-number { grid-row: 1 / span 2; display: grid; width: 24px; height: 24px; place-items: center; color: var(--bridge-accent); font-family: Georgia, serif; font-size: 15px; }
-.act2-bridge__elder-list button > span:nth-child(2) { min-width: 0; font-size: 13px; font-weight: 650; line-height: 1.35; }
-.act2-bridge__elder-list button small { color: var(--bridge-muted); font-size: 11px; }
-.act2-bridge__fieldbook-page { grid-area: page; display: grid; align-content: start; gap: 12px; box-sizing: border-box; min-width: 0; min-height: 100%; padding: clamp(17px, 2vw, 30px); border: 1px solid var(--bridge-line); border-left: 2px solid var(--bridge-margin); color: var(--bridge-ink); background: var(--ui-surface, #f8f6f0); }
+.act2-bridge__fieldbook-page { grid-area: page; display: grid; align-content: start; gap: 16px; box-sizing: border-box; min-width: 0; padding: 7px clamp(0px, 1vw, 18px) 20px; color: var(--bridge-ink); }
 .act2-bridge__dialogue { width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; line-height: 1.75; }
 .act2-bridge__dialogue--empty { color: var(--bridge-muted); }
 .act2-bridge__dialogue--empty h2 { margin: 6px 0 12px; color: var(--bridge-ink); font: 500 clamp(22px, 2vw, 30px)/1.35 Georgia, "Songti SC", serif; }
 .act2-bridge__dialogue--empty > p:last-child { max-width: 42ch; }
 .act2-bridge__dialogue-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--bridge-line); }
-.act2-bridge__page-kicker { margin: 0 0 5px; color: var(--bridge-muted); font-size: 11px; letter-spacing: .08em; }
 .act2-bridge__dialogue-heading h2 { margin: 0; font: 500 clamp(22px, 2vw, 30px)/1.3 Georgia, "Songti SC", serif; }
-.act2-bridge__spoken-tag { padding: 3px 7px; border: 1px solid var(--bridge-line); color: var(--bridge-muted); font-size: 11px; }
 .act2-bridge__chat-lines { display: grid; gap: 6px; margin: 18px 0; }
-.act2-bridge__chat-lines p { max-width: 64ch; margin: 0; padding-left: 12px; border-left: 1px solid var(--bridge-line); font: 500 clamp(16px, 1.25vw, 19px)/1.8 Georgia, "Songti SC", serif; }
+.act2-bridge__chat-lines p { max-width: 64ch; margin: 0; font: 500 clamp(16px, 1.25vw, 19px)/1.8 Georgia, "Songti SC", serif; }
 .act2-bridge__reply p,
 .act2-bridge__oral p { max-width: 68ch; margin: 5px 0; line-height: 1.75; }
-.act2-bridge__reply { margin: 14px 0 0; padding: 10px 13px; border-left: 2px solid #8a6a3b; color: var(--bridge-ink); background: #f0e6d4; }
+.act2-bridge__reply { margin: 14px 0 0; padding-block: 3px; color: var(--bridge-ink); }
 .act2-bridge__ask,
 .act2-bridge__replay,
 .act2-bridge__show,
@@ -171,10 +151,6 @@
   margin: 8px 0 12px; padding: 14px 14px 16px; border: 1px solid #c9c2b4; border-radius: 2px;
   background: #f8f6f0; box-shadow: inset 0 1px 0 rgba(255, 252, 245, 0.7);
 }
-.act2-bridge__resolution::before {
-  content: ""; display: block; height: 3px; margin: -14px -14px 12px; border-radius: 2px 2px 0 0;
-  background: linear-gradient(90deg, #8a6a3b, #c9b48a 55%, transparent);
-}
 .act2-bridge__entry-title { margin: 0; color: var(--bridge-ink); font: 500 24px/1.4 Georgia, serif; letter-spacing: .04em; }
 .act2-bridge__entry-body,
 .act2-bridge__elder-remark { margin: 0; line-height: 1.75; }
@@ -183,13 +159,11 @@
 @media (max-width: 760px) {
   .act2-bridge__fieldbook { grid-template: "index" auto "people" auto "page" auto / minmax(0, 1fr); gap: 10px; }
   .act2-bridge__stage { width: 100%; }
-  .act2-bridge__fieldbook-page { min-height: 0; padding: 16px; }
-  .act2-bridge__elder-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .act2-bridge__fieldbook-page { padding: 12px 4px; }
 }
 @media (max-width: 420px) {
   .act2-bridge { padding: 8px; }
-  .act2-bridge__elder-list button { grid-template-columns: auto minmax(0, 1fr); padding: 6px; }
-  .act2-bridge__elder-list button > span:nth-child(2) { font-size: 12px; }
+  .act2-bridge__elder-list button { flex-basis: 42%; }
   .act2-bridge__evidence-actions { width: 100%; justify-content: flex-end; }
 }
 @media (prefers-reduced-motion: reduce) { .act2-bridge * { scroll-behavior: auto; transition: none; animation: none; } }

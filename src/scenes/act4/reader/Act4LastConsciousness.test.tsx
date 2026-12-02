@@ -70,8 +70,8 @@ describe('Act4LastConsciousness in the narrative reader', () => {
       const transcript = block.querySelector<HTMLDetailsElement>('.a4-last-consciousness__transcript')!;
       expect(transcript.open).toBe(false);
       expect([...transcript.querySelectorAll('.a4-reader__paragraph')].map((item) => item.textContent)).toEqual(broadcast.paragraphs);
-      const continueButton = host.querySelector<HTMLButtonElement>('.investigation-shell__operations .investigation-navigation__action')!;
-      expect(continueButton.dataset.actionState).toBe('blocked');
+      const continueButton = () => host.querySelector<HTMLButtonElement>('[data-action-id="A4_T09_CONTINUE_READING"]');
+      expect(continueButton()).toBeNull();
       expect(block.querySelector('[data-asset-id="IMG_A4_FINALE_SURROUND_001"]')).toBeNull();
       expect(block.querySelector<HTMLImageElement>('[data-asset-id="IMG_A4_T09_004"]')).not.toBeNull();
 
@@ -100,15 +100,15 @@ describe('Act4LastConsciousness in the narrative reader', () => {
       expect(block.querySelector('.a4-last-consciousness__live-text')?.textContent).toBe(broadcast.paragraphs[12]);
       expect(block.querySelector<HTMLImageElement>('[data-asset-id="IMG_A4_FINALE_SURROUND_001"]')?.alt)
         .toContain('戴防毒面具的人影围拢');
-      expect(continueButton.dataset.actionState).toBe('blocked');
+      expect(continueButton()).toBeNull();
       await click(nextButton());
       expect(block.querySelector('.a4-last-consciousness__live-text')?.textContent).toBe('“回收完成。”');
       expect(block.querySelector('[data-last-consciousness-complete="true"]')).not.toBeNull();
-      expect(continueButton.dataset.actionState).toBe('ready');
+      expect(continueButton()?.dataset.actionState).toBe('ready');
 
       await click(block.querySelector<HTMLButtonElement>('.a4-last-consciousness__controls button:first-child'));
       expect(block.querySelector('[data-last-consciousness-complete="false"]')).not.toBeNull();
-      expect(continueButton.dataset.actionState).toBe('blocked');
+      expect(continueButton()).toBeNull();
       await click(block.querySelector<HTMLButtonElement>('.a4-last-consciousness__controls button:nth-child(2)'));
       expect(block.querySelector('.a4-last-consciousness__live-text')?.textContent).toBe(broadcast.paragraphs[0]);
       expect(block.querySelector('[data-asset-id="IMG_A4_FINALE_SURROUND_001"]')).toBeNull();
@@ -121,8 +121,8 @@ describe('Act4LastConsciousness in the narrative reader', () => {
       expect(transcript.querySelectorAll('.a4-reader__paragraph')).toHaveLength(broadcast.paragraphs.length);
       await click(transcript.querySelector<HTMLButtonElement>('button'));
       expect(block.querySelector('[data-last-consciousness-complete="true"]')).not.toBeNull();
-      expect(continueButton.dataset.actionState).toBe('ready');
-      await click(continueButton);
+      expect(continueButton()?.dataset.actionState).toBe('ready');
+      await click(continueButton());
       expect(manager.getState().modules.act4.stage).toBe('T10');
     } finally {
       await act(async () => root.unmount());

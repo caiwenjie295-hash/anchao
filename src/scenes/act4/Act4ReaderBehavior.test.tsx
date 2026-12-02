@@ -127,7 +127,7 @@ describe('Act 4 reader behavior', () => {
       .filter((page) => page.role === 'page' || page.role === 'whole');
     const finalMailPages = act4ReaderTextPages('T10', finalMail.id, finalMail.paragraphs, true)
       .filter((page) => page.role === 'page' || page.role === 'whole');
-    expect(finalMailPages).toHaveLength(2);
+    expect(finalMailPages).toHaveLength(1);
     const state = createDefaultState();
     state.game.act = 4;
     state.game.phase = 'A4_T10';
@@ -164,36 +164,13 @@ describe('Act 4 reader behavior', () => {
       expect(manager.getState().modules.act4.completedNarrativeSectionIds).not.toContain('A4_READ_T10');
       expect(manager.getState().game.flags.FLAG_A4_T10_COMPLETE).not.toBe(true);
       expect(manager.getState().game.flags.FLAG_A4_COMPLETE).not.toBe(true);
-      const readingIndex = host.querySelector<HTMLDetailsElement>('.a4-reader__index')!;
-      const readingIndexSummary = readingIndex.querySelector('summary')!;
-      expect(readingIndexSummary.textContent).toContain('当前材料：最后一封邮件 · 已显示 1 / 2 页');
-
       expect(mailBlock.textContent).toContain('几个月后，我收到了一封邮件。');
-      expect(mailBlock.textContent).toContain('主题：关于王澳同学相关事项的说明');
       expect(host.querySelector('.investigation-shell__place h1')?.textContent).toBe('最后一封邮件');
-      expect(mailBlock.querySelector('.a4-reader__pager span[aria-live="polite"]')?.textContent).toBe('1 / 2');
-      const mailDirectory = mailBlock.querySelector<HTMLDetailsElement>('.a4-reader__page-directory')!;
-      await act(async () => { mailDirectory.querySelector('summary')!.click(); });
-      const directoryButtons = [...mailDirectory.querySelectorAll<HTMLButtonElement>('button')];
-      expect(directoryButtons).toHaveLength(2);
-      expect(directoryButtons[0].disabled).toBe(false);
-      expect(directoryButtons[1].disabled).toBe(true);
-      expect(directoryButtons[1].textContent).toBe('第 2 页');
-      await act(async () => { mailBlock.querySelector<HTMLButtonElement>('.a4-reader__pager button:last-child')!.click(); });
-      expect(host.querySelector('.investigation-shell__place h1')?.textContent).toBe('最后一封邮件');
-      expect(mailBlock.querySelector('.a4-reader__pager span[aria-live="polite"]')?.textContent).toBe('2 / 2');
-      expect(mailBlock.querySelector('.a4-reader__displayed-progress')).toBeNull();
-      expect(readingIndexSummary.textContent).toContain('当前材料：最后一封邮件 · 已显示 2 / 2 页');
-      await act(async () => { mailBlock.querySelector<HTMLButtonElement>('.a4-reader__pager button:first-child')!.click(); });
-      expect(mailBlock.querySelector('.a4-reader__pager span[aria-live="polite"]')?.textContent).toBe('1 / 2');
-      expect(mailBlock.querySelector('.a4-reader__displayed-progress')?.textContent).toBe('已显示至 2 / 2');
-      expect(mailBlock.querySelector('.a4-reader__page-directory')?.textContent).not.toContain('第 2 段');
-      expect(readingIndexSummary.textContent).toContain('当前材料：最后一封邮件 · 当前第 1 / 2 页，已显示至第 2 / 2 页');
-      expect(readingIndexSummary.textContent).not.toContain('已完成章节');
-      expect(readingIndex.open).toBe(false);
-      await act(async () => { readingIndexSummary.click(); });
-      expect(readingIndex.querySelector('.a4-reader__index-chapter-progress')?.textContent).toContain('章节推进：已完成章节 9 / 10');
-      expect(readingIndexSummary.textContent).not.toContain('已完成章节');
+      expect(mailBlock.querySelector('.a4-reader__segment-pages')?.getAttribute('data-page-count')).toBe('1');
+      expect(mailBlock.querySelector('.a4-reader__mail-letter')?.textContent).toContain('发件人：启明');
+      expect([...mailBlock.querySelectorAll('.a4-reader__mail-letter-body p')].map((item) => item.textContent))
+        .toEqual(finalMail.paragraphs.slice(4));
+      expect(host.querySelector('.a4-reader__page-directory')).toBeNull();
       expect(manager.getState().modules.act4.completedNarrativeSectionIds).not.toContain('A4_READ_T10');
       expect(manager.getState().game.flags.FLAG_A4_COMPLETE).not.toBe(true);
     } finally {
@@ -221,7 +198,7 @@ describe('Act 4 reader behavior', () => {
 
     try {
       expect(host.querySelector('.a4-private-blog-gateway__source')?.textContent).toBe('微博：');
-      expect(host.querySelector('.a4-reader__index summary')?.textContent).toContain('当前材料：私人动态 · 按日期浏览');
+      expect(host.querySelector('.a4-reader__index summary')?.textContent).toBe('章节目录');
       expect(host.querySelector('.a4-reader__index summary')?.textContent).not.toContain('已显示 1 / 14 页');
       const viewBlog = host.querySelector<HTMLButtonElement>('[data-action-id="A4_T03_VIEW_PRIVATE_BLOG"]')!;
       expect(viewBlog.textContent).toBe('查看动态');

@@ -14,6 +14,7 @@ export interface InvestigationShellProps {
   exitLabel?: string;
   className?: string;
   actions?: InvestigationAction[];
+  operationTools?: ReactNode;
   statusMessage?: string;
   photoSubtitle?: string;
   photoStage?: boolean;
@@ -32,6 +33,7 @@ export function InvestigationShell({
   exitLabel = '退出调查，返回桌面',
   className,
   actions = [],
+  operationTools,
   statusMessage,
   photoSubtitle,
   photoStage = false,
@@ -103,9 +105,10 @@ export function InvestigationShell({
       </div>}
       {!onDemandGuidance && helpOpen && <p className="investigation-shell__help" role="status">{helpText}</p>}
       <main className="investigation-shell__scene">{children}</main>
-      {actions.length > 0 && (
+      {(actions.length > 0 || operationTools) && (
         <div className="investigation-shell__operations">
-          <InvestigationNavigation actions={navigationActions} presentation={photoStage ? 'photo-stage' : 'standard'} subtitle={photoSubtitle} />
+          {operationTools}
+          {actions.length > 0 && <InvestigationNavigation actions={navigationActions} presentation={photoStage ? 'photo-stage' : 'standard'} subtitle={photoSubtitle} />}
         </div>
       )}
       {!photoStage && statusMessage && <p className="investigation-shell__status" role="status" aria-live="polite">{statusMessage}</p>}

@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { EvidenceImage } from '../../components/EvidenceImage';
 import { SpriteIcon } from '../../components/SpriteIcon';
 import { eventBus, type EventBus } from '../../core/eventBus';
 import { stateManager, type StateManager } from '../../core/stateManager';
+import type { AppState } from '../../core/types';
 import { useAppSelector } from '../../core/hooks/useAppSelector';
 import { equalWechatSnapshot, selectWechatSnapshot } from '../../core/store/selectors';
 import {
@@ -29,6 +30,7 @@ const messageKindLabel = (message: WechatMessage): string => {
 };
 
 const timeLabel = (timestamp: string): string => new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(timestamp));
+const isWechatActive = (state: AppState) => state.desktop.activeAppId === 'wechat';
 
 function Avatar({ contactId, compact = false }: { contactId: string; compact?: boolean }) {
   const contact = contactById.get(contactId);
@@ -36,7 +38,7 @@ function Avatar({ contactId, compact = false }: { contactId: string; compact?: b
   return <span className={`wechat-avatar${compact ? ' wechat-avatar--compact' : ''}`} data-asset-id={contact.avatarAssetId} aria-hidden="true"><AvatarSprite assetId={contact.avatarAssetId} /></span>;
 }
 
-function MessageBubble({ message }: { message: WechatMessage }) {
+function MessageBubble({ message, unreadRef }: { message: WechatMessage; unreadRef?: Ref<HTMLDivElement> }) {
   const isSelf = message.senderId === SELF_CONTACT_ID;
   const className = `wechat-message wechat-message--${isSelf ? 'self' : 'contact'} wechat-message--${message.kind}`;
   const content = message.kind === 'voice' ? `${message.content} · ${message.durationSeconds}″` : message.content;
@@ -55,7 +57,7 @@ function MessageBubble({ message }: { message: WechatMessage }) {
     };
   }, [placeholderOpen]);
   return (
-    <div className={className}>
+    <div className={className} ref={unreadRef}>
       {!isSelf && <Avatar contactId={message.senderId} compact />}
       <div className="wechat-message__body" data-asset-id={message.assetId ?? undefined}>
         {hasImage && <EvidenceImage assetId={message.assetId!} caption={message.content} />}
@@ -74,26 +76,51 @@ function MessageBubble({ message }: { message: WechatMessage }) {
 
 export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?: StateManager; bus?: EventBus }) {
   const state = useAppSelector(manager, selectWechatSnapshot, equalWechatSnapshot);
+  const active = useAppSelector(manager, isWechatActive);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [viewingHistory, setViewingHistory] = useState(false);
   const messagesRef = useRef<HTMLDivElement>(null);
+  const unreadRef = useRef<HTMLDivElement>(null);
   const selectedContact = selectedContactId ? contactById.get(selectedContactId) : undefined;
   const messages = selectedContactId ? getConversationMessages(selectedContactId, state.game) : [];
-  const motherMessageTriggered = state.game.flags[MOM_TRIGGERED_FLAG] === true;
+  const unreadId = selectedContactId === MOM_CONTACT_ID && getUnreadCount(MOM_CONTACT_ID, state.game) > 0
+    ? messages.find((message) => message.senderId === MOM_CONTACT_ID && message.unlockCondition.includes(MOM_TRIGGERED_FLAG))?.id
+    : undefined;
+  const latestId = messages.at(-1)?.id;
 
-  useEffect(() => {
-    if (selectedContactId === MOM_CONTACT_ID && motherMessageTriggered) bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
-  }, [bus, motherMessageTriggered, selectedContactId]);
+  const showLatest = () => {
+    const area = messagesRef.current;
+    if (area) area.scrollTop = area.scrollHeight;
+  };
 
   useLayoutEffect(() => {
-    const messageArea = messagesRef.current;
-    if (messageArea && selectedContactId && !viewingHistory) messageArea.scrollTop = messageArea.scrollHeight;
-  }, [selectedContactId, messages.length, messages.at(-1)?.id]);
+    if (!viewingHistory) showLatest();
+  }, [selectedContactId, latestId, viewingHistory]);
+
+  useEffect(() => {
+    const area = messagesRef.current;
+    const unread = unreadRef.current;
+    if (!active || !unreadId || !area || !unread) return;
+    const acknowledge = () => bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
+    if (typeof IntersectionObserver === 'undefined') {
+      if (!viewingHistory) acknowledge();
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= .25)) {
+        observer.disconnect();
+        acknowledge();
+      }
+    }, { root: area, threshold: .25 });
+    observer.observe(unread);
+    return () => observer.disconnect();
+  }, [active, bus, unreadId, viewingHistory]);
 
   const openConversation = (contactId: string) => {
     setSelectedContactId(contactId);
     setViewingHistory(false);
-    bus.emit('chat:opened', { contactId });
+    if (contactId === selectedContactId) showLatest();
+    if (contactId !== MOM_CONTACT_ID) bus.emit('chat:opened', { contactId });
   };
 
   const toggleHistory = () => {
@@ -133,12 +160,12 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
       <section className="wechat-chat" aria-live="polite" aria-label={selectedContact ? `${selectedContact.name} 的会话` : '未选择会话'}>
         {selectedContact ? (
           <>
-            <header className="wechat-chat__header"><h3>{selectedContact.name}</h3>{messages.length > 4 && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
-            <div ref={messagesRef} className="wechat-chat__messages" onScroll={(event) => {
+            <header className="wechat-chat__header"><h3>{selectedContact.name}</h3>{(viewingHistory || messages.length > 4) && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? unreadId ? '查看新消息 ↓' : '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
+            <div ref={messagesRef} className="wechat-chat__messages" onLoadCapture={() => { if (!viewingHistory) showLatest(); }} onScroll={(event) => {
               const area = event.currentTarget;
               if (area.scrollHeight > area.clientHeight) setViewingHistory(area.scrollTop + area.clientHeight < area.scrollHeight - 16);
             }}>
-              {messages.map((message) => <MessageBubble key={message.id} message={message} />)}
+              {messages.map((message) => <MessageBubble key={message.id} message={message} unreadRef={message.id === unreadId ? unreadRef : undefined} />)}
               {selectedContactId === 'CONTACT_A1_A_002' && state.modules.act2Research.stage === 'tales' && state.game.flags.FLAG_A2_TRANSFER_RULE_INFERRED === true && <div className="wechat-school-transition"><p>小月的消息停在这里。</p><button type="button" onClick={() => manager.enterAct2School()}>回高中看看</button></div>}
             </div>
             <div className="wechat-chat__composer" aria-label="消息输入区域"><span aria-hidden="true">⌕</span><span aria-hidden="true">☺</span></div>

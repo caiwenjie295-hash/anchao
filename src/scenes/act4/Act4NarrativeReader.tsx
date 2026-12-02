@@ -56,16 +56,11 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
   const [hotelBackgroundExpanded, setHotelBackgroundExpanded] = useState(true);
   const [endingRecapExpanded, setEndingRecapExpanded] = useState(false);
   const [privateBlogOpen, setPrivateBlogOpen] = useState(false);
-  const [completedBroadcastStageEpoch, setCompletedBroadcastStageEpoch] = useState<number | null>(null);
   const [, setReaderProgressRevision] = useState(0);
   const { bookmarkedDates: bookmarkedBlogDates, toggleBookmark } = usePrivateBlogBookmarks();
   const uiPreferences = useSyncExternalStore(subscribeUiPreferences, getUiPreferences, getUiPreferences);
   const readerProgress = getAct4ReaderProgressSnapshot();
-  const readerRef = useRef<HTMLElement>(null);
-  const currentStageEpochRef = useRef({ stage: currentStage, epoch: 0 });
-  if (currentStageEpochRef.current.stage !== currentStage) {
-    currentStageEpochRef.current = { stage: currentStage, epoch: currentStageEpochRef.current.epoch + 1 };
-  }
+  const readerRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const zoomButtonRef = useRef<HTMLButtonElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -242,8 +237,9 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
   const activePagePresentation = activeReadingTarget
     ? act4PagePresentation(stage, activeReadingTarget.pageIndex, activeReadingTarget.blockId, activeReadingTarget.page.label, activeReadingTarget.page.sceneIndex)
     : undefined;
-  const displayTitle = stage === 'T10' && activeReadingTarget?.blockId === 'T10_FINAL_MAIL'
-    ? '最后一封邮件'
+  const readingNotebook = stage === 'T01' && activeReadingTarget?.blockId === 'T01_ORIGINAL';
+  const readingFinalMail = stage === 'T10' && activeReadingTarget?.blockId === 'T10_FINAL_MAIL';
+  const displayTitle = readingNotebook ? '小 A 的笔记' : readingFinalMail ? '最后一封邮件'
     : activePagePresentation?.title ?? activeReadingTarget?.page.sceneLabel
       ?? (activeReadingTarget?.page.label && !/^第\s*\d+\s*(页|段)$/.test(activeReadingTarget.page.label) ? activeReadingTarget.page.label : section.title);
   const displayPeriodLabel = activePagePresentation?.periodLabel ?? section.periodLabel;
@@ -252,45 +248,27 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
   const activeBlockProgress = activeReadingTarget
     ? act4ReaderBlockProgress(readerProgress, readingSpaceKey, activeReadingTarget.blockId)
     : { displayedPageIndex: -1, endingRevealed: false };
-  const displayedPageCount = activeReadingTarget
-    ? Math.max(0, Math.min(activeReadingTarget.pages.length, displayedPageIndexForTarget(activeReadingTarget) + 1))
-    : 0;
-  const progressMaterialTitle = stage === 'T01' && activeReadingTarget?.blockId === 'T01_ORIGINAL' ? '笔记' : displayTitle;
-  const currentPageNumber = activeReadingTarget ? activeReadingTarget.pageIndex + 1 : 0;
-  const totalPageCount = activeReadingTarget?.pages.length ?? 0;
-  const currentPageDisplayed = activeReadingTarget
-    ? displayedPageIndexForTarget(activeReadingTarget) >= activeReadingTarget.pageIndex
-    : false;
-  const readingPositionLabel = !activeReadingTarget || totalPageCount === 0
-    ? '尚无分页内容'
-    : !currentPageDisplayed
-      ? `尚未显示（当前第 ${currentPageNumber} / ${totalPageCount} 页）`
-      : displayedPageCount > currentPageNumber
-        ? `当前第 ${currentPageNumber} / ${totalPageCount} 页，已显示至第 ${displayedPageCount} / ${totalPageCount} 页`
-        : `已显示 ${displayedPageCount} / ${totalPageCount} 页`;
-  const currentReadingProgressLabel = stage === 'T03'
-    ? `${reviewing ? '回看材料' : '当前材料'}：私人动态 · 按日期浏览`
-    : `${reviewing ? '回看材料' : '当前材料'}：${progressMaterialTitle} · ${readingPositionLabel}`;
   const t01ReactionPending = stage === 'T01'
     && !reviewing
     && activeReadingTarget?.blockId === 'T01_ORIGINAL'
     && activeReadingTarget.pageIndex === activeReadingTarget.pages.length - 1
     && displayedPageIndexForTarget(activeReadingTarget) >= activeReadingTarget.pages.length - 1
     && !activeBlockProgress.endingRevealed;
-  const t01ReactionRevealed = stage === 'T01'
-    && !reviewing
-    && activeReadingTarget?.blockId === 'T01_ORIGINAL'
-    && activeReadingTarget.pageIndex === activeReadingTarget.pages.length - 1
-    && activeBlockProgress.endingRevealed;
-  const t01NextStepHint = t01ReactionPending
-    ? '九页笔记已显示完，接下来查看两人的反应。'
-    : t01ReactionRevealed
-      ? '两人的反应已显示；读完这一段后，再继续阅读。'
-      : undefined;
-  const mustFinishLastConsciousness = !reviewing && stage === 'T09' && activeReadingTarget?.blockId === 'T09_BROADCAST';
-  const lastConsciousnessComplete = completedBroadcastStageEpoch === currentStageEpochRef.current.epoch;
-  const currentReadingReady = actionCompleted && (!mustFinishLastConsciousness || lastConsciousnessComplete);
-  const t01PageControls = stage === 'T01' && activeReadingTarget?.coverOpen === true && activeReadingTarget.blockId === 'T01_ORIGINAL';
+  const advanceInBroadcast = !reviewing && stage === 'T09' && activeReadingTarget?.blockId === 'T09_BROADCAST';
+
+  const selectReadingPage = (target: NonNullable<typeof activeReadingTarget>, nextIndex: number) => {
+    if (nextIndex < 0 || nextIndex >= target.pages.length) return;
+    markNotebookPageRead(target.blockId, nextIndex);
+    const update = () => {
+      markAct4ReaderPageDisplayed(readingSpaceKey, target.blockId, nextIndex);
+      persistReadingPosition({
+        activeBlockId: target.blockId,
+        pageIndexByBlock: { ...pageIndexByBlock, [target.blockId]: nextIndex },
+      });
+    };
+    if (target.pages[nextIndex]?.sceneId !== target.page.sceneId) transitionAct4View(update);
+    else update();
+  };
 
   useLayoutEffect(() => {
     if (!activeReadingTarget || privateBlogView) return;
@@ -341,19 +319,7 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
           label: activeReadingTarget.pages[activeReadingTarget.pageIndex + 1]?.sceneId !== activeReadingTarget.page.sceneId
             ? '继续阅读'
             : '下一页', state: 'ready',
-          onActivate: () => {
-            const nextPageIndex = activeReadingTarget.pageIndex + 1;
-            markNotebookPageRead(activeReadingTarget.blockId, nextPageIndex);
-            const update = () => {
-              markAct4ReaderPageDisplayed(readingSpaceKey, activeReadingTarget.blockId, nextPageIndex);
-              persistReadingPosition({
-                activeBlockId: activeReadingTarget.blockId,
-                pageIndexByBlock: { ...pageIndexByBlock, [activeReadingTarget.blockId]: nextPageIndex },
-              });
-            };
-            if (activeReadingTarget.pages[nextPageIndex]?.sceneId !== activeReadingTarget.page.sceneId) transitionAct4View(update);
-            else update();
-          },
+          onActivate: () => selectReadingPage(activeReadingTarget, activeReadingTarget.pageIndex + 1),
         }
     : activeReadingTarget && nextReadingTarget
       ? {
@@ -386,8 +352,8 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
       kind: stage === 'T10' ? 'story' : 'memory',
       target: stage === 'T10' ? 'A4_COMPLETE' : `A4_READ_T${String(Number(stage.slice(1)) + 1).padStart(2, '0')}`,
       label: finalCompleted ? '第四幕已完成' : stage === 'T10' ? '完成第四幕' : '读完这一段，继续',
-      state: finalCompleted ? 'completed' : currentReadingReady ? 'ready' : 'blocked',
-      reason: currentReadingReady ? undefined : !actionCompleted ? blockedReason[stage] ?? '先读完这一段，再继续。' : '按顺序听完广播与最后一句，再继续。',
+      state: finalCompleted ? 'completed' : actionCompleted ? 'ready' : 'blocked',
+      reason: actionCompleted ? undefined : blockedReason[stage] ?? '先读完这一段，再继续。',
       onActivate: () => continueCurrentSection(stage),
     };
 
@@ -530,7 +496,7 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
     pageCount={pageCount}
     headingTitle={displayTitle}
     focusCurrentPage={focusCurrentPage}
-    onBroadcastCompleteChange={!reviewing ? (complete) => setCompletedBroadcastStageEpoch(complete ? currentStageEpochRef.current.epoch : null) : undefined}
+    onAdvanceBroadcast={advanceInBroadcast && focusCurrentPage && actionCompleted ? () => continueCurrentSection('T09') : undefined}
   />;
 
   const renderEndingRecap = () => <>
@@ -553,28 +519,36 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
     ariaLabel="第四幕故事阅读"
     actLabel="第四幕 · 暗潮"
     locationLabel={displayTitle}
-    className={`investigation-shell--reading${privateBlogView ? ' investigation-shell--reading-blog' : ''}`}
+    className={`investigation-shell--reading a4-reading-shell${privateBlogView ? ' investigation-shell--reading-blog' : ''}`}
     objective={stage === 'T03'
       ? privateBlogOpen ? '浏览王澳按日期留下的私人动态；读到末尾后可以继续。' : '查看登录后的王澳私人动态。'
       : stage === 'T10' ? '读完结尾与最后一封邮件，保留仍未确定的去向。'
         : activeReadingTarget ? '继续读完当前内容；需要行动时，会在这里出现。' : '这一部分已经读完，可以继续。'}
     helpText={stage === 'T03' ? '可以按日期回看，也可以收藏想留意的一条。' : '阅读故事文字；需要时可以放大配图。已读内容可以回看，需要做的事由你决定。'}
-    actions={privateBlogView || (t01PageControls && !reviewing && activeReadingTarget && activeReadingTarget.pageIndex < activeReadingTarget.pages.length - 1) ? [] : [continueAction]}
+    actions={privateBlogView || advanceInBroadcast || continueAction.actionId === 'A4_RETURN_TO_CURRENT_PROGRESS' ? [] : [continueAction]}
+    operationTools={stage !== 'T03' && activeReadingTarget && activeReadingTarget.pages.length > 1
+      && (!activeReadingTarget.coverRequired || activeReadingTarget.coverOpen) ? <Act4ReaderPager
+        key={activeReadingTarget.blockId}
+        blockId={activeReadingTarget.blockId}
+        pages={activeReadingTarget.pages}
+        pageIndex={activeReadingTarget.pageIndex}
+        highWaterPageIndex={displayedPageIndexForTarget(activeReadingTarget)}
+        onSelectPage={(index) => selectReadingPage(activeReadingTarget, index)}
+      /> : undefined}
     onExit={onExit}
   >
-    <main className={`a4-reader a4-reader--${presentationKind}${privateBlogView ? ' a4-reader--private-blog-open' : ''}`} style={{ '--a4-reader-font-size': `${uiPreferences.readerFontSize}px` } as CSSProperties} data-act4-stage={currentStage} data-reading-stage={stage} data-presentation-kind={presentationKind} ref={readerRef} tabIndex={-1}>
+    <div className={`a4-reader a4-reader--${presentationKind}${privateBlogView ? ' a4-reader--private-blog-open' : ''}`} style={{ '--a4-reader-font-size': `${uiPreferences.readerFontSize}px` } as CSSProperties} data-act4-stage={currentStage} data-reading-stage={stage} data-presentation-kind={presentationKind} ref={readerRef} tabIndex={-1}>
       <aside className="a4-reader__desk-tools" aria-label="阅读目录与进度">
         <header className="a4-reader__heading">
           <h2 className="sr-only">{displayTitle}</h2>
           <p className="a4-reader__perspective" data-perspective={section.perspective}>
             {displayPeriodLabel}{isWangaoMemory && !displayPeriodLabel.includes('王澳') ? ' · 王澳' : ''} · {isWangaoMemory ? '王澳当时的回忆' : perspectiveLabel(section.perspective)}{reviewing ? ' · 回看' : ''}
           </p>
-          {reviewing && <button type="button" className="a4-reader__return-current" onClick={returnToCurrent}>回到当前阅读</button>}
+          {reviewing && !privateBlogView && <button type="button" className="a4-reader__return-current" onClick={returnToCurrent}>回到当前阅读</button>}
         </header>
 
         <details className="a4-reader__index">
-          <summary>阅读进度与目录：{currentReadingProgressLabel}</summary>
-          <p className="a4-reader__index-chapter-progress">章节推进：已完成章节 {completedSectionIds.length} / 10。完成本章并继续后更新；页数另记当前材料的阅读进度。</p>
+          <summary>章节目录</summary>
           <nav aria-label="已读章节目录">
             {availableSections.map((item) => <button type="button" key={item.id} data-review-trigger={`index-${item.stage}`} aria-current={stage === item.stage ? 'page' : undefined} onClick={() => openReview(item.stage, `index-${item.stage}`)}>
               {item.stage === currentStage ? '当前：' : ''}{item.stage === stage ? displayTitle : item.title}
@@ -583,8 +557,6 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
         </details>
       </aside>
       <article className="a4-reader__story" aria-label={`${displayTitle}故事`}>
-        {t01NextStepHint && <p className="a4-reader__next-step">{t01NextStepHint}</p>}
-
         <div className="a4-reader__blocks">
           {visibleBlocks.map((block, blockOrder) => {
             if (blockOrder > activeReadingBlockIndex) return null;
@@ -654,12 +626,19 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
                 ? '最后一封邮件'
                 : blockPagePresentation?.title ?? currentPage?.sceneLabel ?? currentPage?.label ?? section.title;
             const scenePage = Boolean(currentPage?.sceneId);
-            const coverAssetId = scenePage
-              ? blockPagePresentation?.illustrationAssetId
+            const isBroadcast = block.id === 'T09_BROADCAST';
+            const isFinalMail = block.id === 'T10_FINAL_MAIL';
+            const isNotebook = block.id === 'T01_ORIGINAL';
+            const notebookLastPage = isNotebook && pageIndex === pages.length - 1;
+            const coverAssetId = isBroadcast || isFinalMail || (isNotebook && pageIndex > 0 && !notebookLastPage)
+              ? undefined
+              : notebookLastPage ? 'IMG_A4_T09_003'
+              : scenePage ? blockPagePresentation?.illustrationAssetId
               : blockPagePresentation?.illustrationAssetId ?? ((block.id === primaryBlock?.id || stage === 'T10') ? section.illustrationAssetId : undefined);
-            const coverAlt = blockPagePresentation?.illustrationAlt
-              ?? (scenePage ? coverTitle : ((block.id === primaryBlock?.id || stage === 'T10') ? section.illustrationAlt : undefined))
-              ?? `${section.title}场景`;
+            const coverAlt = notebookLastPage ? '褐色笔记本的末页与覆在旁边的透明胶'
+              : blockPagePresentation?.illustrationAlt
+                ?? (scenePage ? coverTitle : ((block.id === primaryBlock?.id || stage === 'T10') ? section.illustrationAlt : undefined))
+                ?? `${section.title}场景`;
             const coverSource = coverAssetId ? assetLoader.get(coverAssetId)?.src : undefined;
             const coverAvailable = Boolean(coverSource) && failedIllustrationAssetId !== coverAssetId;
             const coverPeriod = blockPagePresentation?.periodLabel ?? section.periodLabel;
@@ -674,13 +653,6 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
               ) ? segments.filter((item) => item.role === 'ending') : []),
             ].filter((item): item is NonNullable<typeof item> => Boolean(item));
             const isMailBlock = ['T02_ORIGINAL', 'T04_ORIGINAL', 'T08_RETURN', 'T09_REPLY_AND_LAST_PAGE', 'T10_FINAL_MAIL'].includes(block.id);
-            const navLabel = stage === 'T01' && block.id === 'T01_ORIGINAL'
-              ? '笔记页码'
-              : stage === 'T03' && block.id === 'T03_ORIGINAL'
-                ? '日期索引'
-                : stage === 'T05' && block.id === 'T05_ORIGINAL'
-                  ? '阅读分段'
-                  : `${displayTitle}分段`;
             const mayContinueBlock = pageIndex === pages.length - 1 && (!coverRequired || coverOpen);
             const leadSegments = segments.filter((item) => item.role === 'lead');
             return <div className="a4-reader__block-stack" key={block.id}>
@@ -709,26 +681,6 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
                   onImageError={() => { if (coverAssetId) setFailedIllustrationAssetId(coverAssetId); }}
                   onZoom={() => { setZoomedIllustration({ assetId: act4IllustrationDetailAssetIdForSource(coverAssetId!) ?? coverAssetId!, alt: coverAlt }); setZoomOpen(true); }}
                 /> : <>
-                {pages.length > 1 && <Act4ReaderPager
-                  stage={stage}
-                  blockId={block.id}
-                  paragraphs={block.paragraphs}
-                  pages={pages}
-                  pageIndex={pageIndex}
-                  highWaterPageIndex={pageTargets.find((target) => target.blockId === block.id)
-                    ? displayedPageIndexForTarget(pageTargets.find((target) => target.blockId === block.id)!)
-                    : act4ReaderBlockProgress(readerProgress, readingSpaceKey, block.id).displayedPageIndex}
-                  navLabel={navLabel}
-                  onSelectPage={(selectedIndex) => {
-                    markNotebookPageRead(block.id, selectedIndex);
-                    const update = () => {
-                      markAct4ReaderPageDisplayed(readingSpaceKey, block.id, selectedIndex);
-                      persistReadingPosition({ activeBlockId: block.id, pageIndexByBlock: { ...pageIndexByBlock, [block.id]: selectedIndex } });
-                    };
-                    if (pages[selectedIndex]?.sceneId !== currentPage?.sceneId) transitionAct4View(update);
-                    else update();
-                  }}
-                />}
                 {block.kind === 'adaptation-bridge'
                   ? <details className="a4-reader__bridge">
                     <summary>王澳当时记得的事</summary>
@@ -778,7 +730,7 @@ function Act4NarrativeReaderView({ manager = stateManager, onExit }: { manager?:
         onKeyDown={handleZoomKeyDown}
         onClose={() => setZoomOpen(false)}
       />}
-    </main>
+    </div>
   </InvestigationShell>;
 }
 
