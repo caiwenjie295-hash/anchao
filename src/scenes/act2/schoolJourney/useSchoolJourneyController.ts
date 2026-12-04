@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { StateManager } from '../../../core/stateManager';
 import { useAppSelector } from '../../../core/hooks/useAppSelector';
 import { equalAct2SchoolSnapshot, selectAct2SchoolSnapshot } from '../../../core/store/selectors';
-import type { Act2SchoolInferenceId } from '../../../core/types';
+import { requestBrowserSearch } from '../../../modules/browser/browserSearchRequest';
+import { fieldNote, leads, type Excerpts, type Lead } from './SchoolFieldNotes';
 import { synchronizeReadSchoolSources } from './schoolJourneyModel';
 import { areaId, isInside, materialPlace, resumeWalk, type Material, type Place, type WalkView } from './schoolWalk';
 
@@ -10,6 +11,8 @@ export function useSchoolJourneyController(manager: StateManager, onReturnToDesk
   const snapshot = useAppSelector(manager, selectAct2SchoolSnapshot, equalAct2SchoolSnapshot);
   const [walk, setWalk] = useState(() => resumeWalk(manager.getState()));
   const [feedback, setFeedback] = useState('');
+  const [picks, setPicks] = useState<Excerpts>({ line: null, paper: null });
+  const [topic, setTopic] = useState<Lead | null>(null);
   const flags = snapshot.game.flags;
   const school = snapshot.modules.act2Research.school;
   const teacherRead = flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN === true;
@@ -69,24 +72,24 @@ export function useSchoolJourneyController(manager: StateManager, onReturnToDesk
   };
   const confirmSymbol = () => {
     manager.confirmAct2SchoolSymbolMatch();
-    if (manager.getState().modules.act2Research.school.symbolMatchConfirmed) afterCompare();
-  };
-  const selectInference = (id: Act2SchoolInferenceId) => {
-    if (flags.FLAG_A2_SS_MATCH_CONFIRMED) return;
-    manager.selectAct2SchoolInference(id);
-    setFeedback(id === 'bounded-timeline' ? '' : '成绩单上写了感谢。至于他为什么变了，老师也没有亲眼见到。');
   };
   const confirmTimeline = () => {
-    if (!ready) return;
+    const state = manager.getState();
+    const entry = fieldNote(picks);
+    if (!ready || !entry || state.game.flags.FLAG_A2_SS_MATCH_CONFIRMED) return;
+    // Only the explicitly clipped passages are appended to the player's own notebook.
+    const previous = state.modules.notepad.userText;
+    manager.setNotepadUserText(previous ? previous + '\n\n' + entry : entry);
+    manager.selectAct2SchoolInference('bounded-timeline');
     manager.confirmAct2SchoolTimeline();
     if (manager.getState().game.flags.FLAG_A2_SS_MATCH_CONFIRMED) show('complete');
   };
-  const enterQiming = () => {
+  const enterQiming = (lead: Lead) => {
     if (!manager.getState().game.flags.FLAG_A2_SS_MATCH_CONFIRMED) return;
-    manager.enterAct2QimingResearch();
+    requestBrowserSearch(manager, leads[lead].query, true);
     onReturnToDesktop?.();
     manager.openApp('browser');
   };
   return { walk, flags, school, feedback, teacherRead, thanksRead, ready, show, arrive, travel, openMaterial,
-    readThanks, afterCompare, confirmSymbol, selectInference, confirmTimeline, enterQiming };
+    readThanks, afterCompare, confirmSymbol, picks, setPicks, topic, setTopic, confirmTimeline, enterQiming };
 }

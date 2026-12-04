@@ -1,4 +1,4 @@
-import type { AppState, Act2SchoolEvidenceId, Act2SchoolInferenceId } from '../../../core/types';
+import type { AppState, Act2SchoolEvidenceId } from '../../../core/types';
 
 export const SCHOOL_SOURCE_DETAILS: ReadonlyArray<{
   id: Act2SchoolEvidenceId;
@@ -9,19 +9,6 @@ export const SCHOOL_SOURCE_DETAILS: ReadonlyArray<{
   { id: 'teacher-account', flag: 'FLAG_A2_LEAVE_OF_ABSENCE_KNOWN', label: '班主任回忆', summary: '高二休学两个月；返校后更安静、疏远同学，几乎只学习。' },
   { id: 'rank-record', flag: 'FLAG_A2_SCORE_CHANGE_KNOWN', label: '历次名次', summary: '王澳：600 → 400 → 300 → 130 → 88 → 53 → 20。' },
   { id: 'qiming-thankyou', flag: 'FLAG_A2_QIMING_NAME_FOUND', label: '成绩表下方的致谢', summary: '原文提到启明青少年成长中心两个月来对他的教育和培养。' },
-];
-
-export const SCHOOL_INFERENCES: ReadonlyArray<{ id: Act2SchoolInferenceId; label: string; explanation: string }> = [
-  {
-    id: 'bounded-timeline',
-    label: '休学后，他的行为和成绩都发生了变化；致谢文字与这段时间有关，但现有材料不能证明具体原因。',
-    explanation: '这个判断把时间顺序和材料写下的关联保留下来，也明确了原因仍未知。',
-  },
-  {
-    id: 'qiming-caused-change',
-    label: '启明的培养已经证明造成了小 A 的性情或身份变化。',
-    explanation: '现有记录没有说明变化的原因，因此这条因果结论不能作为已证事实。',
-  },
 ];
 
 /** Adds only source IDs whose existing read flags prove the material was already opened. */

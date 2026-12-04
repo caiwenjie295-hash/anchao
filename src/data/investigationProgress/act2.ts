@@ -109,7 +109,7 @@ export function act2Stage(state: AppState): { location: string; objective: strin
   if (stage === 'school' && hasFlag(state, 'FLAG_A2_SS_MATCH_CONFIRMED')) return {
     location: '高中旧资料',
     objective: '新旧记号已经并排核对；可以在浏览器查看启明公开资料。',
-    nextAction: '选择“前往浏览器核查启明”继续。',
+    nextAction: '和小月聊聊想追问的事，把检索词带到浏览器。',
     appId: 'browser',
   };
 

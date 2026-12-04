@@ -1,4 +1,4 @@
-import { act, createElement } from 'react';
+import { act, createElement, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createDefaultState } from '../../core/defaultState';
@@ -8,6 +8,7 @@ import { Act2T06Controller } from '../../story/act2T06Controller';
 import { Act2T01Controller } from '../../story/act2T01Controller';
 import { browserPageById } from '../../data/browserData';
 import { BrowserApp, BrowserPageView } from './BrowserApp';
+import { requestBrowserSearch } from './browserSearchRequest';
 import { siteIdentity } from './browserPresentation';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -31,6 +32,12 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(result).toBeDefined();
     await act(async () => result.click());
   };
+  it('keeps the school search draft through a strict-mode window mount', async () => {
+    requestBrowserSearch(manager, '启明 经历', true);
+    await act(async () => root.render(<StrictMode><BrowserApp manager={manager} /></StrictMode>));
+    expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('启明 经历');
+    expect(manager.getState().modules.browser.queryHistory).toEqual([]);
+  });
   it('does not surface T06 suggestions or results before the valid active search enters qiming', async () => {
     await render(); await search('启明');
     expect(host.textContent).not.toContain('旧帖：那阵子我被送去一个训练中心');

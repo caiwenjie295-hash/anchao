@@ -101,3 +101,32 @@
     width: 100%; min-width: 0; height: 44px; min-height: 44px; padding: 5px 10px; white-space: nowrap;
   }
 }
+
+.walk-folio, .walk-talk { margin: clamp(14px, 2.5vw, 30px) auto; max-width: 1020px; }
+.walk-folio__spread, .walk-talk { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 3vw, 42px); }
+.walk-folio__spread { padding: 18px 0; border-block: 1px solid var(--walk-rule); }
+.walk-folio h3 { margin: 0 0 12px; font-size: 1.03rem; font-weight: 600; }
+.walk-folio__transcript { margin: 0; line-height: 2; }
+.walk-folio__transcript button, .walk-folio__clipping {
+  display: block; width: 100%; min-height: 44px; padding: 6px 9px; text-align: left; font: inherit;
+  line-height: 1.75; color: #394337; border: 0; border-radius: 2px; background: transparent;
+}
+.walk-folio__clipping { display: flex; gap: 12px; align-items: center; }
+.walk-folio__clipping img { width: clamp(60px, 8vw, 100px); height: 56px; object-fit: contain; }
+.walk-folio small, .walk-talk small { display: block; color: #596452; font: .74rem/1.6 system-ui, sans-serif; }
+.walk-folio__spread button:hover { background: #efecdf; }
+.walk-folio__spread button[aria-pressed=true] { background: #e8e2c9; text-decoration: underline; text-decoration-color: #98865d; text-underline-offset: 4px; }
+.walk-folio__margin { margin: 18px 0; max-width: 68ch; }
+.walk-folio__margin p, .walk-talk__reply { line-height: 1.85; }
+.walk-talk { grid-template-columns: minmax(180px, .8fr) minmax(0, 1.2fr); align-items: start; }
+.walk-talk figure { margin: 0; padding: 7px; border: 1px solid var(--walk-rule); background: #fffdf6; }
+.walk-talk figure img { display: block; width: 100%; max-height: 350px; object-fit: contain; }
+.walk-talk figcaption { padding: 7px 3px 1px; font-size: .8rem; }
+.walk-talk__reply { margin: 15px 0; color: var(--walk-green); }
+.walk-talk .walk-place__paths button[aria-pressed=true] { text-decoration: underline; text-underline-offset: 4px; }
+.walk-talk__stay { display: block; min-height: 44px; margin-top: 6px; border: 0; background: transparent; color: var(--walk-green); }
+@media (max-width: 680px) {
+  .walk-folio__spread, .walk-talk { grid-template-columns: 1fr; }
+  .walk-talk figure { width: min(68%, 220px); margin-inline: auto; }
+  .walk-talk figure img { max-height: 125px; }
+}

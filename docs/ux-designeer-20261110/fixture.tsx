@@ -12,6 +12,16 @@ const modes = ['opening', 'desktop', 'photo-editor', 'a1-entry', 'a1-cave', 'a1-
 if (!modes.includes(mode)) throw new Error('Unknown isolated preview');
 if (mode !== 'opening') {
   const state = buildCheckpoint(mode === 'desktop' ? 'a1-start' : ['photo-editor', 'a1-entry', 'a1-cave', 'a1-temple'].includes(mode) ? 'a1-f' : mode as FixtureMode);
+  if (mode === 'school' && params.get('at') === 'notes') {
+    const school = state.modules.act2Research.school;
+    school.visitedAreaIds = ['AREA_A2_T05_CORRIDOR', 'AREA_A2_T05_TEACHER_OFFICE', 'AREA_A2_T05_HONOR_ROLL', 'AREA_A2_T05_XIAOA_CLASSROOM'];
+    school.inspectedHotspotIds = ['HOTSPOT_A2_T05_TEACHER', 'HOTSPOT_A2_T05_RANKS', 'HOTSPOT_A2_T05_QIMING_TEXT', 'HOTSPOT_A2_T05_SCHOLAR_NOTE'];
+    school.symbolMatchConfirmed = true;
+    for (const flag of ['FLAG_A2_FIRE_HYDRANT_SEEN', 'FLAG_A2_LEAVE_OF_ABSENCE_KNOWN', 'FLAG_A2_SCORE_CHANGE_KNOWN', 'FLAG_A2_QIMING_NAME_FOUND', 'FLAG_A2_SCHOOL_SS_FOUND']) {
+      state.game.flags[flag] = true;
+    }
+    state.modules.notepad.autoEntryIds.push('NOTE_A2_T05_001', 'NOTE_A2_T05_002', 'NOTE_A2_T05_003');
+  }
   if (mode === 'desktop') state.modules.storyTransitions.seenIds = ['TRANSITION_A1_INTRO'];
   if (mode === 'a1-entry' || mode === 'a1-cave' || mode === 'a1-temple') {
     state.game.phase = mode === 'a1-entry' ? 'G' : mode === 'a1-cave' ? 'H' : 'I';

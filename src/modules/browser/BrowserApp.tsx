@@ -67,7 +67,10 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
       : shownView.kind === 'results'
         ? '搜索结果'
         : '离线资料浏览器';
+  const previousStage = useRef(stage);
   useEffect(() => {
+    if (previousStage.current === stage) return;
+    previousStage.current = stage;
     if (stage === 'qiming') return;
     setDraft(null); setRevealSuggestions(false);
     setTabs((current) => current.map((tab) => {

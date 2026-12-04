@@ -59,7 +59,7 @@ export function pendingDirections(state: AppState, act: 1 | 2 | 3 | 4, finished:
     if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_COUNTY_RECORD_HINT_KNOWN')) return ['桥头已经出现地名辨认的后续操作；完成后可前往县图书馆。'];
     if (stage === 'library' && hasFlag(state, 'FLAG_A2_BUMU_RULE_BASIC_KNOWN')) return ['地方志目标页已摘录；底部已出现继续对照三篇志异的入口。'];
     if (stage === 'tales' && hasFlag(state, 'FLAG_A2_TRANSFER_RULE_INFERRED')) return ['暂定判断已记录；页面已出现前往高中调查的入口。'];
-    if (stage === 'school' && hasFlag(state, 'FLAG_A2_SS_MATCH_CONFIRMED')) return ['新旧记号已核对；页面已出现前往浏览器核查启明的入口。'];
+    if (stage === 'school' && hasFlag(state, 'FLAG_A2_SS_MATCH_CONFIRMED')) return ['学校的线索已记下。和小月聊聊，再决定从哪条线索查起。'];
     if (stage === 'finale' && hasFlag(state, 'FLAG_A2_SECOND_TRIP_PLANNED')) return ['第二次进山已商定；页面已出现“再次进山，调查启明旧址”的入口。'];
   }
 

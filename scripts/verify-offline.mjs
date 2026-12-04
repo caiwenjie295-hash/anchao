@@ -663,13 +663,14 @@ async function advanceAct2() {
   await click('[data-school-action="confirm-symbol"]');
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true, 'symbol similarity alone does not prove the timeline');
+  assert.equal(schoolStep(), 'compare');
+  await click('[data-school-action="continue"]');
   assert.equal(schoolStep(), 'judgment');
   assert.deepEqual([...state().modules.act2Research.school.selectedEvidenceIds].sort(), ['qiming-thankyou', 'rank-record', 'teacher-account']);
-  await click('[data-school-inference="qiming-caused-change"]');
-  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'blocked');
+  await click('[data-quote="return"]');
+  assert.equal(document().querySelector('[data-action-id="A2_T05_CONFIRM_TIMELINE"]'), null);
+  await click('[data-paper="thanks"]');
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
-  await click('[data-school-inference="bounded-timeline"]');
-  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'ready');
   await click('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
   assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_004'));

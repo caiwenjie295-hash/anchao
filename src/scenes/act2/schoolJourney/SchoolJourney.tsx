@@ -5,7 +5,7 @@ import { SchoolSymbolComparison } from '../SchoolSymbolComparison';
 import { CampusMap } from './CampusMap';
 import { CampusPlace } from './CampusPlace';
 import { SchoolNotebookMaterial, SchoolResultsMaterial, SchoolTeacherMaterial } from './SchoolMaterials';
-import { SCHOOL_INFERENCES, SCHOOL_SOURCE_DETAILS } from './schoolJourneyModel';
+import { SchoolFieldNotes, SchoolConversation } from './SchoolFieldNotes';
 import { placeName, type Place } from './schoolWalk';
 import { useSchoolJourneyController } from './useSchoolJourneyController';
 import './schoolJourney.css';
@@ -22,7 +22,7 @@ export function SchoolJourney({ manager, onReturnToDesktop }: { manager: StateMa
   const titles = {
     memory: '在校门口', place: placeName(place), map: '往哪里走？', travel: '去' + placeName(destination ?? place),
     teacher: '班主任还记得他', results: '玻璃后面的成绩单', notebook: '王澳的物理笔记',
-    compare: '这道笔迹，在哪里见过？', judgment: '王澳是从什么时候变的？', complete: '回校调查记录',
+    compare: '这道笔迹，在哪里见过？', judgment: '王澳是从什么时候变的？', complete: '合上笔记，和小月聊聊',
   };
   useEffect(() => {
     const scene = heading.current?.closest<HTMLElement>('.investigation-shell__scene');
@@ -64,27 +64,9 @@ export function SchoolJourney({ manager, onReturnToDesktop }: { manager: StateMa
     </div>}
     {view === 'compare' && <SchoolSymbolComparison manager={manager} onClose={() => c.show('notebook')}
       continueLabel={c.teacherRead && c.thanksRead ? '去整理调查记录' : '收起对照，继续走访'} onConfirm={c.confirmSymbol} onContinueToJudgment={c.afterCompare} />}
-    {view === 'judgment' && <div className="walk-material">
-      <div className="school-journey__judgment">
-        <div className="school-journey__sources">{SCHOOL_SOURCE_DETAILS.filter(s => c.flags[s.flag]).map(s =>
-          <article className="school-journey__source" data-evidence-id={s.id} key={s.id}>
-            <header>{s.label}</header><blockquote>{s.summary}</blockquote>
-          </article>)}</div>
-        <section className="school-journey__inference" aria-label="选择暂定判断"><h3>眼下能写进笔记的是……</h3>
-          <div className="school-journey__inference-options">{SCHOOL_INFERENCES.map(item =>
-            <button key={item.id} data-school-inference={item.id} aria-pressed={c.school.selectedInferenceId === item.id}
-              onClick={() => c.selectInference(item.id)}><span className="school-journey__inference-mark" aria-hidden="true">{c.school.selectedInferenceId === item.id ? '✓' : ''}</span>{item.label}</button>)}</div>
-        </section>
-      </div>
-      <footer className="walk-next"><button className="walk-primary" data-action-id="A2_T05_CONFIRM_TIMELINE"
-        data-action-state={c.school.selectedInferenceId === 'bounded-timeline' ? 'ready' : 'blocked'}
-        disabled={!c.ready || c.school.selectedInferenceId !== 'bounded-timeline'} onClick={c.confirmTimeline}>记下这段时间线</button></footer>
-    </div>}
-    {view === 'complete' && <div className="walk-material walk-entry"><h3>返校以后</h3>
-      <p>王澳休学了两个月。回来后，他跟同学疏远了，名次却一路从 600 升到 20。成绩单下面，他专门感谢了启明青少年成长中心。</p>
-      <p>他在笔记页边画过的双 S，也出现在鸡公岭的山洞里。是谁留下的，为什么会在两处出现，还得接着查。</p>
-      <button className="walk-primary" data-action-id="A2_T05_TO_QIMING" data-action-state="ready" onClick={c.enterQiming}>前往浏览器核查启明 →</button>
-    </div>}
+    {view === 'judgment' && <SchoolFieldNotes picks={c.picks} choose={c.setPicks} keep={c.confirmTimeline} />}
+    {view === 'complete' && <SchoolConversation topic={c.topic} setTopic={c.setTopic}
+      search={c.enterQiming} stay={() => c.show('place')} />}
     {c.feedback && <p className="walk-feedback" role="status">{c.feedback}</p>}
   </section>;
 }
