@@ -9,11 +9,13 @@ export function SchoolSymbolComparison({
   onClose,
   onConfirm,
   onContinueToJudgment,
+  continueLabel = '返回判断，继续整理',
 }: {
   manager: StateManager;
   onClose: () => void;
   onConfirm?: () => void;
   onContinueToJudgment?: () => void;
+  continueLabel?: string;
 }) {
   const [view, setView] = useState<'side' | 'overlay'>('side');
   const [opacity, setOpacity] = useState(50);
@@ -41,7 +43,7 @@ export function SchoolSymbolComparison({
 
   return <section className="t05-comparison" aria-labelledby="t05-comparison-title">
     <header>
-      <div><p>第五步 · 图案对照</p><h3 id="t05-comparison-title">学霸笔记与山洞照片</h3></div>
+      <div><p>照片核对</p><h3 id="t05-comparison-title">学霸笔记与山洞照片</h3></div>
       <button ref={closeRef} type="button" onClick={onClose}>返回旧教室笔记</button>
     </header>
     <p className="t05-comparison__boundary">只核对图形的相似处。即使外形相近，也不能据此确定来源或书写者。</p>
@@ -82,7 +84,7 @@ export function SchoolSymbolComparison({
     <footer className="t05-comparison__decision">
       <p role="status">{alreadyConfirmed ? '这次图形相似已记录。来源仍未确认。' : bothMaterialsRead ? '两处原件已读，可以记录“图形相似，来源未明”。' : '需要先读到第一幕山洞照片和旧教室笔记，才能完成对照。'}</p>
       {alreadyConfirmed
-        ? onContinueToJudgment && <button type="button" data-school-action="continue" onClick={onContinueToJudgment}>返回判断，继续整理</button>
+        ? onContinueToJudgment && <button type="button" data-school-action="continue" onClick={onContinueToJudgment}>{continueLabel}</button>
         : <button type="button" data-school-action="confirm-symbol" disabled={!canConfirm} onClick={confirm}>记录图形相似，来源未明</button>}
     </footer>
   </section>;

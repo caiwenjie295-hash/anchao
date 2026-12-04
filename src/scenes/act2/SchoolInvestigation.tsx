@@ -9,10 +9,10 @@ export function SchoolInvestigation({ manager = defaultManager, onReturnToDeskto
     ariaLabel="高中调查"
     className="investigation-shell--memory investigation-shell--act2-field-notes investigation-shell--act2-spacious investigation-shell--school-journey"
     actLabel="第二幕 · 小 A 的变化"
-    locationLabel="高中旧档案"
-    contextLabel="按已读材料整理记忆"
-    objective="沿着小 A 变化前的旧照片、老师回忆、成绩记录与笔记，整理一条有证据边界的时间线。"
-    helpText="进入材料时会登记为已读来源；暂定判断由你选择。"
+    locationLabel="回到母校"
+    contextLabel="和小月一起"
+    objective="王澳从什么时候开始变了？回学校找找还记得他的人和东西。"
+    helpText="点照片里的地点或物件可以走近看。校园图可以选路，一时没头绪时可以问问小月。"
     onExit={onReturnToDesktop ?? (() => {})}
   >
     <SchoolJourney manager={manager} onReturnToDesktop={onReturnToDesktop} />

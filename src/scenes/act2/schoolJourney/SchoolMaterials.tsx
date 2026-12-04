@@ -1,16 +1,7 @@
 import { useRef, useState } from 'react';
 import { assetLoader } from '../../../core/assetLoader';
 import { act2School, schoolHotspotById } from '../../../data/act2SchoolData';
-import { messageById, SELF_CONTACT_ID } from '../../../data/wechatData';
-
-const memoryMessages = ['CHAT_A2_T05_003', 'CHAT_A2_T05_012', 'CHAT_A2_T05_013', 'CHAT_A2_T05_015']
-  .map((id) => messageById.get(id))
-  .filter((message): message is NonNullable<typeof message> => Boolean(message));
-const memoryPhotos = ['CHAT_A2_T05_004', 'CHAT_A2_T05_007']
-  .map((id) => messageById.get(id))
-  .filter((message): message is NonNullable<typeof message> => Boolean(message && message.kind === 'image' && message.assetId));
-
-function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: string; alt: string; label: string }) {
+export function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: string; alt: string; label: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
@@ -44,38 +35,19 @@ function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: st
   </div>;
 }
 
-export function SchoolMemoryMaterial() {
-  return <section className="school-journey__memory-records" aria-label="小月发来的照片和聊天">
-    <div className="school-journey__chat-photo-list">
-      {memoryPhotos.map((message) => {
-        const photo = assetLoader.get(message.assetId!)?.src;
-        return <figure className="school-journey__memory-photo" data-message-id={message.id} key={message.id}>
-          {photo ? <img src={photo} alt={message.title} /> : <div role="img" aria-label={message.title}>{message.content}</div>}
-          <figcaption><strong>{message.title}</strong><span>{message.content}</span></figcaption>
-        </figure>;
-      })}
-    </div>
-    <div className="school-journey__memory-chat">
-      {memoryMessages.map((message) => <blockquote data-message-id={message.id} key={message.id}>
-        <cite>{message.senderId === SELF_CONTACT_ID ? '我' : '小月'}</cite>
-        <p>{message.content}</p>
-      </blockquote>)}
-    </div>
-  </section>;
-}
-
-export function SchoolTeacherMaterial() {
+export function SchoolTeacherMaterial({ sawRanks }: { sawRanks: boolean }) {
   const teacher = schoolHotspotById.get('HOTSPOT_A2_T05_TEACHER')!;
   return <article className="school-journey__teacher-material" data-evidence-id="teacher-account" aria-label="班主任的回忆">
     <div>
-      <p className="school-journey__source-line">班主任 · 办公室回忆</p>
+      <p className="school-journey__source-line">班主任</p>
+      <p className="walk-question">{sawRanks ? '“老师，我看到光荣榜上他的名次升得很快。那阵子他在班里是什么样？”' : '“老师，您记得王澳从什么时候开始不太和大家来往吗？”'}</p>
       <blockquote>{teacher.content}</blockquote>
       <p className="school-journey__source-footnote">这是对时间顺序与返校表现的回忆，没有说明休学的原因。</p>
     </div>
   </article>;
 }
 
-export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
+export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks: number[]; thanksRead: boolean; readThanks: () => void }) {
   const rankRecord = assetLoader.get('IMG_A2_SCHOOL_RANK_RECORD_001')?.src;
   const qimingThanks = assetLoader.get('IMG_A2_SCHOOL_QIMING_THANKS_001')?.src;
   const rankAlt = '手写高三年级阶段成绩记录，姓名王澳，七次名次依次为600、400、300、130、88、53、20。';
@@ -94,6 +66,7 @@ export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
         <p className="school-journey__source-footnote">数字越小，名次越靠前。原件与转录按记录顺序并列。</p>
       </div>
     </section>
+    {!thanksRead ? <button className="walk-paper-fold" data-school-action="thanks" onClick={readThanks}>往下看，页脚还有一行手写字 ↓</button> : <>
     <div className="school-journey__document-divider"><span>同份材料的页下文字</span></div>
     <section className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
       <figure className="school-journey__thanks-original">
@@ -102,7 +75,7 @@ export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
       </figure>
       <blockquote>{thanksText}</blockquote>
     </section>
-    <p className="school-journey__document-caveat">记录写下了名次变化和感谢对象；这页没有说明休学的具体原因，也没有证明变化由谁造成。</p>
+    <p className="school-journey__document-caveat">记录写下了名次变化和感谢对象；这页没有说明休学的具体原因，也没有证明变化由谁造成。</p></>}
   </article>;
 }
 

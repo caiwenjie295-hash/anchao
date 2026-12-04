@@ -618,7 +618,13 @@ async function advanceAct2() {
   for (const image of schoolRoot().querySelectorAll('img')) assertLocalImage(image.src);
   assert.ok(schoolRoot().querySelectorAll('img').length >= 2, 'Xiaoyue memories include the original photos');
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="yard"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="notice"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-walk-to="office"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="teacher"]');
   assert.equal(schoolStep(), 'teacher');
   assert.match(schoolRoot().textContent, /高二那年休学了两个月/);
   assert.equal(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true);
@@ -627,7 +633,10 @@ async function advanceAct2() {
   assert.ok(state().modules.act2Research.school.selectedEvidenceIds.includes('teacher-account'));
   assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="honor"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="results"]');
+  await click('[data-school-action="thanks"]');
   assert.equal(schoolStep(), 'results');
   assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_RANK_RECORD_001"] img').src);
   assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_QIMING_THANKS_001"] img').src);
@@ -638,12 +647,14 @@ async function advanceAct2() {
   for (const id of ['NOTE_A2_T05_002', 'NOTE_A2_T05_003']) assert.ok(state().modules.notepad.autoEntryIds.includes(id));
   assert.notEqual(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true, 'a complete grade document does not inspect the notebook');
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="classroom"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="notebook"]');
   assert.equal(schoolStep(), 'notebook');
   assert.ok(query('[data-asset-id="IMG_A2_SCHOOL_NOTE_DETAIL_001"]'));
   assert.equal(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true);
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, false);
-  await click('[data-school-action="continue"]');
+  await click('[data-school-action="compare"]');
   assert.equal(schoolStep(), 'compare');
   assert.ok(query('.t05-comparison__side'));
   assert.equal(query('[data-school-action="confirm-symbol"]').disabled, false, 'the initial comparison exposes its confirmation');

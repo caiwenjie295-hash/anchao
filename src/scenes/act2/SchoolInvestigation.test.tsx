@@ -41,76 +41,69 @@ describe('T05 school evidence journey', () => {
   });
   afterEach(() => { act(() => root.unmount()); container.remove(); });
 
-  it('shows the before-change originals, reads each source on entry, and exposes no future step early', async () => {
+  const tap = (selector: string) => click(container.querySelector(selector));
+  const go = async (selector: string) => {
+    await tap(selector);
+    if (container.querySelector('[data-school-action="arrive"]')) await tap('[data-school-action="arrive"]');
+  };
+
+  it('recognizes the opening photo, finds the other photo on the field and keeps visits separate from evidence', async () => {
     const manager = makeManager();
     await act(async () => { root.render(<SchoolInvestigation manager={manager} />); });
-    expect(container.querySelector('[data-school-step="memory"]')).not.toBeNull();
-    expect([...container.querySelectorAll<HTMLElement>('.school-journey__memory-photo')].map((photo) => photo.dataset.messageId)).toEqual(['CHAT_A2_T05_004', 'CHAT_A2_T05_007']);
-    for (const id of ['CHAT_A2_T05_003', 'CHAT_A2_T05_012', 'CHAT_A2_T05_013', 'CHAT_A2_T05_015']) {
-      expect(container.querySelector(`[data-message-id="${id}"]`)?.textContent).toContain(messageById.get(id)?.content);
-    }
-    expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).toBeUndefined();
-
-    await click(container.querySelector('[data-school-action="continue"]'));
-    expect(container.querySelector('[data-school-step="teacher"]')).not.toBeNull();
+    expect(container.querySelector('[data-message-id="CHAT_A2_T05_004"] img')?.getAttribute('alt')).toBe(messageById.get('CHAT_A2_T05_004')?.content);
+    await go('[data-walk-to="yard"]');
+    await go('[data-walk-to="field"]');
+    expect(container.querySelector('[data-message-id="CHAT_A2_T05_007"]')).not.toBeNull();
+    await tap('[data-school-action="map"]');
+    await go('[data-destination="notice"]');
+    await go('[data-walk-to="office"]');
+    expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).not.toBe(true);
+    await tap('[data-school-pin="teacher"]');
     expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).toBe(true);
-    expect(container.querySelector('[data-school-go="results"]')).toBeNull();
-    expect(container.querySelector('[data-school-go="notebook"]')).toBeNull();
-
-    await click(container.querySelector('[data-school-action="continue"]'));
-    expect(container.querySelector('[data-school-step="results"]')).not.toBeNull();
-    expect(container.querySelectorAll('[data-school-ranks] strong')).toHaveLength(7);
-    expect([...container.querySelectorAll('[data-school-ranks] strong')].map((rank) => rank.textContent)).toEqual(['600', '400', '300', '130', '88', '53', '20']);
-    expect(container.querySelector('[data-evidence-id="qiming-thankyou"]')).not.toBeNull();
-    expect(container.querySelector('[data-school-go="notebook"]')).toBeNull();
-    expect(manager.getState().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN).toBe(true);
-    expect(manager.getState().game.flags.FLAG_A2_QIMING_NAME_FOUND).toBe(true);
+    expect(manager.getState().game.flags.FLAG_A2_SCORE_CHANGE_KNOWN).not.toBe(true);
   });
 
-  it('allows reached-step navigation and returns from a confirmed comparison to judgment', async () => {
+  it('lets the player read the grades first, ask a different question, compare and continue to the browser', async () => {
     const manager = makeManager();
     const onReturnToDesktop = vi.fn();
     await act(async () => { root.render(<SchoolInvestigation manager={manager} onReturnToDesktop={onReturnToDesktop} />); });
-    for (let index = 0; index < 4; index += 1) await click(container.querySelector('[data-school-action="continue"]'));
-    expect(container.querySelector('[data-school-step="compare"]')).not.toBeNull();
+    await go('[data-walk-to="yard"]');
+    await go('[data-school-pin="honor"]');
+    await tap('[data-school-pin="results"]');
+    expect([...container.querySelectorAll('[data-school-ranks] strong')].map(x => x.textContent)).toEqual(['600','400','300','130','88','53','20']);
+    expect(manager.getState().game.flags.FLAG_A2_QIMING_NAME_FOUND).not.toBe(true);
+    await tap('[data-school-action="thanks"]');
+    expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).not.toBe(true);
+    await go('[data-walk-to="office"]');
+    await tap('[data-school-pin="teacher"]');
+    expect(container.querySelector('.walk-question')?.textContent).toContain('名次');
+    await go('[data-walk-to="classroom"]');
+    await tap('[data-school-pin="notebook"]');
+    await tap('[data-school-action="compare"]');
     const scene = container.querySelector<HTMLElement>('.investigation-shell__scene')!;
     scene.scrollTop = 360;
-    await click(container.querySelector('[data-school-action="confirm-symbol"]'));
+    await tap('[data-school-action="confirm-symbol"]');
     expect(scene.scrollTop).toBe(0);
-    expect(manager.getState().modules.act2Research.school.symbolMatchConfirmed).toBe(true);
-    expect(container.querySelector('[data-school-step="judgment"]')).not.toBeNull();
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account', 'rank-record', 'qiming-thankyou']);
-
-    await click(container.querySelector('[data-school-inference="qiming-caused-change"]'));
-    const confirm = () => container.querySelector<HTMLButtonElement>('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
-    expect(confirm()?.dataset.actionState).toBe('blocked');
-    expect(confirm()?.disabled).toBe(true);
-    await click(container.querySelector('[data-school-inference="bounded-timeline"]'));
-    expect(confirm()?.dataset.actionState).toBe('ready');
-    await click(confirm());
+    await tap('[data-school-inference="qiming-caused-change"]');
+    expect(container.querySelector<HTMLButtonElement>('[data-action-id="A2_T05_CONFIRM_TIMELINE"]')?.disabled).toBe(true);
+    await tap('[data-school-inference="bounded-timeline"]');
+    await tap('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
     expect(manager.getState().game.flags.FLAG_A2_SS_MATCH_CONFIRMED).toBe(true);
-    expect(container.querySelector('[data-school-step="complete"]')).not.toBeNull();
-
-    await click(container.querySelector('[data-school-go="compare"]'));
-    expect(container.querySelector('[data-school-step="compare"]')).not.toBeNull();
-    const resume = container.querySelector<HTMLButtonElement>('.t05-comparison__decision [data-school-action="continue"]');
-    expect(resume?.textContent).toContain('返回判断');
-    await click(resume);
-    expect(container.querySelector('[data-school-step="judgment"]')).not.toBeNull();
-    const changedInference = container.querySelector<HTMLButtonElement>('[data-school-inference="qiming-caused-change"]');
-    expect(changedInference?.disabled).toBe(true);
-    await click(changedInference);
-    expect(manager.getState().modules.act2Research.school.selectedInferenceId).toBe('bounded-timeline');
-
-    await click(container.querySelector('[data-school-go="teacher"]'));
-    expect(container.querySelector('[data-school-go="judgment"]')).not.toBeNull();
-    await click(container.querySelector('[data-school-go="judgment"]'));
-    expect(container.querySelector('[data-school-step="judgment"]')).not.toBeNull();
-    await click(container.querySelector('[data-school-go="complete"]'));
-    await click(container.querySelector('[data-action-id="A2_T05_TO_QIMING"]'));
-    expect(manager.getState().game.phase).toBe('A2_T06');
+    await tap('[data-action-id="A2_T05_TO_QIMING"]');
     expect(manager.getState().desktop.activeAppId).toBe('browser');
     expect(onReturnToDesktop).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a notebook-first comparison and leads back to missing testimony', async () => {
+    const manager = makeManager();
+    manager.visitAct2SchoolArea('AREA_A2_T05_XIAOA_CLASSROOM');
+    await act(async () => { root.render(<SchoolInvestigation manager={manager} />); });
+    await tap('[data-school-pin="notebook"]');
+    await tap('[data-school-action="compare"]');
+    await tap('[data-school-action="confirm-symbol"]');
+    expect(manager.getState().modules.act2Research.school.symbolMatchConfirmed).toBe(true);
+    expect(container.querySelector('[data-walk-to="office"]')).not.toBeNull();
+    expect(container.querySelector('[data-school-inference]')).toBeNull();
   });
 
   it('resumes a partial saved investigation at its furthest read step after unmounting', async () => {
@@ -147,10 +140,6 @@ describe('T05 school evidence journey', () => {
     expect(container.querySelector('[data-school-step="compare"]')).not.toBeNull();
     await click(container.querySelector('[data-school-action="continue"]'));
     expect(container.querySelector('[data-school-step="judgment"]')).not.toBeNull();
-    expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account', 'rank-record', 'qiming-thankyou']);
-    expect(manager.getState().modules.act2Research.school.selectedInferenceId).toBeNull();
-    await click(container.querySelector('[data-school-go="compare"]'));
-    await click(container.querySelector('[data-school-action="continue"]'));
     expect(manager.getState().modules.act2Research.school.selectedEvidenceIds).toEqual(['teacher-account', 'rank-record', 'qiming-thankyou']);
     expect(manager.getState().modules.act2Research.school.selectedInferenceId).toBeNull();
   });

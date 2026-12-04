@@ -1,11 +1,5 @@
 import type { AppState, Act2SchoolEvidenceId, Act2SchoolInferenceId } from '../../../core/types';
 
-export type SchoolJourneyStep = 'memory' | 'teacher' | 'results' | 'notebook' | 'compare' | 'judgment' | 'complete';
-
-export const SCHOOL_JOURNEY_STEPS: readonly SchoolJourneyStep[] = [
-  'memory', 'teacher', 'results', 'notebook', 'compare', 'judgment', 'complete',
-];
-
 export const SCHOOL_SOURCE_DETAILS: ReadonlyArray<{
   id: Act2SchoolEvidenceId;
   flag: string;
@@ -29,23 +23,6 @@ export const SCHOOL_INFERENCES: ReadonlyArray<{ id: Act2SchoolInferenceId; label
     explanation: '现有记录没有说明变化的原因，因此这条因果结论不能作为已证事实。',
   },
 ];
-
-export function deriveSchoolJourneyHighWater(state: AppState): SchoolJourneyStep {
-  const { flags } = state.game;
-  const school = state.modules.act2Research.school;
-  if (flags.FLAG_A2_SS_MATCH_CONFIRMED === true) return 'complete';
-  if (school.symbolMatchConfirmed) return 'compare';
-  const notebookRead = flags.FLAG_A2_SCHOOL_SS_FOUND === true
-    && school.inspectedHotspotIds.includes('HOTSPOT_A2_T05_SCHOLAR_NOTE');
-  if (notebookRead) return 'notebook';
-  if (flags.FLAG_A2_SCORE_CHANGE_KNOWN === true && flags.FLAG_A2_QIMING_NAME_FOUND === true) return 'results';
-  if (flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN === true) return 'teacher';
-  return 'memory';
-}
-
-export function deriveInitialSchoolStep(state: AppState): SchoolJourneyStep {
-  return deriveSchoolJourneyHighWater(state);
-}
 
 /** Adds only source IDs whose existing read flags prove the material was already opened. */
 export function synchronizeReadSchoolSources(manager: {
