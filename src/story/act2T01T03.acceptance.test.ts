@@ -208,9 +208,10 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(stage()).toBe('bridge');
   });
 
-  it('ignores unrelated searches and keeps the desktop task card in sync with the stage', async () => {
+  it('offers one deliberate departure from the desktop after a relevant search', async () => {
     await mountApp();
     await startSecondAct();
+    await click(pick('.story-transition button'));
     await click(pick('.desktop-task-card__toggle'));
     expect(pick('.desktop-task-card')?.textContent).toContain('打开浏览器，搜索一次与鸡公岭旧址有关的词');
 
@@ -219,9 +220,18 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(flags().FLAG_A2_SEARCH_BU_ATTEMPTED).toBeUndefined();
     expect(flags().FLAG_A2_SEARCH_SS_ATTEMPTED).toBeUndefined();
     expect(flags().FLAG_A2_WEB_SEARCH_FAILED).toBeUndefined();
+    expect(pick('[data-action-id="A2_T01_TO_BRIDGE"]')).toBeNull();
+    await click(pick('.desktop-task-card__toggle'));
 
-    await completeT01();
+    await run(() => stateManager.recordBrowserSearch('鸡公岭 补'));
+    expect(stage()).toBe('search');
+    expect(pick('.desktop-task-card__next')?.textContent).toContain('县城石桥边常有人谈山里的旧事');
+    expect(pick('.desktop-task-card__search-guidance')).toBeNull();
+    await click(pick('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]'));
     expect(stage()).toBe('bridge');
+    expect(pick('.act2-bridge')).not.toBeNull();
+    expect(pick('.story-transition')).toBeNull();
+    expect(state().modules.storyTransitions.seenIds).toContain('TRANSITION_A2_T02');
     expect(pick('.desktop-task-card')?.textContent).toContain('在桥头选择老人交谈；向回应鸡公岭问题的老人出示现场照片');
     expect(pick('.desktop-task-card')?.textContent).not.toContain('黑补母');
   });

@@ -457,14 +457,17 @@ async function advanceAct2() {
   await browse('鸡公岭 补');
   assert.equal(state().game.flags.FLAG_A2_SEARCH_BU_ATTEMPTED, true);
   assert.equal(state().modules.act2Research.stage, 'search');
+  assert.ok(document().querySelector('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]'));
   await browse('双S 十字');
   assert.equal(state().game.flags.FLAG_A2_SEARCH_SS_ATTEMPTED, true);
   assert.equal(state().game.flags.FLAG_A2_WEB_SEARCH_FAILED, true);
   assert.equal(state().game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED, true);
   assert.equal(state().modules.act2Research.stage, 'search');
-  await click('.browser-next-investigation button');
+  await click('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]');
   assert.equal(state().modules.act2Research.stage, 'bridge');
   assert.equal(state().game.phase, 'A2_T02');
+  assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T02'));
+  assert.ok(!seenTransitionIds.has('TRANSITION_A2_T02'), 'the desktop departure goes directly to the bridge');
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T01_001'));
 
   // 桥头场景默认全屏打开，桌面被 aria-hidden + inert 隔离。
@@ -1190,7 +1193,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.equal(state().modules.act2Research.stage, 'finale');
       assert.equal(state().game.phase, 'A2_T07');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_009'));
-      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
+      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
         assert.ok(seenTransitionIds.has(id), `Missing story transition in offline flow: ${id}`);
       }
       const savePath = join(tmpdir(), `anchao-offline-${randomUUID()}.json`);

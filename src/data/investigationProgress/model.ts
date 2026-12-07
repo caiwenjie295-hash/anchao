@@ -16,7 +16,7 @@ import { hasFlag, noteFacts } from './shared';
 
 import { act1Stage, act1Route, act1Facts } from './act1';
 
-import { act2Stage, act2Route, act2Facts } from './act2';
+import { act2Stage, act2Route, act2Facts, canDepartForBridge } from './act2';
 
 import { act3Stage, act3Route, act3Facts } from './act3';
 
@@ -55,7 +55,7 @@ export function pendingDirections(state: AppState, act: 1 | 2 | 3 | 4, finished:
 
   if (act === 2) {
     const stage = state.modules.act2Research.stage;
-    if (stage === 'search' && hasFlag(state, 'FLAG_A2_OFFLINE_RESEARCH_NEEDED')) return ['搜索结果没有回答问题；浏览器里已经出现“去桥头问问当地人”的入口。'];
+    if (canDepartForBridge(state)) return ['桌面调查卡上可以选择“带上照片，去桥头”。'];
     if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_COUNTY_RECORD_HINT_KNOWN')) return ['桥头已经出现地名辨认的后续操作；完成后可前往县图书馆。'];
     if (stage === 'library' && hasFlag(state, 'FLAG_A2_BUMU_RULE_BASIC_KNOWN')) return ['地方志目标页已摘录；底部已出现继续对照三篇志异的入口。'];
     if (stage === 'tales' && hasFlag(state, 'FLAG_A2_TRANSFER_RULE_INFERRED')) return ['暂定判断已记录；页面已出现前往高中调查的入口。'];

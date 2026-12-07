@@ -13,6 +13,7 @@ export function DesktopTaskCard({
   onResumeScene,
   resumeSceneLabel,
   onPrepareDeparture,
+  onDepartForBridge,
   expanded: expandedProp,
   onExpandedChange,
 }: {
@@ -24,6 +25,7 @@ export function DesktopTaskCard({
   onResumeScene?: () => void;
   resumeSceneLabel?: string;
   onPrepareDeparture?: (trigger: HTMLButtonElement) => void;
+  onDepartForBridge?: () => void;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
 }) {
@@ -53,7 +55,7 @@ export function DesktopTaskCard({
     actionLabel: undefined,
   } : basePresentation;
   const bodyId = `desktop-task-card-${state.game.phase}`;
-  return <aside className={`desktop-task-card${className ? ` ${className}` : ''}${expanded ? ' desktop-task-card--expanded' : ''}`} aria-label={presentation.title}>
+  return <aside className={`desktop-task-card${className ? ` ${className}` : ''}${expanded ? ' desktop-task-card--expanded' : ''}${onDepartForBridge ? ' desktop-task-card--bridge-ready' : ''}`} aria-label={presentation.title}>
     <div className="desktop-task-card__heading">
       <button
         type="button"
@@ -73,8 +75,9 @@ export function DesktopTaskCard({
         onClick={(event) => progressContext.openProgress(event.currentTarget)}
       >调查进度</button>}
     </div>
-    <p className="desktop-task-card__next"><strong>下一步</strong><span>{presentation.nextAction}</span></p>
-    {searchGuidance.length > 0 && <p className="desktop-task-card__search-guidance"><strong>接下来在浏览器搜：</strong><span>{searchGuidance.map(({ query }) => `“${query}”`).join('、')}</span></p>}
+    <p className="desktop-task-card__next" aria-live={state.game.phase === 'A2_T01' ? 'polite' : undefined}><strong>下一步</strong><span>{presentation.nextAction}</span></p>
+    {!onDepartForBridge && searchGuidance.length > 0 && <p className="desktop-task-card__search-guidance"><strong>接下来在浏览器搜：</strong><span>{searchGuidance.map(({ query }) => `“${query}”`).join('、')}</span></p>}
+    {onDepartForBridge && <button type="button" className="desktop-task-card__prepare" data-action-id="A2_T01_TO_BRIDGE" onClick={onDepartForBridge}>带上照片，去桥头</button>}
     {pendingDeparture ? <div className="desktop-task-card__departure-actions">
       <button type="button" className="desktop-task-card__resume" onClick={() => onOpenApp('browser')}>继续查阅资料</button>
       {onPrepareDeparture && <button type="button" className="desktop-task-card__prepare" onClick={(event) => onPrepareDeparture(event.currentTarget)}>整理线索 / 准备出发</button>}

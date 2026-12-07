@@ -217,7 +217,7 @@ describe('BrowserApp T06 visibility gates', () => {
 });
 
 describe('BrowserApp T01 flexible offline route', () => {
-  it('matches reversed keywords and offers the bridge after one relevant search', async () => {
+  it('matches reversed keywords and leaves search results open when offline inquiry becomes available', async () => {
     const host = document.createElement('div'); document.body.append(host);
     const root = createRoot(host);
     const bus = new EventBus();
@@ -239,13 +239,13 @@ describe('BrowserApp T01 flexible offline route', () => {
       await act(async () => { root.render(createElement(BrowserApp, { manager })); });
       await search('补 鸡公岭');
       expect(host.textContent).toContain('鸡公岭 补');
-      expect(host.textContent).toContain('网上资料还不足以回答当前问题');
-      expect(host.textContent).toContain('去桥头问问当地人');
+      expect(host.textContent).toContain('鸡公岭北线一日徒步攻略');
+      expect(host.textContent).not.toContain('去桥头');
       expect(manager.getState().game.flags.FLAG_A2_SEARCH_BU_ATTEMPTED).toBe(true);
       expect(manager.getState().game.flags.FLAG_A2_SEARCH_SS_ATTEMPTED).toBeUndefined();
       expect(manager.getState().game.flags.FLAG_A2_WEB_SEARCH_FAILED).toBeUndefined();
-      await act(async () => { [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('去桥头问问'))?.click(); });
-      expect(manager.getState().modules.act2Research.stage).toBe('bridge');
+      expect(manager.getState().game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED).toBe(true);
+      expect(manager.getState().modules.act2Research.stage).toBe('search');
     } finally {
       controller.dispose();
       await act(async () => root.unmount()); host.remove();

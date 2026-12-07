@@ -34,6 +34,7 @@ import { Act2T07Entry } from './scenes/act2/T07Investigation';
 import { StoryTransition, StoryTransitionLaunch } from './components/StoryTransition';
 import { getPendingStoryTransition } from './data/storyTransitionData';
 import { deriveInvestigationProgress } from './data/investigationProgressData';
+import { canDepartForBridge } from './data/investigationProgress/act2';
 import { act1Scenes } from './data/sceneData';
 import { SceneTransitionLayer } from './components/transition/SceneTransitionLayer';
 import { runAppSceneTransition as runSceneTransition } from './components/transition/sceneTransition';
@@ -206,6 +207,12 @@ export default function App() {
 
   const openApp = useCallback((appId: AppId) => stateManager.openApp(appId), []);
   const taskbarClick = (appId: AppId) => stateManager.toggleTaskbarApp(appId);
+  const departForBridge = () => runSceneTransition(() => {
+    if (!canDepartForBridge(stateManager.getState())) return;
+    stateManager.setAct2Stage('bridge');
+    // The desktop departure already presents the reason for going to the bridge.
+    stateManager.acknowledgeStoryTransition('TRANSITION_A2_T02');
+  });
   // 第二幕收尾页与任务栏「调查」共用同一语义：只有第二幕已完成且第三幕未开始时才启动，
   // 避免出现第二个能改写阶段的入口（工单 §15.2 FLOW-05）。
   const startAct3FromInvestigation = useCallback(() => {
@@ -266,7 +273,7 @@ export default function App() {
     const act2StageNow = current.modules.act2Research.stage;
     if (act2StageNow !== 'inactive') {
       if (isAct2SceneStage(act2StageNow)) runSceneTransition(() => setDismissedAct2Stage(null));
-      else openApp('browser');
+      else if (!canDepartForBridge(current)) openApp('browser');
       return;
     }
     if (current.game.phase === 'F' && !current.modules.scene.journeyStarted) {
@@ -382,12 +389,14 @@ export default function App() {
     </></InvestigationProgressProvider>;
   }
   const taskCardVisible = true;
+  const bridgeDepartureReady = canDepartForBridge(state);
+  const taskCardReserve = taskCardExpanded ? 244 : bridgeDepartureReady ? 168 : 104;
   const dismissedAct1Scene = dismissedAct1SceneId && dismissedAct1SceneId === state.modules.scene.currentSceneId
     ? act1Scenes.find((scene) => scene.id === dismissedAct1SceneId)
     : undefined;
   const desktopStyle: CSSProperties = {
     backgroundImage: `url("${desktopWallpaperUrl}")`,
-    ...(viewport.width < 900 ? { '--desktop-task-card-reserve': `${taskCardExpanded ? 244 : 104}px` } as CSSProperties : {}),
+    ...(viewport.width < 900 ? { '--desktop-task-card-reserve': `${taskCardReserve}px` } as CSSProperties : {}),
   };
   return (
     <InvestigationProgressProvider state={state} suppressed={curtainOpen || showAct4Ending} currentContentActive={sceneOpen} onOpenApp={openProgressApp} onContinueInvestigation={continueInvestigation} onReviewAct3={reviewAct3FromInvestigation}>
@@ -399,7 +408,16 @@ export default function App() {
       <div className="desktop__icons" aria-label="桌面应用">
         {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={app} onOpen={() => openApp(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
       </div>
-      {taskCardVisible && <DesktopTaskCard state={state} onOpenApp={openApp} expanded={taskCardExpanded} onExpandedChange={setTaskCardExpanded} onPrepareDeparture={openDepartureIntro} onResumeScene={dismissedAct1Scene ? resumeAct1Scene : undefined} resumeSceneLabel={dismissedAct1Scene ? `回到${dismissedAct1Scene.title}现场` : undefined} />}
+      {taskCardVisible && <DesktopTaskCard
+        state={state}
+        onOpenApp={openApp}
+        expanded={taskCardExpanded}
+        onExpandedChange={setTaskCardExpanded}
+        onPrepareDeparture={openDepartureIntro}
+        onDepartForBridge={bridgeDepartureReady ? departForBridge : undefined}
+        onResumeScene={dismissedAct1Scene ? resumeAct1Scene : undefined}
+        resumeSceneLabel={dismissedAct1Scene ? `回到${dismissedAct1Scene.title}现场` : undefined}
+      />}
       {/* T07 入口只在 T06 收束后出现；必须玩家主动点击才进入。 */}
       <Act2T07Entry manager={stateManager} />
       {apps.map((app) => {
@@ -408,13 +426,13 @@ export default function App() {
           <AppWindow
             key={app.appId}
             app={appById[app.appId]}
-            windowState={fitWindowBesideTaskRail(windowState, viewport, taskCardExpanded)}
+            windowState={fitWindowBesideTaskRail(windowState, viewport, taskCardReserve)}
             active={state.desktop.activeAppId === app.appId}
             onFocus={() => stateManager.focusWindow(app.appId)}
             onMinimize={() => stateManager.minimizeWindow(app.appId)}
             onToggleMaximize={() => stateManager.toggleMaximize(app.appId)}
             onClose={() => stateManager.closeWindow(app.appId)}
-            onBoundsChange={(bounds) => stateManager.setBounds(app.appId, fitWindowBesideTaskRail({ ...windowState, bounds }, viewport, taskCardExpanded).bounds)}
+            onBoundsChange={(bounds) => stateManager.setBounds(app.appId, fitWindowBesideTaskRail({ ...windowState, bounds }, viewport, taskCardReserve).bounds)}
           />
         );
       })}

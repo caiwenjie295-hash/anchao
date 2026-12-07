@@ -20,6 +20,10 @@ export const ACT2_STAGES: readonly { id: Act2Stage; label: string; flag?: string
 
 export const ACT2_PHASES = ['A2_T01', 'A2_T02', 'A2_T03', 'A2_T04', 'A2_T05', 'A2_T06', 'A2_T07'] as const;
 
+export function canDepartForBridge(state: AppState): boolean {
+  return state.modules.act2Research.stage === 'search' && hasFlag(state, 'FLAG_A2_OFFLINE_RESEARCH_NEEDED');
+}
+
 export function act2Stage(state: AppState): { location: string; objective: string; nextAction: string; appId?: AppId } {
   const stage = state.modules.act2Research.stage;
   if (stage === 'qiming') {
@@ -80,11 +84,10 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     };
   }
 
-  if (stage === 'search' && hasFlag(state, 'FLAG_A2_OFFLINE_RESEARCH_NEEDED')) return {
-    location: '网上搜索',
-    objective: '搜索结果没有回答疑问；可以把问题带到桥头继续调查。',
-    nextAction: '在浏览器当前搜索结果页点击“去桥头问问当地人”。',
-    appId: 'browser',
+  if (canDepartForBridge(state)) return {
+    location: '准备去桥头',
+    objective: '带着破庙和石碑的照片，看看当地人认不认得。',
+    nextAction: '网上没查到记号的来历。县城石桥边常有人谈山里的旧事。',
   };
   if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_HEIBUMU_NAME_SOLVED')) return {
     location: '县城桥头',

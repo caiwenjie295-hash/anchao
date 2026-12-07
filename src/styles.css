@@ -91,11 +91,12 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 
 @media (max-width: 899px) {
   .desktop__icons { top: 12px; right: 12px; bottom: 64px; left: 12px; width: auto; grid-template-rows: repeat(auto-fill, 102px); }
-  .desktop--task-card-visible .desktop__icons { bottom: calc(62px + 104px + 10px); width: auto; }
+  .desktop--task-card-visible .desktop__icons { bottom: calc(62px + var(--desktop-task-card-reserve, 104px) + 10px); width: auto; }
   .desktop--task-card-expanded .desktop__icons { bottom: calc(62px + min(30dvh, 230px) + 10px); }
   .desktop-task-card { top: auto; right: 12px; bottom: 62px; left: auto; width: min(336px, calc(100vw - 24px)); max-height: min(30dvh, 230px); }
   .desktop-task-card:not(.desktop-task-card--expanded) { width: min(326px, calc(100vw - 24px)); min-width: 132px; }
   .desktop-task-card:not(.desktop-task-card--expanded) .desktop-task-card__toggle { min-height: 38px; padding: 8px 10px; }
+  .desktop-task-card--bridge-ready { max-height: min(var(--desktop-task-card-reserve), calc(100dvh - 64px)); }
 }
 .desktop-icon { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; color: #172433; text-shadow: 0 1px rgba(255,255,255,.72); background: transparent; border: 1px solid transparent; border-radius: 7px; padding: 7px 2px; cursor: default; }
 .desktop-icon:hover { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.42); }
@@ -266,8 +267,8 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 .browser-home h2, .browser-results h2, .browser-page h1 { color: var(--ui-text); }
 .browser-home p:not(.browser-home__eyebrow), .browser-results__stats, .browser-page__board, .browser-page__crumb, .browser-page__byline, .browser-page__facts dt, .browser-page__figure figcaption, .browser-page__note, .browser-empty { color: var(--ui-text-muted); }
 .browser-suggestions, .browser-results .browser-results__list, .browser-page .browser-thread, .browser-page .browser-guide__steps, .browser-page .browser-weather__rows, .browser-page .browser-mapboard__notes, .browser-page .browser-cases ul, .browser-page .browser-listing__rows { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-.browser-suggestions button, .browser-page__actions button, .browser-next-investigation button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--ui-accent); border-radius: 5px; color: #fff; background: var(--ui-accent); cursor: pointer; text-align: left; }
-.browser-suggestions button:hover, .browser-page__actions button:hover, .browser-next-investigation button:hover { background: #0f4fae; }
+.browser-suggestions button, .browser-page__actions button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--ui-accent); border-radius: 5px; color: #fff; background: var(--ui-accent); cursor: pointer; text-align: left; }
+.browser-suggestions button:hover, .browser-page__actions button:hover { background: #0f4fae; }
 .browser-results, .browser-page { width: min(100%, 1080px); margin: 0 auto; padding: clamp(16px, 3vw, 32px) clamp(16px, 4vw, 48px) 42px; color: var(--ui-text); background: #fff; }
 .browser-results__summary, .browser-page__masthead, .browser-page__byline, .browser-page__footer { border-color: var(--ui-border); }
 .browser-results .browser-result { display: grid; width: 100%; gap: 7px; padding: 14px 12px; border: 1px solid transparent; border-radius: 6px; color: var(--ui-text); background: transparent; cursor: pointer; text-align: left; }
@@ -287,8 +288,6 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 .browser-page .browser-page__footer { border-top: 1px solid var(--ui-border); }
 .browser-page .browser-page__figure img, .browser-result__thumb img { max-width: 100%; }
 .browser-empty { padding: 38px; text-align: center; }
-.browser-next-investigation { position: absolute; right: 22px; bottom: 22px; z-index: 5; width: min(330px, calc(100% - 44px)); padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 8px; color: var(--ui-text); background: #fff; box-shadow: 0 8px 22px rgb(15 23 42 / 18%); }
-.browser-next-investigation p { margin: 0 0 10px; line-height: 1.6; }
 @container (max-width: 700px) { .browser-page .browser-page__columns { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 .notepad-app { display: flex; height: 100%; min-height: 0; flex-direction: column; color: #202328; background: #fbfbfb; font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; }
 .notepad-app > header { min-height: 57px; padding: 9px 15px 4px; border-bottom: 1px solid #dedede; background: #fff; font-family: "Microsoft YaHei", system-ui, sans-serif; }
@@ -536,7 +535,6 @@ button:focus-visible, .skip-link:focus-visible { outline: 3px solid var(--ui-acc
 .browser-page--forum { background: var(--ui-surface); border-top: 5px solid var(--ui-interactive-border); }
 .browser-page--forum .browser-page__masthead { color: var(--ui-text); background: var(--ui-surface-muted); padding-inline: 12px; }
 .browser-page--forum .browser-thread__post { border-radius: 2px; border-left: 3px solid var(--ui-interactive-border); }
-.browser-next-investigation { position: static; width: auto; margin: 20px; padding: 16px; border: 1px solid #869da7; border-radius: 8px; background: #eaf0ef; color: #24333a; }
 .taskbar__system-area { display: flex; align-items: center; gap: 8px; }
 .taskbar__system-area .story-transition-launch { position: static; z-index: auto; width: auto; max-width: min(40vw, 390px); padding: 0; border: 0; box-shadow: none; background: transparent; backdrop-filter: none; display: flex; align-items: center; gap: 5px; }
 .taskbar__system-area .story-transition-launch span { display: none; }

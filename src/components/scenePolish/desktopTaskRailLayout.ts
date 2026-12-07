@@ -10,11 +10,11 @@ const WINDOW_GUTTER = 16;
 const TASKBAR_HEIGHT = 64;
 
 /** Keeps desktop windows inside the workspace left open by the always-visible task rail. */
-export function fitWindowBesideTaskRail(windowState: DesktopWindow, viewport: DesktopViewport, taskCardExpanded = false): DesktopWindow {
+export function fitWindowBesideTaskRail(windowState: DesktopWindow, viewport: DesktopViewport, taskCardReserve = 104): DesktopWindow {
   const narrowLayout = viewport.width < 900;
   const workspaceWidth = narrowLayout ? Math.max(320, viewport.width) : Math.max(320, viewport.width - TASK_RAIL_RESERVATION);
   const workspaceHeight = narrowLayout
-    ? Math.max(240, viewport.height - TASKBAR_HEIGHT - (taskCardExpanded ? 244 : 104) - 12)
+    ? Math.max(240, viewport.height - TASKBAR_HEIGHT - taskCardReserve - 12)
     : Math.max(240, viewport.height - TASKBAR_HEIGHT);
 
   if (windowState.status === 'maximized') {

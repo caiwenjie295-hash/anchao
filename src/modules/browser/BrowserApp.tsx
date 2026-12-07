@@ -320,10 +320,6 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         onSearch={submitSearch}
         onReturnToCurrentTask={stage !== 'qiming' && (searchGuidance.length > 0 || (clueSearch && shownView.pageId !== 'PAGE_A1_E_001')) ? returnToCurrentTask : undefined}
       />}
-    {shownView.kind !== 'home' && stage === 'search' && state.game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED === true && <aside className="browser-next-investigation" aria-label="下一步调查">
-      <p>网上资料还不足以回答当前问题；已读内容与搜索记录会保留，可以回到桥头问当地人。</p>
-      <button type="button" onClick={() => manager.setAct2Stage('bridge')}>去桥头问问当地人</button>
-    </aside>}
     </div>
   </section>;
 }

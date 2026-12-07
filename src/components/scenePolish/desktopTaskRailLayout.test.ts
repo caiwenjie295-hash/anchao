@@ -33,7 +33,7 @@ describe('desktop task rail window layout', () => {
   it('reserves the expanded narrow prompt so a maximized photo window keeps its controls reachable', () => {
     const photos = createDefaultWindow('photos', 10);
     photos.status = 'maximized';
-    const fitted = fitWindowBesideTaskRail(photos, { width: 390, height: 844 }, true);
+    const fitted = fitWindowBesideTaskRail(photos, { width: 390, height: 844 }, 244);
 
     expect(fitted.bounds).toMatchObject({ x: 0, y: 0, width: 390, height: 524 });
     expect(fitted.bounds.y + fitted.bounds.height).toBeLessThanOrEqual(844 - 64 - 244 - 12);
