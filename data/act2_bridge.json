@@ -101,7 +101,7 @@
       ],
       "evidenceLead": "老人接过照片，凑到眼前看了好一阵，忽然拿蒲扇拍了下膝盖。",
       "phrase": "黑捕木。",
-      "phraseAfter": "就叫这个。我娘那辈人都这么念，一口老腔，你们写字的怕是要猜半天。"
+      "phraseAfter": "我娘那辈人都这么念。是哪几个字，我也说不准。"
     }
   ],
   "puzzle": {
@@ -123,10 +123,10 @@
   },
   "resolution": {
     "entryId": "ENTRY_A2_T02_001",
-    "entryTitle": "黑补母",
-    "entryBody": "黑补母（hei bu mu）：桥头老人口中“黑捕木”的正字。中间的“补”字，与鸡公岭破庙石碑上的刻字一致。",
-    "entryRelated": "关联线索：石碑刻字“补”。",
-    "elderRemark": "“对对对，就是这个音。以前县志里好像写过……县图书馆的地方志兴许还留着，你们去翻翻看。”",
+    "entryTitle": "先记下读音",
+    "entryBody": "hei bu mu。破庙石碑上刻着一个“补”字，其余等翻到县志原文再认。",
+    "entryRelated": "待查：县图书馆的地方志。",
+    "elderRemark": "“以前县志里好像写过……县图书馆兴许还留着。你去翻翻，看看书上怎么写。”",
     "flagId": "FLAG_A2_COUNTY_RECORD_HINT_KNOWN",
     "noteId": "NOTE_A2_T02_002",
     "continueLabel": "去县图书馆查地方志",

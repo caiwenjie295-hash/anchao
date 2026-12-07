@@ -12,7 +12,7 @@ const ensureNote = (entryId: string): DomainStep => (state) => state.modules.not
   ? noDomainChange(state)
   : addNotepadAutoEntry(state, entryId);
 
-/** Reconciles legacy bridge progress through the same semantic writes as the original stage effects. */
+/** The oral account names a source to check. Older saves may already have resolved the spelling. */
 export function reconcileAct2BridgeProgress(state: AppState): DomainPlan {
   const steps: DomainStep[] = [];
   if (state.modules.act2Research.bridge.heardPhrase) {
@@ -22,7 +22,7 @@ export function reconcileAct2BridgeProgress(state: AppState): DomainPlan {
       ensureNote(bridgeNoteIds.phraseHeard),
     );
   }
-  if (state.game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED === true) {
+  if (state.modules.act2Research.bridge.heardPhrase || state.game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED === true) {
     steps.push(ensureFlag(bridgeResolution.flagId), ensureNote(bridgeResolution.noteId));
   }
   return domainPlan(steps);

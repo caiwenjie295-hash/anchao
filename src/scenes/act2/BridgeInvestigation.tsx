@@ -4,7 +4,6 @@ import { EvidenceImage } from '../../components/EvidenceImage';
 import { InvestigationShell } from '../../components/investigation/InvestigationShell';
 import type { InvestigationAction } from '../../components/investigation/types';
 import { StateManager, stateManager as defaultManager } from '../../core/stateManager';
-import type { HeibumuNamePart } from '../../core/types';
 import { useAppSelector } from '../../core/hooks/useAppSelector';
 import { equalAct2BridgeSnapshot, selectAct2BridgeSnapshot } from '../../core/store/selectors';
 import { ACT2_BRIDGE_ELDER_TARGETS, bridgeRectToPercentStyle } from '../../data/act2BridgePresentation';
@@ -12,14 +11,10 @@ import {
   bridgeAudio,
   bridgeElders,
   bridgeEvidence,
-  bridgePuzzle,
   bridgeResolution,
   bridgeScene,
 } from '../../data/act2BridgeData';
 import '../../act2/t02Bridge.css';
-
-const namePartOrder: HeibumuNamePart[] = ['first', 'middle', 'last'];
-const recognizedPhotoAssetId = 'IMG_A1_I_002';
 
 function EvidenceSlot({ assetId, caption }: { assetId: string; caption: string }) {
   if (assetLoader.isAvailable(assetId)) return <EvidenceImage assetId={assetId} caption={caption} />;
@@ -34,13 +29,13 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
   const isBridgeStage = state.modules.act2Research.stage === 'bridge';
   const heard = bridge.heardPhrase;
   const solved = flags.FLAG_A2_HEIBUMU_NAME_SOLVED === true;
-  const oralProgress = heard || solved;
+  const hasLibraryLead = flags[bridgeResolution.flagId] === true;
+  const oralProgress = heard || solved || hasLibraryLead;
 
   const [selectedElderId, setSelectedElderId] = useState<string | null>(() => (
-    bridge.heardPhrase || solved ? bridgeElders.find((elder) => elder.isClueElder)?.id ?? null : null
+    oralProgress ? bridgeElders.find((elder) => elder.isClueElder)?.id ?? null : null
   ));
   const [askedMountainIds, setAskedMountainIds] = useState<string[]>([]);
-  const [wrongAttempts, setWrongAttempts] = useState(0);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [photoFeedback, setPhotoFeedback] = useState('');
   const phraseRef = useRef<HTMLParagraphElement>(null);
@@ -64,7 +59,6 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
   const sceneImage = assetLoader.get('IMG_A2_T02_001')?.src;
   const selectedElder = bridgeElders.find((elder) => elder.id === selectedElderId) ?? null;
   const isClueElderSelected = selectedElder?.isClueElder === true;
-  const locked = wrongAttempts >= bridgePuzzle.maxAttempts;
   // Reopened saves may already contain the oral phrase or solved name even
   // though the ask button itself is transient presentation state.
   const askedMountain = selectedElder
@@ -81,34 +75,15 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
     setAskedMountainIds([...askedMountainIds, selectedElder.id]);
   };
 
-  const choosePart = (part: HeibumuNamePart, value: string) => {
-    if (locked && part === bridgePuzzle.lockPart) return;
-    manager.setHeibumuNameChoice(part, value);
-  };
-
-  const canConfirm = namePartOrder.every((part) => bridge.nameChoices[part] !== null);
-
-  const confirmName = () => {
-    if (!canConfirm) return;
-    manager.confirmHeibumuName();
-    if (manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED === true) {
-      setWrongAttempts(0);
-      return;
-    }
-    const nextAttempts = wrongAttempts + 1;
-    setWrongAttempts(nextAttempts);
-    if (nextAttempts >= bridgePuzzle.maxAttempts) manager.setHeibumuNameChoice(bridgePuzzle.lockPart, bridgePuzzle.lockValue);
-  };
-
   const continueToLibrary = () => {
-    if (manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED !== true) return;
+    if (manager.getState().game.flags[bridgeResolution.flagId] !== true) return;
     manager.setAct2Stage(bridgeResolution.nextStage);
   };
 
   const actions: InvestigationAction[] = [{
     actionId: 'A2_T02_TO_LIBRARY', kind: 'move', target: 'county-library', label: bridgeResolution.continueLabel,
-    state: solved ? 'ready' : heard ? 'blocked' : 'unavailable',
-    reason: '先根据老人说出的称呼和出示的照片，辨认这处地名。',
+    state: hasLibraryLead ? 'ready' : 'unavailable',
+    reason: '沿老人提到的出处，去县志里核对这个称呼。',
     onActivate: continueToLibrary,
   }];
 
@@ -182,13 +157,8 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                   <li key={item.assetId} className="act2-bridge__evidence-item">
                     <div className="act2-bridge__evidence-copy"><strong>{item.name}</strong><span>{item.description}</span></div>
                     <div className="act2-bridge__evidence-actions"><EvidenceSlot assetId={item.assetId} caption={item.name} /><button type="button" className="act2-bridge__show" aria-label={`出示${item.name}`} onClick={() => {
-                      const responseWasAlreadyAvailable = manager.getState().modules.act2Research.bridge.heardPhrase || solved;
                       manager.showAct2Evidence(item.assetId);
-                      setPhotoFeedback(item.assetId !== recognizedPhotoAssetId
-                        ? '老人没有认出这张照片里的地点；可以换一张继续问。'
-                        : responseWasAlreadyAvailable
-                          ? '老人已经说过这处地名；可以再看看老人原话。'
-                          : '老人接过石碑刻字照片，想起了那处地名。');
+                      setPhotoFeedback(oralProgress ? '老人已经说过那个称呼。' : '老人看着照片，想起了那个称呼。');
                     }}>出示照片</button></div>
                   </li>
                 ))}</ul>
@@ -201,52 +171,19 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                 <p className="act2-bridge__evidence-lead">{selectedElder.evidenceLead}</p>
                 <p ref={phraseRef} tabIndex={-1} className="act2-bridge__phrase" aria-live="polite">“{bridgeAudio.phrase}”</p>
                 <p className="act2-bridge__phrase-after" aria-live="polite">{selectedElder.phraseAfter}</p>
+                <p className="act2-bridge__elder-remark">{bridgeResolution.elderRemark}</p>
                 <button type="button" className="act2-bridge__replay" onClick={() => { phraseRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); phraseRef.current?.focus({ preventScroll: true }); }}>再看看老人原话</button>
               </div>
             )}
           </section>
           )}
 
-          {heard && !solved && (
-        <div className="act2-bridge__puzzle" aria-label={bridgePuzzle.question}>
-          <p className="act2-bridge__puzzle-prompt">{bridgePuzzle.notebookPrompt}</p>
-          <h2>{bridgePuzzle.question}</h2>
-          {namePartOrder.map((part) => {
-            const partData = bridgePuzzle.parts.find((item) => item.part === part)!;
-            const partLocked = locked && part === bridgePuzzle.lockPart;
-            return (
-              <fieldset key={part} className="act2-bridge__part" disabled={partLocked}>
-                <legend>{partData.label}</legend>
-                {partData.options.map((option) => (
-                  <label key={option} className="act2-bridge__option">
-                    <input
-                      type="radio"
-                      name={`act2-bridge-${part}`}
-                      value={option}
-                      checked={bridge.nameChoices[part] === option || (partLocked && option === bridgePuzzle.lockValue)}
-                      onChange={() => choosePart(part, option)}
-                    />
-                    <span>{option}</span>
-                  </label>
-                ))}
-                {partLocked && <p className="act2-bridge__part-locked">已按老人提示锁定</p>}
-              </fieldset>
-            );
-          })}
-          {locked && <p className="act2-bridge__locked-hint" role="note">{bridgePuzzle.lockedHint}</p>}
-          {wrongAttempts > 0 && !solved && <p className="act2-bridge__wrong-hint" role="status">这组字还没有对上。可以再看看老人原话和石碑照片，再调整选字。</p>}
-          <p className="act2-bridge__guessing-note">{bridgePuzzle.guessingNote}</p>
-          <button type="button" className="act2-bridge__confirm" disabled={!canConfirm} onClick={confirmName}>{bridgePuzzle.confirmLabel}</button>
-        </div>
-          )}
-
-          {solved && (
-        <div className="act2-bridge__resolution" aria-live="polite">
-          <h2 className="act2-bridge__entry-title">{bridgeResolution.entryTitle}</h2>
-          <p className="act2-bridge__entry-body">{bridgeResolution.entryBody}</p>
-          <p className="act2-bridge__entry-related">{bridgeResolution.entryRelated}</p>
-          <p className="act2-bridge__elder-remark">{bridgeResolution.elderRemark}</p>
-        </div>
+          {hasLibraryLead && (
+            <div className="act2-bridge__resolution" aria-live="polite">
+              <h2 className="act2-bridge__entry-title">{bridgeResolution.entryTitle}</h2>
+              <p className="act2-bridge__entry-body">{bridgeResolution.entryBody}</p>
+              <p className="act2-bridge__entry-related">{bridgeResolution.entryRelated}</p>
+            </div>
           )}
         </article>
       </div>

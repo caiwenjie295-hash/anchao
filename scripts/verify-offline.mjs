@@ -496,12 +496,9 @@ async function advanceAct2() {
   assert.equal(state().game.flags.FLAG_A2_HEIBUMU_AUDIO_HEARD, true);
   assert.match(query('.act2-bridge__phrase').textContent, /黑捕木/);
 
-  // 三段字谜 → 县志提示，但必须显式前往图书馆。
-  await click('input[name="act2-bridge-first"][value="黑"]');
-  await click('input[name="act2-bridge-middle"][value="补"]');
-  await click('input[name="act2-bridge-last"][value="母"]');
-  await click('.act2-bridge__confirm');
-  assert.equal(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
+  // 老人给读音与县志出处，正字留待查阅原文。
+  assert.equal(document().querySelector('.act2-bridge input[type="radio"]'), null);
+  assert.notEqual(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
   assert.equal(state().game.flags.FLAG_A2_COUNTY_RECORD_HINT_KNOWN, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T02_002'));
   assert.equal(state().modules.act2Research.stage, 'bridge');
@@ -533,6 +530,7 @@ async function advanceAct2() {
   await click('.act2-library__next');
   assert.equal(state().modules.act2Research.library.currentPageId, 'PAGE_A2_T03_005');
   assert.equal(state().game.flags.FLAG_A2_BUMUZHI_FOUND, true);
+  assert.equal(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
   assert.equal(state().game.flags.FLAG_A2_BUMU_RULE_BASIC_KNOWN, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T03_001'));
   assert.match(query('.act2-library__book').textContent, /唯补人所缺/);
@@ -541,19 +539,20 @@ async function advanceAct2() {
   for (const term of ['记忆', '身份', '性格', '转移', '案例一']) assert.equal(sceneText.includes(term), false, `T03 must not show T04 term: ${term}`);
   assert.equal(sceneText.includes('T04'), false);
   for (const term of ['记忆', '身份', '性格', '转移']) assert.equal(save().includes(term), false, `T03 must not persist T04 term: ${term}`);
-  // Excerpt is optional: the page corner can enter the endmatter without saving it.
+  // The clip stays in the same volume, with optional excerpting.
   assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
-  await click('.act2-library__next');
+  await click('[data-action-id="A2_T03_OPEN_ENDMATTER"]');
+  assert.equal(document().querySelectorAll('.act2-library__book-page--endmatter-index [data-tale-toc]').length, 3);
   assert.equal(state().modules.act2Research.stage, 'tales');
   assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
   assert.equal(seenTransitionIds.has('TRANSITION_A2_T04'), false, 'same-book reading does not display an interstitial card');
   assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T04'), 'the reached T04 interstitial is acknowledged without interrupting the book');
 
-  // Read the three tales before selecting passages together on the judgment page.
+  // Read to the final spread of each tale and compare the accounts.
   const records = JSON.parse(await readFile('data/act2_tales.json', 'utf8')).records.filter((record) => record.paragraphs?.length);
   for (const [index, record] of records.entries()) {
-    await click('.act2-library__to-catalog');
-    await click(`[data-tale-toc="${record.id}"]`);
+    if (index > 0) await textButton('卷末目录', '.act2-library__reader-links button');
+    await click(`.act2-library__book-page--endmatter-index [data-tale-toc="${record.id}"]`);
     const count = Number(query('.act2-library').getAttribute('data-tale-spreads'));
     assert.ok(Number.isInteger(count) && count >= 1 && count <= 16, 'tale has a bounded visible spread count');
     for (let spread = 1; spread < count; spread++) await click('.act2-library__next');
@@ -574,28 +573,15 @@ async function advanceAct2() {
   const comparisonRows = [...document().querySelectorAll('.act2-library__person-card')];
   assert.equal(comparisonRows.length, 3, 'all read records appear as cross-source comparisons');
   assert.deepEqual(comparisonRows.map((row) => row.querySelector('h3')?.textContent.trim()), ['周三，石匠', '六儿', '北村哑女']);
-  const firstSupportId = records[0].evidence[0].id;
-  const secondSupportId = records[1].evidence[0].id;
-  for (const [index, evidenceId] of [firstSupportId, secondSupportId].entries()) {
-    const passageSelector = `.act2-library__judgment-drawer [data-evidence-id="${evidenceId}"]`;
-    const supportingPassage = query(`${passageSelector} blockquote`);
-    assert.ok(supportingPassage.textContent.trim().length > 0, 'judgment exposes the source before selection');
-    assert.match(supportingPassage.textContent, index === 0 ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
-    await click(`${passageSelector} button`);
-    assert.equal(query(`${passageSelector} button`).getAttribute('aria-pressed'), 'true');
-    assert.ok(document().querySelector('.act2-library__judgment-drawer'), 'selection stays on the judgment page');
-  }
-  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 2);
-  assert.match(query('.act2-tales__evidence-list summary').textContent, /2.*2.*篇来源/);
+  assert.equal(document().querySelector('.act2-library__judgment-drawer [data-evidence-id]'), null);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true);
   await click('[data-inference-id="accompanied-change"]');
-  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
-  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true, 'removing a distinct source blocks confirmation immediately');
-  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 1);
-  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
-  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false, 'restoring two sources enables the selected inference');
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false);
   await click('[data-action-id="A2_T04_CONFIRM_PATTERN"]');
   assert.equal(state().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED, true);
+  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 0);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T04_004'));
+  await click('.act2-library__judgment-drawer .act2-library__excerpt-close');
 
   // T05 only starts after the player chooses the new WeChat transition.
   await click('.investigation-shell__exit');

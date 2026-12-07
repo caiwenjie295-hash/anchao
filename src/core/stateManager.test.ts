@@ -385,20 +385,24 @@ describe('StateManager second-act foundation', () => {
     expect(manager.getState().game.act).toBe(1);
   });
 
-  it('requires two distinct tale sources for a bounded T04 inference and preserves selected evidence', () => {
+  it('confirms a bounded T04 judgment after three completed tales and restores it without selected passages', () => {
     manager = completedAct1Manager();
     manager.startSecondAct(); manager.setFlag('FLAG_A2_OFFLINE_RESEARCH_NEEDED', true); manager.setAct2Stage('bridge'); manager.setAct2Stage('library');
     manager.setFlag('FLAG_A2_BUMU_RULE_BASIC_KNOWN', true); manager.setAct2Stage('tales');
-    manager.readAct2Tale('TALE_A2_T04_001'); manager.toggleAct2TaleEvidence('EVIDENCE_A2_T04_001');
-    manager.selectAct2TaleInference('accompanied-change');
+    manager.readAct2Tale('TALE_A2_T04_001');
+    manager.readAct2Tale('TALE_A2_T04_002');
     expect(manager.inferAct2TransferPattern('accompanied-change')).toBe('blocked');
     expect(manager.getState().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED).not.toBe(true);
-    manager.readAct2Tale('TALE_A2_T04_002'); manager.toggleAct2TaleEvidence('EVIDENCE_A2_T04_002');
+    manager.readAct2Tale('TALE_A2_T04_003');
     expect(manager.inferAct2TransferPattern('recovery-or-imitation')).toBe('insufficient');
-    expect(manager.getState().modules.act2Research.tales.supportingEvidenceIds).toEqual(['EVIDENCE_A2_T04_001', 'EVIDENCE_A2_T04_002']);
     expect(manager.inferAct2TransferPattern('complete-transfer')).toBe('overclaim');
     expect(manager.inferAct2TransferPattern('accompanied-change')).toBe('accepted');
     expect(manager.getState().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED).toBe(true);
+    expect(loadState().modules.act2Research.tales).toMatchObject({
+      inferenceAcknowledged: true,
+      supportingEvidenceIds: [],
+      selectedInferenceId: 'accompanied-change',
+    });
   });
 
   it('keeps T04 tale reading, collection, sorting and inference idempotent', () => {

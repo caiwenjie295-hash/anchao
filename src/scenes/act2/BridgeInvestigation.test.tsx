@@ -9,7 +9,6 @@ import {
   bridgeClueElder,
   bridgeElders,
   bridgeEvidence,
-  bridgePuzzle,
   bridgeResolution,
   bridgeScene,
 } from '../../data/act2BridgeData';
@@ -124,7 +123,7 @@ describe('BridgeInvestigation', () => {
     expect(manager.getState().modules.act2Research.bridge.talkedElderIds).toContain(bridgeElders[0].id);
   });
 
-  it('lets the clue elder hear the oral phrase after evidence and writes flags and the note idempotently', async () => {
+  it('lets the clue elder hear the oral phrase after evidence and writes both notes idempotently', async () => {
     await render();
 
     await clickButton(bridgeClueElder.name);
@@ -137,7 +136,7 @@ describe('BridgeInvestigation', () => {
 
     expect(manager.getState().game.flags.FLAG_A2_ELDER_PHOTO_SHOWN).toBe(true);
     expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_AUDIO_HEARD).toBe(true);
-    expect(manager.getState().modules.notepad.autoEntryIds).toEqual(['NOTE_A2_T02_001']);
+    expect(manager.getState().modules.notepad.autoEntryIds).toEqual(['NOTE_A2_T02_001', 'NOTE_A2_T02_002']);
 
     expect(container.textContent).toContain('黑捕木');
     const replay = container.querySelector<HTMLButtonElement>('.act2-bridge__replay');
@@ -175,7 +174,7 @@ describe('BridgeInvestigation', () => {
     expect(document.activeElement).toBe(container.querySelector('.act2-bridge__phrase'));
   });
 
-  it('matches each presented photo locally even after the correct response is already saved', async () => {
+  it('keeps repeat photo feedback consistent with the saved oral account', async () => {
     const state = buildBridgeState();
     state.modules.act2Research.bridge = {
       ...state.modules.act2Research.bridge,
@@ -188,13 +187,12 @@ describe('BridgeInvestigation', () => {
     const evidencePanel = container.querySelector<HTMLDetailsElement>('.act2-bridge__evidence')!;
     await act(async () => { evidencePanel.querySelector('summary')?.click(); });
     await showEvidence(bridgeEvidence[0].name);
-    expect(container.querySelector('.act2-bridge__photo-feedback')?.textContent).toContain('没有认出这张照片');
+    expect(container.querySelector('.act2-bridge__photo-feedback')?.textContent).toContain('已经说过那个称呼');
     expect(manager.getState().modules.act2Research.bridge.heardPhrase).toBe(true);
     expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_AUDIO_HEARD).toBe(true);
 
     await showEvidence(bridgeEvidence[1].name);
-    expect(container.querySelector('.act2-bridge__photo-feedback')?.textContent).toContain('已经说过这处地名');
-    expect(container.querySelector('.act2-bridge__photo-feedback')?.textContent).toContain('再看看老人原话');
+    expect(container.querySelector('.act2-bridge__photo-feedback')?.textContent).toContain('已经说过那个称呼');
   });
 
   it('never nests buttons and clicking zoom does not present evidence or trigger the oral phrase', async () => {
@@ -222,115 +220,26 @@ describe('BridgeInvestigation', () => {
     expect(container.textContent).not.toContain('黑捕木');
   });
 
-  it('keeps the confirm disabled until all three parts are chosen and empty submits never count', async () => {
+  it('provides the county source after seeing a photo and leaves the spelling unresolved', async () => {
     await render();
     await clickButton(bridgeClueElder.name);
+    const libraryAction = () => container.querySelector('[data-action-id="A2_T02_TO_LIBRARY"]');
+    expect(libraryAction()).toBeNull();
+    const nameSolved = vi.fn();
+    bus.on('act2:name-solved', nameSolved);
+
     await showEvidence(bridgeEvidence[0].name);
-
-    const confirmButton = () => container.querySelector<HTMLButtonElement>('button.act2-bridge__confirm')!;
-    expect(confirmButton()).not.toBeNull();
-    expect(confirmButton()!.disabled).toBe(true);
-
-    const choose = async (part: string, value: string) => {
-      const input = container.querySelector<HTMLInputElement>(`input[name="act2-bridge-${part}"][value="${value}"]`)!;
-      await act(async () => { input.click(); });
-    };
-    const confirm = async () => { await act(async () => { confirmButton()!.click(); }); };
-
-    await confirm();
-    await confirm();
-    await choose('first', '嘿');
-    await confirm();
-    expect(confirmButton()!.disabled).toBe(true);
-    await choose('middle', '埔');
-    expect(confirmButton()!.disabled).toBe(true);
-    await choose('last', '墓');
-    expect(confirmButton()!.disabled).toBe(false);
-
-    await confirm();
-    expect(container.querySelector('fieldset.act2-bridge__part[disabled], fieldset.act2-bridge__part input[value="捕"]')!.closest('fieldset')!.disabled).toBe(false);
-    await confirm();
-    expect(manager.getState().modules.act2Research.bridge.nameChoices.middle).toBe('埔');
-
-    await confirm();
-    expect(manager.getState().modules.act2Research.bridge.nameChoices.middle).toBe('补');
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-middle"][value="捕"]')!.closest('fieldset')!.disabled).toBe(true);
+    expect(nameSolved).not.toHaveBeenCalled();
     expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
-  });
-
-  it('does not complete on wrong answers and locks only the middle character after three failures', async () => {
-    await render();
-    await clickButton(bridgeClueElder.name);
-    await showEvidence(bridgeEvidence[0].name);
-
-    const choose = async (part: string, value: string) => {
-      const input = container.querySelector<HTMLInputElement>(`input[name="act2-bridge-${part}"][value="${value}"]`);
-      expect(input, `radio ${part} ${value} should exist`).toBeDefined();
-      await act(async () => { input!.click(); });
-    };
-    const confirm = async () => { await clickButton(bridgePuzzle.confirmLabel); };
-
-    await choose('first', '嘿');
-    await choose('middle', '捕');
-    await choose('last', '木');
-    await confirm();
-    await confirm();
-    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
-
-    await confirm();
-    expect(manager.getState().modules.act2Research.bridge.nameChoices.middle).toBe('补');
-    const middleFieldset = container.querySelector<HTMLFieldSetElement>('fieldset.act2-bridge__part input[value="捕"]')!.closest('fieldset');
-    expect(middleFieldset?.disabled).toBe(true);
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-first"]')!.closest('fieldset')!.disabled).toBe(false);
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-last"]')!.closest('fieldset')!.disabled).toBe(false);
-    expect(container.textContent).toContain(bridgePuzzle.lockedHint);
-    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
-    expect(container.querySelector('button.act2-bridge__continue')).toBeNull();
-  });
-
-  it('writes the solved flag, county hint flag and note, then advances to the library stage', async () => {
-    await render();
-    await clickButton(bridgeClueElder.name);
-    await showEvidence(bridgeEvidence[2].name);
-
-    const solvedListener = vi.fn();
-    bus.on('act2:name-solved', solvedListener);
-
-    for (const [part, value] of [['first', '黑'], ['middle', '补'], ['last', '母']] as const) {
-      const input = container.querySelector<HTMLInputElement>(`input[name="act2-bridge-${part}"][value="${value}"]`)!;
-      await act(async () => { input.click(); });
-    }
-    await clickButton(bridgePuzzle.confirmLabel);
-
-    expect(solvedListener).toHaveBeenCalledTimes(1);
-    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBe(true);
     expect(manager.getState().game.flags.FLAG_A2_COUNTY_RECORD_HINT_KNOWN).toBe(true);
     expect(manager.getState().modules.notepad.autoEntryIds).toEqual(['NOTE_A2_T02_001', 'NOTE_A2_T02_002']);
-    expect(container.textContent).toContain(bridgeResolution.entryTitle);
-    expect(container.textContent).toContain('县志');
-
+    expect(container.textContent).toContain(bridgeResolution.elderRemark);
+    expect(container.textContent).toContain('hei bu mu');
+    expect(container.textContent).not.toContain('黑补母');
+    expect(container.querySelector('input[type="radio"]')).toBeNull();
+    expect(manager.getState().modules.act2Research.stage).toBe('bridge');
     await clickButton(bridgeResolution.continueLabel);
     expect(manager.getState().modules.act2Research.stage).toBe('library');
-    expect(manager.getState().game.phase).toBe('A2_T03');
-  });
-
-  it('refuses to advance before the name is solved', async () => {
-    await render();
-    await clickButton(bridgeClueElder.name);
-    await showEvidence(bridgeEvidence[0].name);
-
-    const stageListener = vi.fn();
-    bus.on('act2:stage-changed', stageListener);
-
-    for (const [part, value] of [['first', '嘿'], ['middle', '埔'], ['last', '墓']] as const) {
-      const input = container.querySelector<HTMLInputElement>(`input[name="act2-bridge-${part}"][value="${value}"]`)!;
-      await act(async () => { input.click(); });
-    }
-    await clickButton(bridgePuzzle.confirmLabel);
-
-    expect(manager.getState().modules.act2Research.stage).toBe('bridge');
-    expect(stageListener).not.toHaveBeenCalled();
-    expect(container.querySelector('button.act2-bridge__continue')).toBeNull();
   });
 
   it('resumes from a reloaded state without redoing the investigation', async () => {
@@ -352,20 +261,18 @@ describe('BridgeInvestigation', () => {
     expect(manager.getState().modules.act2Research.stage).toBe('library');
   });
 
-  it('renders persisted name choices in the puzzle when resuming before solving', async () => {
+  it('restores the county source from an old save with partial name choices', async () => {
     const state = buildBridgeState();
-    state.modules.act2Research.bridge = {
-      ...state.modules.act2Research.bridge,
-      shownEvidenceAssetIds: ['IMG_A1_I_002'],
-      heardPhrase: true,
-      nameChoices: { first: '黑', middle: '捕', last: null },
-    };
+    state.modules.act2Research.bridge.heardPhrase = true;
+    state.modules.act2Research.bridge.shownEvidenceAssetIds = ['IMG_A1_I_002'];
+    state.modules.act2Research.bridge.nameChoices = { first: '黑', middle: '捕', last: null };
     await render(state);
 
-    await clickButton(bridgeClueElder.name);
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-first"][value="黑"]')?.checked).toBe(true);
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-middle"][value="捕"]')?.checked).toBe(true);
-    expect(container.querySelector<HTMLInputElement>('input[name="act2-bridge-last"][value="母"]')?.checked ?? false).toBe(false);
+    expect(container.querySelector('input[type="radio"]')).toBeNull();
+    expect(manager.getState().modules.act2Research.bridge.nameChoices).toEqual({ first: '黑', middle: '捕', last: null });
+    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
+    await clickButton(bridgeResolution.continueLabel);
+    expect(manager.getState().modules.act2Research.stage).toBe('library');
   });
 
   it('renders nothing outside the bridge stage', async () => {

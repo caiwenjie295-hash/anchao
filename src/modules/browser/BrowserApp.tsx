@@ -58,7 +58,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   const caseSearchPerson = stage === 'qiming' && caseNamesKnown ? shownView.casePerson : undefined;
   const caseFollowupRead = caseSearchPerson && state.modules.browser.visitedPageIds.includes(CASE_PAGES[caseSearchPerson].followup);
   const findingFollowup = shownView.kind === 'results' && caseSearchPerson && !caseFollowupRead
-    && shownView.query === followupQuery(caseSearchPerson);
+    && findSearchQuery(shownView.query)?.query === followupQuery(caseSearchPerson);
   const shownPage = shownView.kind === 'page' ? browserPageById.get(shownView.pageId) : undefined;
   const sourceLabel = stage === 'qiming' && qimingView === 'review'
     ? '实名材料核对'
@@ -106,7 +106,8 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   const submitSearch = (value: string, person = caseSearchPerson) => {
     const input = replaceLegacyCountyName(value).trim();
     if (!input) return;
-    const definition = findSearchQuery(person && input === caseNames[person] ? followupQuery(person) : input);
+    const caseNameShortcut = person && input === caseNames[person] ? followupQuery(person) : null;
+    const definition = findSearchQuery(caseNameShortcut ?? input);
     const qimingQuery = definition && isAct2T06Record(definition);
     if (qimingQuery && stage === 'school') manager.enterAct2QimingResearch();
     const currentStage = manager.getState().modules.act2Research.stage;
@@ -114,7 +115,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     const canonical = definition?.query;
     const namedPerson = canonical === followupQuery('huang') ? 'huang' : canonical === followupQuery('zhong') ? 'zhong' : undefined;
     const casePerson = currentStage === 'qiming' && caseNamesKnown ? namedPerson ?? person ?? focusedCase : undefined;
-    const query = clueSearch ? input : canonical ?? input;
+    const query = clueSearch || (qimingQuery && !caseNameShortcut) ? input : canonical ?? input;
     manager.recordBrowserSearch(query);
     replaceActive({ kind: 'results', query, ...(casePerson ? { casePerson } : {}) });
     setDraft(query);

@@ -112,9 +112,9 @@ describe('act2 desktop task guides', () => {
       FLAG_A2_HEIBUMU_NAME_SOLVED: true,
     }, 'A2_T02', 'bridge');
     const guide = getCurrentTaskGuide(solved);
-    expect(guide).toMatchObject({ id: 'GUIDE_A2_T02_001', completedCount: 3, totalCount: 4 });
-    expect(guide?.steps.map((step) => step.complete)).toEqual([true, true, true, false]);
-    expect(guide?.steps.map((step) => step.current)).toEqual([false, false, false, true]);
+    expect(guide).toMatchObject({ id: 'GUIDE_A2_T02_001', completedCount: 2, totalCount: 3 });
+    expect(guide?.steps.map((step) => step.complete)).toEqual([true, true, false]);
+    expect(guide?.steps.map((step) => step.current)).toEqual([false, false, true]);
 
     solved.game.flags.FLAG_A2_COUNTY_RECORD_HINT_KNOWN = true;
     expect(getCurrentTaskGuide(solved)).toBeNull();
@@ -148,13 +148,13 @@ describe('act2 desktop task guides', () => {
     expect(done).toBeNull();
   });
 
-  it('tracks T04 reading and evidence from distinct sources', () => {
+  it('tracks all three completed tales and the judgment', () => {
     const base = act2State({ FLAG_A1_COMPLETE: true, FLAG_A2_BUMU_RULE_BASIC_KNOWN: true }, 'A2_T04', 'tales');
-    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([false, false, false]);
+    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([false, false]);
     base.modules.act2Research.tales.readTaleIds = ['TALE_A2_T04_001', 'TALE_A2_T04_002'];
-    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([true, false, false]);
-    base.modules.act2Research.tales.supportingEvidenceIds = ['EVIDENCE_A2_T04_001', 'EVIDENCE_A2_T04_002'];
-    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([true, true, false]);
+    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([false, false]);
+    base.modules.act2Research.tales.readTaleIds.push('TALE_A2_T04_003');
+    expect(getCurrentTaskGuide(base)?.steps.map((step) => step.complete)).toEqual([true, false]);
     base.game.flags.FLAG_A2_TRANSFER_RULE_INFERRED = true;
     expect(getCurrentTaskGuide(base)).toMatchObject({ id: 'GUIDE_A2_T05_001', actionAppId: 'wechat' });
   });

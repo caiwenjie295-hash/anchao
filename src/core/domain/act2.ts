@@ -1,5 +1,5 @@
 import { ACT2_SCHOOL_AREA_IDS, ACT2_SCHOOL_HOTSPOT_IDS, isAct2EvidenceAssetId, type Act2QimingCaseId, type Act2QimingConclusionId, type Act2QimingNicknameAssessment, type Act2SchoolEvidenceId, type Act2SchoolInferenceId } from '../types';
-import { taleById, taleCardById, taleCards, taleEvidenceById, taleNoteIdById } from '../../data/act2TalesData';
+import { hasReadAllTales, taleById, taleCardById, taleCards, taleEvidenceById, taleNoteIdById } from '../../data/act2TalesData';
 import { libraryEntryId, libraryNoteId, libraryTargetPageId, libraryFlagIds } from '../../data/act2LibraryData';
 import { act2T07, isAct2T07MaterialId, isAct2T07SegmentId, keyFrameById } from '../../data/act2T07Data';
 import type { Act2ActiveStage, Act2ResearchState, Act2Stage, AppState, GamePhase, HeibumuNamePart } from '../types';
@@ -44,6 +44,11 @@ function patchResearch(state: AppState, patch: Act2ResearchPatch): DomainTransit
 const ensureFlag = (flagId: string): DomainStep => (state) => state.game.flags[flagId] === true ? noDomainChange(state) : setFlag(state, flagId, true);
 const ensureNote = (entryId: string): DomainStep => (state) => state.modules.notepad.autoEntryIds.includes(entryId) ? noDomainChange(state) : addNotepadAutoEntry(state, entryId);
 const emit = (type: 'act2:transfer-inferred' | 'act2:tales-sorted' | 'act2:school-symbol-matched' | 'act2:t07-temple-confirmed' | 'act2:t07-location-inferred' | 'act2:t07-trip-planned' | 'act2:t07-complete') : DomainStep => (state) => noDomainChange(state, undefined, [{ type, payload: {} }]);
+
+const recordHeibumuName: DomainStep[] = [
+  ensureFlag(heibumuNameSolvedFlag),
+  (current) => noDomainChange(current, undefined, [{ type: 'act2:name-solved', payload: { name: heibumuNameText } }]),
+];
 
 export function startSecondAct(state: AppState): DomainTransition {
   if (state.game.flags.FLAG_A1_COMPLETE !== true || state.modules.act2Research.stage !== 'inactive') return noDomainChange(state);
@@ -99,10 +104,7 @@ export function confirmName(state: AppState): DomainPlan {
   const bridge = state.modules.act2Research.bridge;
   const { first, middle, last } = bridge.nameChoices;
   if (state.modules.act2Research.stage !== 'bridge' || !bridge.heardPhrase || first !== heibumuName.first || middle !== heibumuName.middle || last !== heibumuName.last || state.game.flags[heibumuNameSolvedFlag] === true) return domainPlan();
-  return domainPlan([
-    ensureFlag(heibumuNameSolvedFlag),
-    (current) => noDomainChange(current, undefined, [{ type: 'act2:name-solved', payload: { name: heibumuNameText } }]),
-  ]);
+  return domainPlan(recordHeibumuName);
 }
 
 export function visitGazetteSection(state: AppState, sectionId: string): DomainTransition {
@@ -128,8 +130,11 @@ export function openGazettePage(state: AppState, pageId: string): DomainTransiti
 
 export function readGazetteTargetPage(state: AppState): DomainPlan {
   if (state.modules.act2Research.stage !== 'library' || state.modules.act2Research.library.currentPageId !== libraryTargetPageId) return domainPlan();
-  return domainPlan([ensureFlag(libraryFlagIds.bumuzhiFound), ensureFlag(libraryFlagIds.ruleKnown), ensureNote(libraryNoteId),
-    (current) => noDomainChange(current, undefined, [{ type: 'act2:gazette-entry-read', payload: { entryId: libraryEntryId } }])]);
+  const steps = [ensureFlag(libraryFlagIds.bumuzhiFound)];
+  if (state.game.flags[heibumuNameSolvedFlag] !== true) steps.push(...recordHeibumuName);
+  steps.push(ensureFlag(libraryFlagIds.ruleKnown), ensureNote(libraryNoteId),
+    (current) => noDomainChange(current, undefined, [{ type: 'act2:gazette-entry-read', payload: { entryId: libraryEntryId } }]));
+  return domainPlan(steps);
 }
 
 export function toggleGazetteBookmark(state: AppState, pageId: string): DomainTransition {
@@ -197,12 +202,11 @@ export function selectTaleInference(state: AppState, inferenceId: 'accompanied-c
 export function inferTransferPattern(state: AppState, inferenceId: 'accompanied-change' | 'recovery-or-imitation' | 'complete-transfer'): DomainPlan<'blocked' | 'insufficient' | 'overclaim' | 'accepted'> {
   const tales = state.modules.act2Research.tales;
   if (state.modules.act2Research.stage !== 'tales' || !['accompanied-change', 'recovery-or-imitation', 'complete-transfer'].includes(inferenceId)) return domainPlan([], 'blocked');
-  const supportingSources = new Set(tales.supportingEvidenceIds.map((id) => taleEvidenceById.get(id)?.taleId).filter((id): id is string => Boolean(id)));
+  if (tales.inferenceAcknowledged) return domainPlan([], 'accepted');
   const steps: DomainStep[] = [(current) => patchResearch(current, { tales: { selectedInferenceId: inferenceId } })];
-  if (supportingSources.size < 2) return domainPlan(steps, 'blocked');
+  if (!hasReadAllTales(tales.readTaleIds)) return domainPlan(steps, 'blocked');
   if (inferenceId === 'recovery-or-imitation') return domainPlan(steps, 'insufficient');
   if (inferenceId === 'complete-transfer') return domainPlan(steps, 'overclaim');
-  if (tales.inferenceAcknowledged) return domainPlan(steps, 'accepted');
   steps.push((current) => patchResearch(current, { tales: { inferenceAcknowledged: true } }), ensureNote('NOTE_A2_T04_004'), ensureFlag('FLAG_A2_TRANSFER_RULE_INFERRED'), emit('act2:transfer-inferred'));
   return domainPlan(steps, 'accepted');
 }

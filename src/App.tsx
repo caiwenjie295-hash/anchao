@@ -440,7 +440,7 @@ export default function App() {
     </main>
     {act1SceneOpen && <SceneTransitionLayer key={state.modules.scene.journeyStarted ? state.modules.scene.currentSceneId ?? 'journey' : 'journey'}><Act1SceneExperience state={state} onSceneTransition={runSceneTransition} onReturnToDesktop={returnFromAct1Scene} onCancelJourneyIntro={cancelDepartureIntro} /></SceneTransitionLayer>}
     {act2SceneStage !== null && !act3Active && (
-      <SceneTransitionLayer key={`${act2SceneStage}-${act2SceneOpen ? 'open' : 'resume'}`}>
+      <SceneTransitionLayer key={`${act2SceneStage === 'tales' ? 'library' : act2SceneStage}-${act2SceneOpen ? 'open' : 'resume'}`}>
         <Act2Experience
           stage={act2SceneStage}
           sceneOpen={act2SceneOpen}

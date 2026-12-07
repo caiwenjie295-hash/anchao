@@ -368,25 +368,25 @@
         "FLAG_A2_ELDER_PHOTO_SHOWN"
       ],
       "relatedFlags": [
-        "FLAG_A2_HEIBUMU_NAME_SOLVED"
+        "FLAG_A2_COUNTY_RECORD_HINT_KNOWN"
       ],
-      "notes": "由 WB-0003 写入；系统不自动纠正用字",
+      "notes": "口述保留读音，写法留待县志核对",
       "defaultValue": false
     },
     {
       "id": "FLAG_A2_HEIBUMU_NAME_SOLVED",
-      "title": "已还原正式名称",
+      "title": "已在县志核对写法",
       "act": 2,
-      "phase": "A2_T02",
+      "phase": "A2_T03",
       "source": "story",
-      "purpose": "记录玩家完成三段同音字辨识",
+      "purpose": "记录《补母志》写明的名称",
       "unlockCondition": [
-        "FLAG_A2_HEIBUMU_AUDIO_HEARD"
+        "FLAG_A2_BUMUZHI_FOUND"
       ],
       "relatedFlags": [
-        "FLAG_A2_COUNTY_RECORD_HINT_KNOWN"
+        "FLAG_A2_BUMU_RULE_BASIC_KNOWN"
       ],
-      "notes": "由 StateManager.confirmHeibumuName 写入",
+      "notes": "新流程读目标页时登记；旧档已确认的名称有效",
       "defaultValue": false
     },
     {
@@ -397,7 +397,7 @@
       "source": "scene",
       "purpose": "把玩家从桥头引向县图书馆",
       "unlockCondition": [
-        "FLAG_A2_HEIBUMU_NAME_SOLVED"
+        "FLAG_A2_HEIBUMU_AUDIO_HEARD"
       ],
       "relatedFlags": [
         "FLAG_A2_LIBRARY_ENTERED"

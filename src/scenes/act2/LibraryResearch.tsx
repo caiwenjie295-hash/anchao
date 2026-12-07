@@ -21,7 +21,7 @@ import {
   type LibraryPage,
   type LibraryVolume,
 } from '../../data/act2LibraryData';
-import { act2Tales, taleById, taleEvidenceById, tales } from '../../data/act2TalesData';
+import { act2Tales, hasReadAllTales, taleById, tales } from '../../data/act2TalesData';
 import {
   BOOK_LEAF_TOTAL,
   ENDMATTER_DIVIDER_TITLE,
@@ -30,7 +30,7 @@ import {
   FENGTUZHI_TOC_PAGE_ID,
   FENGTUZHI_VOLUME_ID,
   SHOW_FENGTUZHI_MISSING_PAGES,
-  countDistinctTaleSources,
+  endmatterIndexForRecord,
   findSpreadIndexForParagraph,
   formatLeafFooter,
   formatTocLeafLabel,
@@ -38,8 +38,8 @@ import {
   initialEndmatterIndex,
   leafNumberForRecord,
   leavesForEndmatterSpread,
-  taleIdsOnSpread,
 } from './libraryEndmatter';
+import { useLibraryPageTurn } from './useLibraryPageTurn';
 import { useMeasuredTaleChunks } from './useMeasuredTaleChunks';
 import '../../act2/t03Library.css';
 import '../../act2/t04Tales.css';
@@ -53,7 +53,7 @@ export const LIBRARY_ZOOM_STEP = 0.25;
 
 export const LIBRARY_PANORAMA_SRC = libraryPanoramaUrl;
 export const LIBRARY_SHELF_TEXTURE_SRC = libraryShelfTextureUrl;
-export const LIBRARY_MOTION_MS = 400;
+export { LIBRARY_MOTION_MS } from './useLibraryPageTurn';
 
 const clampZoom = (value: number): number =>
   Math.min(LIBRARY_MAX_ZOOM, Math.max(LIBRARY_MIN_ZOOM, Math.round(value * 100) / 100));
@@ -131,25 +131,6 @@ export function excerptDisplayParts(content: string): { source?: string; sentenc
   return { source, sentences: sentences.length > 0 ? sentences : (body ? [body] : []) };
 }
 
-function BayFillers({ sectionIndex, seed, count }: { sectionIndex: number; seed: number; count: number }) {
-  return (
-    <div className="act2-library__fillers" aria-hidden="true">
-      {Array.from({ length: count }, (_, i) => {
-        const n = seed + i;
-        const width = 14 + ((sectionIndex * 5 + n * 7) % 8);
-        const height = 80 + ((sectionIndex * 7 + n * 5) % 11);
-        return (
-          <span
-            key={n}
-            className={`act2-library__filler act2-library__filler--${(sectionIndex + n) % 5} act2-library__filler--bands-${1 + (n % 2)}`}
-            style={{ width: `${width}px`, flexBasis: `${width}px`, height: `${height}%` }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 export interface LibraryResearchProps {
   /** 允许测试注入隔离的 StateManager；缺省使用全局单例。 */
   manager?: StateManager;
@@ -196,7 +177,7 @@ export function LibraryResearch({
     stage === 'tales' ? initialEndmatterIndex(state.modules.act2Research.tales.readTaleIds) : null
   ));
   const [reducedMotion, setReducedMotion] = useState(readReducedMotion);
-  const [pageTurnDir, setPageTurnDir] = useState<'prev' | 'next' | null>(null);
+  const { turnLayerRef, turnPage, cancelPageTurn } = useLibraryPageTurn(reducedMotion);
   const [excerptOpen, setExcerptOpen] = useState(false);
   const [drawerPanel, setDrawerPanel] = useState<'excerpt' | 'keywords'>('excerpt');
   const [missingChapterIndex, setMissingChapterIndex] = useState<number | null>(null);
@@ -209,8 +190,6 @@ export function LibraryResearch({
   const [taleSpreadIndex, setTaleSpreadIndex] = useState(0);
   const taleAnchorRef = useRef<string | null>(null);
   const [supportOpen, setSupportOpen] = useState(false);
-  const [finishedTaleIds, setFinishedTaleIds] = useState<string[]>([]);
-  const pageTurnTimerRef = useRef<number | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const excerptTabRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
@@ -231,31 +210,26 @@ export function LibraryResearch({
   const resolvedPageId = visualPageId ?? library.currentPageId;
   const targetPageActive = stage === 'library' && endmatterIndex === null && missingChapterIndex === null && library.currentPageId === libraryTargetPageId;
   useEffect(() => {
-    if (!targetPageActive || bumuzhiFlag) return;
+    if (!targetPageActive || (bumuzhiFlag && ruleKnown && flags.FLAG_A2_HEIBUMU_NAME_SOLVED === true)) return;
     manager.readAct2GazetteTargetPage();
-  }, [manager, targetPageActive, bumuzhiFlag]);
+  }, [manager, targetPageActive, bumuzhiFlag, ruleKnown, flags.FLAG_A2_HEIBUMU_NAME_SOLVED]);
 
   useEffect(() => {
     if (stage === 'library' && library.currentPageId) setVisualPageId(library.currentPageId);
   }, [stage, library.currentPageId]);
 
   const talesProgress = state.modules.act2Research.tales;
-  const visibleTaleIds = taleIdsOnSpread(endmatterIndex === null ? undefined : ENDMATTER_SPREADS[endmatterIndex]);
   useEffect(() => {
     if (stage !== 'tales') return;
-    for (const taleId of visibleTaleIds) {
-      if (!talesProgress.readTaleIds.includes(taleId)) manager.readAct2Tale(taleId);
-    }
-  }, [manager, stage, endmatterIndex, talesProgress.readTaleIds, visibleTaleIds.join('|')]);
+    setEndmatterIndex((current) => current ?? initialEndmatterIndex(manager.getState().modules.act2Research.tales.readTaleIds));
+    setView('reader');
+  }, [manager, stage]);
 
   useEffect(() => {
     if (endmatterIndex !== null) lastEndmatterIndexRef.current = endmatterIndex;
   }, [endmatterIndex]);
 
 
-  useEffect(() => {
-    if (endmatterIndex !== null) setTaleSpreadIndex(0);
-  }, [endmatterIndex]);
 
   useEffect(() => {
     const media = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined;
@@ -266,16 +240,8 @@ export function LibraryResearch({
   }, []);
 
   useEffect(() => () => {
-    if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
     if (hintTimerRef.current !== null) window.clearTimeout(hintTimerRef.current);
   }, []);
-
-  useEffect(() => {
-    if (!reducedMotion) return;
-    if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
-    pageTurnTimerRef.current = null;
-    setPageTurnDir(null);
-  }, [reducedMotion]);
 
   useEffect(() => {
     if (!excerptOpen && !judgmentOpen && !supportOpen) return;
@@ -327,14 +293,13 @@ export function LibraryResearch({
     ...(currentTaleSpread?.right ?? []),
   ];
 
+  const lastTaleParagraph = packingTale?.paragraphs?.at(-1);
+  const reachedTaleEnd = lastTaleParagraph !== undefined && visibleTaleParagraphs.includes(lastTaleParagraph);
   useEffect(() => {
-    if (!packingTale) return;
-    const paragraphs = packingTale.paragraphs ?? [];
-    const last = paragraphs[paragraphs.length - 1];
-    if (last && visibleTaleParagraphs.includes(last)) {
-      setFinishedTaleIds((current) => current.includes(packingTale.id) ? current : [...current, packingTale.id]);
+    if (stage === 'tales' && view === 'reader' && packingTale && reachedTaleEnd && !talesProgress.readTaleIds.includes(packingTale.id)) {
+      manager.readAct2Tale(packingTale.id);
     }
-  }, [packingTale, visibleTaleParagraphs.join('\u0000')]);
+  }, [manager, packingTale, reachedTaleEnd, stage, talesProgress.readTaleIds, view]);
 
   useEffect(() => {
     if (!packingTale) {
@@ -446,7 +411,7 @@ export function LibraryResearch({
   const spread = !endmatterActive && !missingActive && currentPage && currentVolume ? spreadForPage(currentVolume, currentPage) : null;
   const readerInstruction = endmatterActive
     ? endmatterIndex === 0
-      ? '已翻到卷末乡录残页。可按原次对照旧录与志异，或回看《补母志》。'
+      ? '从夹签选一篇，或继续按书页顺序翻阅。'
       : `正在阅读卷末第 ${endmatterIndex} 组记载，共 ${ENDMATTER_SPREADS.length - 1} 组；可继续翻页或回看。`
     : currentPage
     ? volumePages.length === 1
@@ -458,7 +423,7 @@ export function LibraryResearch({
           : currentIndex === volumePages.length - 1 && !endmatterUnlocked
           ? `当前卷册共 ${volumePages.length} 页，正在阅读第 ${currentIndex + 1} 页，已到末页；可以回看上一页或回到目录。`
           : currentIndex === volumePages.length - 1
-            ? `当前卷册共 ${totalSpreadCount} 页，正在阅读第 ${currentLeaves[0]}–${currentLeaves[currentLeaves.length - 1]} 页；可翻到卷末乡录残页。`
+            ? '县志把老人念的名字写作“黑补母”。本卷的三篇志异可从页边夹签打开。'
             : `当前卷册共 ${totalSpreadCount} 页，正在阅读第 ${displayPageNumber} 页；可按页序继续阅读。`
     : librarySceneCopy.readerInstruction;
 
@@ -466,35 +431,18 @@ export function LibraryResearch({
   const markedKeywordIds = library.markedKeywordIds;
   const bookmarked = currentPage && !endmatterActive && !missingActive ? library.bookmarkedPageIds.includes(currentPage.id) : false;
   const excerpted = library.excerptedEntryIds.includes(libraryExcerpt.entryId);
-  const selectedSourceCount = countDistinctTaleSources(talesProgress.supportingEvidenceIds, taleEvidenceById);
   const hasJudgment = talesProgress.inferenceAcknowledged;
-  const inferenceReady = selectedSourceCount >= 2 && talesProgress.selectedInferenceId !== null;
-  const allTaleChunksFinished = tales.every((tale) => finishedTaleIds.includes(tale.id));
-  const showJudgmentCta = stage === 'tales' && allTaleChunksFinished && !judgmentOpen;
+  const allTalesRead = hasReadAllTales(talesProgress.readTaleIds);
+  const inferenceReady = allTalesRead && talesProgress.selectedInferenceId !== null;
+  const showJudgmentCta = stage === 'tales' && (allTalesRead || hasJudgment) && !judgmentOpen;
   const excerptParts = excerptDisplayParts(libraryExcerpt.content);
   const drawerOpen = excerptOpen || judgmentOpen || supportOpen;
 
-  const clearPageTurnMotion = () => {
-    if (pageTurnTimerRef.current !== null) window.clearTimeout(pageTurnTimerRef.current);
-    pageTurnTimerRef.current = null;
-    setPageTurnDir(null);
-  };
-
-  const playPageTurnMotion = (dir: 'prev' | 'next') => {
-    clearPageTurnMotion();
-    if (reducedMotion) return;
-    setPageTurnDir(dir);
-    pageTurnTimerRef.current = window.setTimeout(() => {
-      setPageTurnDir(null);
-      pageTurnTimerRef.current = null;
-    }, LIBRARY_MOTION_MS);
-  };
-
-  const openVisualGazettePage = (pageId: string, persist = true) => {
+  const openVisualGazettePage = (pageId: string) => {
     setEndmatterIndex(null);
     setMissingChapterIndex(null);
     setVisualPageId(pageId);
-    if (persist && stage === 'library') manager.openGazettePage(pageId);
+    if (stage === 'library') manager.openGazettePage(pageId);
   };
 
   const showCatalogHint = (message: string) => {
@@ -503,56 +451,59 @@ export function LibraryResearch({
     hintTimerRef.current = window.setTimeout(() => {
       setCatalogHint(null);
       hintTimerRef.current = null;
-    }, reducedMotion ? 2000 : 2000);
+    }, 3000);
   };
 
   const goToCatalog = () => {
-    playPageTurnMotion('prev');
+    cancelPageTurn();
+    setCatalogHint(null);
     openVisualGazettePage(FENGTUZHI_TOC_PAGE_ID);
     setView('reader');
   };
 
+  const showEndmatterSpread = (index: number) => {
+    setTaleSpreadIndex(0);
+    setEndmatterIndex(index);
+  };
+
   const enterEndmatter = (index = 0) => {
     if (!ruleKnown && stage !== 'tales') return;
+    setCatalogHint(null);
     setExcerptOpen(false);
     setJudgmentOpen(false);
     setSupportOpen(false);
-    setTaleSpreadIndex(0);
     setMissingChapterIndex(null);
     if (stage === 'library') {
       manager.setAct2Stage('tales');
       manager.acknowledgeStoryTransition('TRANSITION_A2_T04');
     }
-    const lastGazette = libraryPagesByVolumeId.get(FENGTUZHI_VOLUME_ID)?.[libraryPagesByVolumeId.get(FENGTUZHI_VOLUME_ID)!.length - 1];
-    if (lastGazette) setVisualPageId(lastGazette.id);
-    setEndmatterIndex(index);
+    setVisualPageId(libraryTargetPageId);
+    showEndmatterSpread(index);
+    setView('reader');
+  };
+
+  const goToBumuzhi = () => {
+    cancelPageTurn();
+    openVisualGazettePage(libraryTargetPageId);
     setView('reader');
   };
 
   const goToRecordSpread = (recordId: string) => {
-    clearPageTurnMotion();
+    cancelPageTurn();
     setReturnToJudgment(false);
-    const index = ENDMATTER_SPREADS.findIndex((spread) => spread.left.record?.id === recordId || spread.right.record?.id === recordId);
-    if (index < 0) return;
-    enterEndmatter(index);
-  };
-
-  const goToTaleSpread = (taleId: string) => {
     if (!ruleKnown && stage !== 'tales') {
-      setMissingChapterIndex(null);
-      setEndmatterIndex(null);
-      openVisualGazettePage(libraryTargetPageId, false);
-      showCatalogHint('先读补母志');
-      setView('reader');
+      goToBumuzhi();
+      showCatalogHint('夹签里的旧录和《补母志》在同一卷。读过这一页，再从夹签选一篇。');
       return;
     }
-    goToRecordSpread(taleId);
+    const index = endmatterIndexForRecord(recordId);
+    if (index >= 0) enterEndmatter(index);
   };
 
-  const goToBumuzhi = () => {
-    clearPageTurnMotion();
-    openVisualGazettePage(libraryTargetPageId, true);
-    setView('reader');
+  const openEndmatterCatalog = () => {
+    cancelPageTurn();
+    if (atBumuzhiPage) turnPage('next', () => enterEndmatter());
+    else enterEndmatter();
   };
 
   const goToMissingChapter = (index: number) => {
@@ -562,65 +513,38 @@ export function LibraryResearch({
   };
 
   const goPrevPage = () => {
-    if (drawerOpen) return;
-    if (endmatterActive) {
-      playPageTurnMotion('prev');
-      if (clampedTaleSpread > 0) {
-        setTaleSpreadIndex(clampedTaleSpread - 1);
-        return;
+    if (drawerOpen || !canPrevPage) return;
+    turnPage('prev', () => {
+      if (endmatterActive) {
+        if (clampedTaleSpread > 0) setTaleSpreadIndex(clampedTaleSpread - 1);
+        else if (endmatterIndex > 0) showEndmatterSpread(endmatterIndex - 1);
+        else openVisualGazettePage(libraryTargetPageId);
+      } else if (missingActive) {
+        openVisualGazettePage(FENGTUZHI_TOC_PAGE_ID);
+      } else if (atBumuzhiPage && SHOW_FENGTUZHI_MISSING_PAGES) {
+        goToMissingChapter(0);
+      } else if (gazettePrevPage) {
+        openVisualGazettePage(gazettePrevPage.id);
       }
-      if (endmatterIndex > 0) {
-        setEndmatterIndex(endmatterIndex - 1);
-        return;
-      }
-      const lastGazette = volumePages[volumePages.length - 1];
-      if (lastGazette) {
-        setEndmatterIndex(null);
-        setVisualPageId(lastGazette.id);
-      }
-      return;
-    }
-    if (missingActive) {
-      playPageTurnMotion('prev');
-      setMissingChapterIndex(null);
-      openVisualGazettePage(FENGTUZHI_TOC_PAGE_ID);
-      return;
-    }
-    if (atBumuzhiPage && SHOW_FENGTUZHI_MISSING_PAGES) {
-      playPageTurnMotion('prev');
-      goToMissingChapter(0);
-      return;
-    }
-    if (!gazettePrevPage) return;
-    playPageTurnMotion('prev');
-    openVisualGazettePage(gazettePrevPage.id);
+    });
   };
 
   const goNextPage = () => {
     if (drawerOpen || !canNextPage) return;
-    playPageTurnMotion('next');
-    if (endmatterActive) {
-      if (clampedTaleSpread < taleSpreadCount - 1) {
-        setTaleSpreadIndex(clampedTaleSpread + 1);
-        return;
+    turnPage('next', () => {
+      if (endmatterActive) {
+        if (clampedTaleSpread < taleSpreadCount - 1) setTaleSpreadIndex(clampedTaleSpread + 1);
+        else if (endmatterIndex < ENDMATTER_SPREADS.length - 1) showEndmatterSpread(endmatterIndex + 1);
+      } else if (missingActive) {
+        openVisualGazettePage(libraryTargetPageId);
+      } else if (atTocPage && SHOW_FENGTUZHI_MISSING_PAGES) {
+        goToMissingChapter(0);
+      } else if (gazetteNextPage) {
+        openVisualGazettePage(gazetteNextPage.id);
+      } else {
+        enterEndmatter();
       }
-      if (endmatterIndex < ENDMATTER_SPREADS.length - 1) setEndmatterIndex(endmatterIndex + 1);
-      return;
-    }
-    if (missingActive) {
-      setMissingChapterIndex(null);
-      openVisualGazettePage(libraryTargetPageId, true);
-      return;
-    }
-    if (atTocPage && SHOW_FENGTUZHI_MISSING_PAGES) {
-      goToMissingChapter(0);
-      return;
-    }
-    if (gazetteNextPage) {
-      openVisualGazettePage(gazetteNextPage.id);
-      return;
-    }
-    enterEndmatter(0);
+    });
   };
 
   const onReaderKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -649,7 +573,7 @@ export function LibraryResearch({
   };
 
   const openVolume = (volumeId: string) => {
-    clearPageTurnMotion();
+    cancelPageTurn();
     const volume = libraryVolumes.find((item) => item.id === volumeId);
     if (!volume || !isLibraryVolumePullable(volumeId, lockedVolumeIds)) return;
     visitSection(volume.sectionId);
@@ -661,7 +585,7 @@ export function LibraryResearch({
     if (firstPage) setVisualPageId(firstPage.id);
     setMissingChapterIndex(null);
     if (volumeId === FENGTUZHI_VOLUME_ID && stage === 'tales' && lastEndmatterIndexRef.current !== null) {
-      setEndmatterIndex(lastEndmatterIndexRef.current);
+      showEndmatterSpread(lastEndmatterIndexRef.current);
     } else {
       setEndmatterIndex(null);
     }
@@ -673,12 +597,13 @@ export function LibraryResearch({
   };
 
   const leaveShelf = () => {
-    clearPageTurnMotion();
+    cancelPageTurn();
     setView('panorama');
   };
 
   const closeReader = () => {
-    clearPageTurnMotion();
+    cancelPageTurn();
+    setCatalogHint(null);
     setExcerptOpen(false);
     setJudgmentOpen(false);
     setSupportOpen(false);
@@ -691,6 +616,7 @@ export function LibraryResearch({
   };
 
   const openExcerptDrawer = () => {
+    cancelPageTurn();
     setDrawerPanel('excerpt');
     setExcerptOpen(true);
   };
@@ -714,7 +640,7 @@ export function LibraryResearch({
     if (!talesProgress.selectedInferenceId) return;
     const result = manager.inferAct2TransferPattern(talesProgress.selectedInferenceId);
     const messages = {
-      blocked: '至少要从两篇不同的旧录中各选一条支持性片段，再确认暂定判断。',
+      blocked: '读完卷末三篇志异，才能把它们放在一起判断。',
       insufficient: '恢复或模仿能解释部分变化，但解释不了六儿留下的陌生姓名，或哑女出现的鸟鸣。这个说法还不够。',
       overclaim: '现有旧录只能显示获得之外伴随了陌生习惯或记忆，无法证明完整人格转移。',
       accepted: '暂时可以确认：获得之外，还伴随了原本不属于当事人的习惯或记忆。来源和机制仍不清楚。',
@@ -722,6 +648,7 @@ export function LibraryResearch({
     setInferenceStatus(messages[result]);
   };
   const openJudgmentDrawer = () => {
+    cancelPageTurn();
     setExcerptOpen(false);
     setSupportOpen(false);
     setJudgmentOpen(true);
@@ -730,7 +657,7 @@ export function LibraryResearch({
   const openMaterial = (materialId: string) => {
     if (materialId.startsWith('TALE_')) {
       setJudgmentOpen(false);
-      goToTaleSpread(materialId);
+      goToRecordSpread(materialId);
       setReturnToJudgment(true);
       window.requestAnimationFrame(() => returnJudgmentRef.current?.focus());
     }
@@ -842,7 +769,7 @@ export function LibraryResearch({
                   data-tale-toc={isTale ? record.id : undefined}
                   data-record-toc={isTale ? undefined : record.id}
                   data-shelf-entry-id={record.id}
-                  onClick={() => (isTale ? goToTaleSpread(record.id) : goToRecordSpread(record.id))}
+                  onClick={() => goToRecordSpread(record.id)}
                 >
                   {isTale ? renderInkCircle(talesProgress.readTaleIds.includes(record.id) ? 'read' : 'idle') : <span className="act2-library__ink-spacer" aria-hidden="true" />}
                   <span className="act2-library__toc-rows">
@@ -950,6 +877,36 @@ export function LibraryResearch({
 
   const renderEndmatterSpreadPages = () => {
     if (!endmatterSpread) return null;
+    if (endmatterIndex === 0) return (
+      <>
+        {renderEndmatterLeaf(endmatterSpread.left, 'left')}
+        <div className="act2-library__book-page act2-library__book-page--right act2-library__book-page--flow act2-library__book-page--toc act2-library__book-page--endmatter-index">
+          <h4 className="act2-library__book-heading">三篇志异</h4>
+          <nav className="act2-library__toc-extra" aria-label="三篇志异索引">
+            <ol>
+              {tales.map((tale) => {
+                const read = talesProgress.readTaleIds.includes(tale.id);
+                return (
+                  <li key={tale.id}>
+                    <button className="act2-library__toc-link act2-tales__record act2-tales__record--tale" type="button" data-tale-toc={tale.id} onClick={() => goToRecordSpread(tale.id)}>
+                      {renderInkCircle(read ? 'read' : 'idle')}
+                      <span className="act2-library__toc-rows">
+                        <span className="act2-library__toc-line1">
+                          <span>{tale.title}</span>
+                          <small>第 {leafNumberForRecord(tale)} 页</small>
+                        </span>
+                        {read && <small className="act2-library__toc-line2">已读</small>}
+                      </span>
+                      <span className="act2-library__toc-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        </div>
+      </>
+    );
     if (packingTale && currentTaleSpread?.mode === 'dual') {
       const leftFace = currentTaleSpread.left ?? [];
       const leftIndex = currentTaleSpread.leftFaceIndex ?? 0;
@@ -973,7 +930,7 @@ export function LibraryResearch({
 
   const renderSide = (side: SpreadSide, which: 'left' | 'right') => {
     const flow = !side.showVolumeTitle && (side.paragraphs.length > 0 || Boolean(side.heading));
-    const showInpageExcerpt = which === 'right' && atBumuzhiPage && library.currentPageId === libraryTargetPageId;
+    const showInpageExcerpt = stage === 'library' && which === 'right' && atBumuzhiPage && library.currentPageId === libraryTargetPageId;
     return (
     <div className={`act2-library__book-page act2-library__book-page--${which}${flow ? ' act2-library__book-page--flow' : ''}`}>
       {side.showVolumeTitle && currentVolume ? (
@@ -992,6 +949,7 @@ export function LibraryResearch({
           ))}
         </div>
       ) : null}
+      {which === 'right' && atBumuzhiPage && <div className="act2-library__bumuzhi-actions">
       {showInpageExcerpt ? (
         <button
           ref={excerptTabRef}
@@ -1011,6 +969,12 @@ export function LibraryResearch({
           )}
         </button>
       ) : null}
+      {endmatterUnlocked && (
+        <button className="act2-library__endmatter-clip" type="button" data-action-id="A2_T03_OPEN_ENDMATTER" onClick={openEndmatterCatalog}>
+          <span>卷末三篇志异</span><span aria-hidden="true">→</span>
+        </button>
+      )}
+      </div>}
     </div>
     );
   };
@@ -1022,8 +986,8 @@ export function LibraryResearch({
       actLabel="第二幕 · 民俗疑问"
       locationLabel="县图书馆阅览室"
       contextLabel={stage === 'tales' ? '地方志目录 · 卷册 · 卷末旧录' : '地方志目录 · 卷册 · 书页'}
-      objective={stage === 'tales' ? '对照旧录里获得的能力与随之出现的变化，判断这些记载能支持到哪一步。' : '从县志里找到鸡公岭附近的旧俗记录，读清楚它描述了什么。'}
-      helpText={stage === 'tales' ? '在《风土志》卷末按原次翻阅旧录与志异。读到志异页会自动登记来源；三篇都读过之后，再做出有边界的暂定判断。' : '点进查阅架后，对照目录签和书脊上的全称抽取卷册并逐页翻阅。读到《补母志》后，来源会自动记入笔记；关键词和书签可用于回看，不是额外通关清单。'}
+      objective={stage === 'tales' ? '对照旧录里获得的能力与随之出现的变化，判断这些记载能支持到哪一步。' : '从县志里核对桥头听到的称呼，看看当地是怎么记载的。'}
+      helpText={stage === 'tales' ? '可以从卷末目录选一篇，也能用页边顺着翻。读到每篇末段会自动登记，三篇读完可以写下暂定判断。' : '到查阅架，对照目录签和书脊抽取卷册。读完《补母志》，可以用页边夹签打开卷末的三篇志异。'}
       actions={actions}
       statusMessage={inferenceStatus}
       onExit={() => onReturnToDesktop?.()}
@@ -1051,7 +1015,7 @@ export function LibraryResearch({
               <button type="button" className="act2-library__leave" onClick={leaveShelf}>离开查阅架</button>
             </div>
             <div className="act2-library__bays" role="list" aria-label="查阅架格位">
-              {librarySections.map((section, sectionIndex) => {
+              {librarySections.map((section) => {
                 const volume = volumeInBay(section.id);
                 const pullable = volume ? isLibraryVolumePullable(volume.id, lockedVolumeIds) : false;
                 const active = section.id === activeSectionId;
@@ -1065,7 +1029,6 @@ export function LibraryResearch({
                     data-volume-id={volume?.id}
                   >
                     <div className="act2-library__bay-cavity">
-                      <BayFillers sectionIndex={sectionIndex} seed={0} count={volume ? 3 : 6} />
                       {volume ? (
                         <button
                           type="button"
@@ -1081,9 +1044,7 @@ export function LibraryResearch({
                           <span className="act2-library__spine-slip" aria-hidden="true">{SPINE_CALL_MARKS[volume.id] ?? ''}</span>
                         </button>
                       ) : null}
-                      {volume ? <BayFillers sectionIndex={sectionIndex} seed={3} count={3} /> : null}
                     </div>
-                    <div className="act2-library__bay-ledge" aria-hidden="true" />
                     <div className="act2-library__tab-slot">
                       <button
                         type="button"
@@ -1111,15 +1072,23 @@ export function LibraryResearch({
             </div>
             <div className="act2-library__reader-scrim" aria-hidden="true" />
             <div className="act2-library__reader-toolbar">
+              <div className="act2-library__reader-links">
               <button type="button" className="act2-library__close-reader" aria-label="合上卷册，回到书架" onClick={closeReader}>合上卷册</button>
               {isFengtuzhi && !atTocPage ? (
-                <button type="button" className="act2-library__to-catalog" onClick={goToCatalog}>回目录</button>
+                <button type="button" className="act2-library__to-catalog" onClick={goToCatalog}>全卷目录</button>
               ) : null}
-              {atBumuzhiPage ? (
+              {endmatterActive && (
+                <button type="button" className="act2-library__to-catalog" onClick={goToBumuzhi}>回《补母志》</button>
+              )}
+              {endmatterActive && endmatterIndex !== 0 && (
+                <button type="button" className="act2-library__to-catalog" onClick={openEndmatterCatalog}>卷末目录</button>
+              )}
+              {atBumuzhiPage && stage === 'library' ? (
                 <button type="button" className="act2-library__to-catalog act2-library__notes-tool" onClick={openExcerptDrawer}>
                   阅读笔记与关键词
                 </button>
               ) : null}
+              </div>
               <div className="act2-library__tools act2-library__tools--quiet">
                 <button
                   type="button"
@@ -1145,7 +1114,7 @@ export function LibraryResearch({
                   className="act2-library__bookmark"
                   aria-label={bookmarked ? '已加书签' : '加书签'}
                   aria-pressed={bookmarked}
-                  disabled={endmatterActive || missingActive || !currentPage}
+                  disabled={stage !== 'library' || endmatterActive || missingActive || !currentPage}
                   onClick={() => { if (currentPage && !endmatterActive && !missingActive) manager.toggleGazetteBookmark(currentPage.id); }}
                 >
                   <LibraryToolIcon path="M7 4.5h10A1.5 1.5 0 0 1 18.5 6v14.2L12 16.4 5.5 20.2V6A1.5 1.5 0 0 1 7 4.5z" />
@@ -1154,7 +1123,7 @@ export function LibraryResearch({
             </div>
             <p className="act2-library__reader-instruction">{readerInstruction}</p>
             <article
-              className={`act2-library__page act2-library__book${pageTurnDir === 'next' ? ' act2-library__page--turning-next' : ''}${pageTurnDir === 'prev' ? ' act2-library__page--turning-prev' : ''}`}
+              className="act2-library__page act2-library__book"
               data-page-id={endmatterActive || missingActive ? undefined : currentPage?.id}
               data-volume-id={currentVolume.id}
               data-endmatter-index={endmatterActive ? String(endmatterIndex) : undefined}
@@ -1190,6 +1159,7 @@ export function LibraryResearch({
                       </>
                     : null}
               </div>
+              <div className="act2-library__turn-layer" ref={turnLayerRef} aria-hidden="true" inert />
               <button
                 type="button"
                 className="act2-library__page-turn act2-library__page-turn--prev act2-library__prev"
@@ -1224,14 +1194,14 @@ export function LibraryResearch({
                 {returnToJudgment ? (
                   <button ref={returnJudgmentRef} type="button" className="act2-library__story-cta" onClick={returnToJudgmentDrawer}>返回判断</button>
                 ) : null}
-                {!hasJudgment && !returnToJudgment ? (
+                {!returnToJudgment ? (
                   <button
                     type="button"
                     className="act2-library__story-cta"
                     data-action-id="A2_T04_OPEN_JUDGMENT"
                     onClick={openJudgmentDrawer}
                   >
-                    做出判断
+                    {hasJudgment ? '回看三篇对照' : '做出判断'}
                   </button>
                 ) : null}
               </div>
@@ -1339,64 +1309,35 @@ export function LibraryResearch({
                   <div className="act2-library__drawer-panel">
                     <div className="act2-library__judgment-scroll">
                       <h2 id="act2-library-judgment-title">做出判断</h2>
-                      <details className="act2-tales__evidence-list" open>
-                        <summary>支持片段 · {selectedSourceCount}/2 篇来源</summary>
-                        <p className="act2-library__judgment-evidence-hint">按已读来源查看原文片段，可选取或移出支持片段。</p>
-                        {!hasJudgment && selectedSourceCount < 2 ? (
-                          <p className="act2-library__judgment-evidence-hint" role="status">至少从两篇不同的旧录中各选一条支持片段。</p>
-                        ) : null}
-                        <div className="act2-library__judgment-evidence-groups">
-                          {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).map((tale) => (
-                            <section className="act2-library__judgment-evidence-source" key={tale.id}>
-                              <div className="act2-library__judgment-evidence-source-head">
-                                <h3>{tale.title}</h3>
-                                <button type="button" className="act2-library__text-link" onClick={() => openMaterial(tale.id)}>回看原文</button>
-                              </div>
-                              {tale.evidence?.map((evidence) => {
-                                const selected = talesProgress.supportingEvidenceIds.includes(evidence.id);
-                                return (
-                                  <article className="act2-library__judgment-evidence" key={evidence.id} data-evidence-id={evidence.id}>
-                                    <h4>{evidence.label}</h4>
-                                    <blockquote>{evidence.excerpt}</blockquote>
-                                    <button
-                                      type="button"
-                                      aria-pressed={selected}
-                                      disabled={hasJudgment}
-                                      onClick={() => manager.toggleAct2TaleEvidence(evidence.id)}
-                                    >
-                                      {selected ? '移出支持片段' : '选作支持片段'}
-                                    </button>
-                                  </article>
-                                );
-                              })}
-                            </section>
-                          ))}
-                        </div>
-                      </details>
                       <details className="act2-tales__comparison" aria-labelledby="tale-comparison-title" open>
-                        <summary id="tale-comparison-title">跨篇对照 · {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).length}/3 篇已读</summary>
-                        <p>这里只列出已经读过的来源；第三篇可作补充核验。</p>
+                        <summary id="tale-comparison-title">对照已读志异</summary>
                         <div className="act2-library__person-cards">
-                          {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).map((tale) => (
-                            <article className="act2-library__person-card" key={tale.id}>
-                              <div className="act2-library__person-head">
-                                <h3 className="act2-library__person-name">{tale.comparison.person}</h3>
-                                <button type="button" className="act2-library__text-link" onClick={() => openMaterial(tale.id)}>回看原文</button>
-                              </div>
-                              <dl>
-                                <div><dt>原先缺少</dt><dd>{tale.comparison.missing}</dd></div>
-                                <div><dt>获得或恢复</dt><dd>{tale.comparison.gain}</dd></div>
-                                <div><dt>同时出现的变化</dt><dd>{tale.comparison.accompaniedChange}</dd></div>
-                              </dl>
-                            </article>
-                          ))}
+                          {tales.filter((tale) => talesProgress.readTaleIds.includes(tale.id)).map((tale) => {
+                            const collected = talesProgress.collectedTaleIds.includes(tale.id);
+                            return (
+                              <article className="act2-library__person-card" key={tale.id}>
+                                <div className="act2-library__person-head">
+                                  <h3 className="act2-library__person-name">{tale.comparison.person}</h3>
+                                  <button type="button" className="act2-library__text-link" onClick={() => openMaterial(tale.id)}>回看原文</button>
+                                </div>
+                                <dl>
+                                  <div><dt>原先缺少</dt><dd>{tale.comparison.missing}</dd></div>
+                                  <div><dt>获得或恢复</dt><dd>{tale.comparison.gain}</dd></div>
+                                  <div><dt>同时出现的变化</dt><dd>{tale.comparison.accompaniedChange}</dd></div>
+                                </dl>
+                                {collected ? <small className="act2-library__tale-saved">已收入笔记</small> : (
+                                  <button type="button" className="act2-library__text-link" onClick={() => manager.collectAct2Tale(tale.id)} aria-label={`把《${tale.title}》收入笔记`}>收入笔记</button>
+                                )}
+                              </article>
+                            );
+                          })}
                         </div>
                       </details>
                       {hasJudgment ? <p className="act2-tales__recorded" aria-live="polite">暂定判断已记入调查笔记；旧录尚不能说明来源或机制。</p> : null}
                     </div>
                     <div className="act2-library__judgment-pin">
                       <details className="act2-tales__hypotheses" aria-label="暂定判断选项" open>
-                        <summary>比较支持片段后，选择暂定判断</summary>
+                        <summary>三篇记录能支持怎样的判断？</summary>
                         <div className="act2-tales__hypothesis-options">
                           <button type="button" data-inference-id="accompanied-change" aria-pressed={talesProgress.selectedInferenceId === 'accompanied-change'} disabled={hasJudgment} onClick={() => chooseInference('accompanied-change')}>获得之外，同时出现原本不属于当事人的习惯或记忆</button>
                           <button type="button" data-inference-id="recovery-or-imitation" aria-pressed={talesProgress.selectedInferenceId === 'recovery-or-imitation'} disabled={hasJudgment} onClick={() => chooseInference('recovery-or-imitation')}>能力恢复后，当事人只是模仿了供物的习性</button>
@@ -1404,7 +1345,7 @@ export function LibraryResearch({
                         </div>
                       </details>
                       {inferenceStatus ? <p className="act2-library__excerpt-status" role="status">{inferenceStatus}</p> : null}
-                      {!hasJudgment && selectedSourceCount >= 2 && talesProgress.selectedInferenceId === null ? (
+                      {!hasJudgment && talesProgress.selectedInferenceId === null ? (
                         <p className="act2-library__judgment-evidence-hint" role="status">选择一项暂定判断后，才能确认。</p>
                       ) : null}
                       <button

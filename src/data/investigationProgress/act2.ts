@@ -89,20 +89,15 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     objective: '带着破庙和石碑的照片，看看当地人认不认得。',
     nextAction: '网上没查到记号的来历。县城石桥边常有人谈山里的旧事。',
   };
-  if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_HEIBUMU_NAME_SOLVED')) return {
-    location: '县城桥头',
-    objective: '桥头对话和照片已支持这处地名的辨认。',
-    nextAction: '在桥头调查底部点击“去县图书馆查地方志”。',
-  };
   if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_COUNTY_RECORD_HINT_KNOWN')) return {
     location: '县城桥头',
-    objective: '当地人提到这里曾留下过相关记录。',
-    nextAction: '继续在桥头核对三字地名；确认后，底部会出现前往县图书馆的按钮。',
+    objective: '老人记得读音，也提到了县志。',
+    nextAction: '去县图书馆翻地方志，找这个称呼的写法。',
   };
   if (stage === 'library' && hasFlag(state, 'FLAG_A2_BUMU_RULE_BASIC_KNOWN')) return {
     location: '县图书馆地方志',
-    objective: '目标页已读并摘录；可以继续对照卷末旧录。',
-    nextAction: '在页面底部选择“继续对照三篇志异”。',
+    objective: '《补母志》已核对名称写法，同卷还收着几则旧闻。',
+    nextAction: '用书页上的“卷末三篇志异”夹签打开索引。',
   };
   if (stage === 'tales' && hasFlag(state, 'FLAG_A2_TRANSFER_RULE_INFERRED')) return {
     location: '县图书馆卷末旧录',

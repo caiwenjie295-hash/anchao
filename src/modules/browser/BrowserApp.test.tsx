@@ -37,6 +37,12 @@ describe('BrowserApp T06 visibility gates', () => {
     await act(async () => root.render(<StrictMode><BrowserApp manager={manager} /></StrictMode>));
     expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('启明 经历');
     expect(manager.getState().modules.browser.queryHistory).toEqual([]);
+    await act(async () => { host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('启明 经历');
+    expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('启明 经历');
+    expect(host.textContent).toContain('旧帖：那阵子我被送去一个训练中心');
+    expect(manager.getState().modules.browser.queryHistory).toEqual(['启明 经历']);
+    expect(manager.getState().modules.act2Research.stage).toBe('qiming');
   });
   it('does not surface T06 suggestions or results before the valid active search enters qiming', async () => {
     await render(); await search('启明');
