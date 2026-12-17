@@ -57,6 +57,34 @@
 .walk-next:empty { display: none; }
 .walk-next button:disabled { opacity: .5; }
 .walk-map { display: grid; grid-template-columns: minmax(0, 3fr) minmax(164px, .75fr); gap: clamp(16px, 4vw, 48px); align-items: center; }
+/* Keep the seven entries on one line beside the original report. */
+@media (min-width: 960px) {
+  .school-walk .walk-material:has(.school-journey__results-document) { padding-top: 0; }
+  .school-walk .school-journey__results-document { padding: clamp(16px, 2vw, 28px); }
+  .school-walk .school-journey__results-ranks {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 1.7fr);
+    align-items: center; gap: clamp(24px, 3vw, 42px); padding-bottom: 14px;
+  }
+  .school-walk .school-journey__results-original { text-align: center; }
+  .school-walk .school-journey__results-original .school-journey__original-open img {
+    max-height: clamp(200px, 100dvh - 468px, 350px);
+  }
+  .school-walk .school-journey__results-copy .school-journey__source-line {
+    font: 600 20px/1.5 Georgia, "Songti SC", serif; color: var(--walk-green); margin-bottom: 22px;
+  }
+  .school-walk .school-journey__results-copy ol { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .school-walk .school-journey__results-copy li {
+    flex-direction: column; padding: 15px 2px; gap: 12px; white-space: nowrap;
+    color: #595f54; font-size: 13px;
+  }
+  .school-walk .school-journey__results-copy li + li { border-left: 1px dotted var(--walk-rule); }
+  .school-walk .school-journey__results-copy li strong {
+    font-size: clamp(20px, 1.9vw, 28px); color: var(--walk-green); font-variant-numeric: lining-nums tabular-nums;
+  }
+  .school-walk .walk-paper-fold:hover { color: #233e31; background: #e6dfc8; }
+  .school-walk .school-journey__results-thanks { scroll-margin-block: 24px; }
+  .school-walk .school-journey__results-thanks:focus-visible { outline: 2px solid var(--walk-green); outline-offset: 4px; }
+}
 .walk-map__sheet { width: min(100%, 78svh); margin: auto; padding: 10px; background: #e8e4d4; border: 1px solid #b6b5a2; }
 .walk-map__sheet header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 8px; }
 .walk-map__sheet h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }

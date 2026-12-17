@@ -1,4 +1,3 @@
-/* P13/P14/P15 — bridge warm paper / tea elders + puzzle (from anchao-polish; answers untouched) */
 /* T02 field notes: the photograph is the scene index; the open page is the current voice. */
 .act2-bridge {
   --bridge-ink: #2a2926;
@@ -19,7 +18,6 @@
   font-family: var(--font-ui, system-ui, sans-serif);
 }
 .act2-bridge__dialogue,
-.act2-bridge__puzzle,
 .act2-bridge__resolution {
   box-sizing: border-box;
   border: 1px solid var(--bridge-line);
@@ -69,8 +67,7 @@
 .act2-bridge__elder-list button:hover { color: var(--bridge-ink); background: #eee9dd; }
 .act2-bridge__elder-list button.is-active { border-bottom-color: #8a6a3b; color: var(--bridge-ink); font-weight: 650; }
 .act2-bridge__elder-list button:focus-visible,
-.act2-bridge__dialogue button:focus-visible,
-.act2-bridge__puzzle button:focus-visible { outline: 3px solid var(--bridge-accent); outline-offset: 2px; }
+.act2-bridge__dialogue button:focus-visible { outline: 3px solid var(--bridge-accent); outline-offset: 2px; }
 .act2-bridge__fieldbook-page { grid-area: page; display: grid; align-content: start; gap: 16px; box-sizing: border-box; min-width: 0; padding: 7px clamp(0px, 1vw, 18px) 20px; color: var(--bridge-ink); }
 .act2-bridge__dialogue { width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; line-height: 1.75; }
 .act2-bridge__dialogue--empty { color: var(--bridge-muted); }
@@ -85,8 +82,7 @@
 .act2-bridge__reply { margin: 14px 0 0; padding-block: 3px; color: var(--bridge-ink); }
 .act2-bridge__ask,
 .act2-bridge__replay,
-.act2-bridge__show,
-.act2-bridge__confirm { box-sizing: border-box; min-height: 44px; padding: 8px 13px; border: 1px solid var(--bridge-accent); border-radius: 2px; color: #35464b; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
+.act2-bridge__show { box-sizing: border-box; min-height: 44px; padding: 8px 13px; border: 1px solid var(--bridge-accent); border-radius: 2px; color: #35464b; background: transparent; font: inherit; font-size: 14px; cursor: pointer; }
 .act2-bridge__ask { margin-top: 2px; }
 .act2-bridge__ask,
 .act2-bridge__replay,
@@ -113,39 +109,8 @@
 .act2-bridge__phrase { width: fit-content; max-width: 100%; margin: 8px 0 !important; padding: 8px 14px; border-left: 2px solid var(--bridge-margin); color: var(--bridge-ink); background: #f1e9e4; font: 600 23px/1.45 Georgia, serif !important; letter-spacing: .06em; }
 .act2-bridge__phrase:focus { outline: 3px solid var(--bridge-accent); outline-offset: 2px; }
 .act2-bridge__phrase-after { color: var(--bridge-ink); }
-.act2-bridge__puzzle { display: grid; gap: 10px; width: 100%; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--bridge-line); border-radius: 0; background: transparent; }
-.act2-bridge__puzzle-prompt { margin: 0; color: var(--bridge-muted); font-size: 12px; }
-.act2-bridge__puzzle h2 { margin: 0; font-size: 18px; }
-.act2-bridge__part { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; margin: 0; padding: 8px 10px; border: 1px solid var(--bridge-line); border-radius: 2px; }
-.act2-bridge__part legend { padding: 0 5px; color: var(--bridge-muted); font-size: 12px; }
-/* P15 — three-glyph feedback: warm tea; selected ≠ pass-green; confirm tea; resolution inline */
-.act2-bridge__option {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 42px; cursor: pointer;
-  border: 1px solid transparent; border-radius: 2px; padding: 4px 8px 4px 4px;
-  transition: background 0.12s ease, border-color 0.12s ease;
-}
-.act2-bridge__option:hover { background: #f0e6d4; border-color: #ddd6c8; }
-.act2-bridge__option:has(input:checked) {
-  background: #ebe6dc; border-color: #8a6a3b; box-shadow: inset 0 0 0 1px rgba(138, 106, 59, 0.2);
-}
-.act2-bridge__option input { width: 18px; height: 18px; accent-color: #8a6a3b; }
-.act2-bridge__part { background: #f8f6f0; border-color: #c9c2b4; }
-.act2-bridge__part-locked { width: 100%; margin: 0; color: var(--bridge-muted); font-size: 12px; }
-.act2-bridge__locked-hint { margin: 0; padding: 9px 11px; border-left: 2px solid var(--bridge-line); color: #7a7468; background: #f0eee8; line-height: 1.55; font-size: 12px; font-weight: 400; }
-.act2-bridge__wrong-hint {
-  margin: 0; padding: 9px 11px; border-left: 3px solid #a27642; color: #5a4020; background: #fbf5eb;
-  line-height: 1.55; box-shadow: inset 0 0 0 1px rgba(162, 118, 66, 0.22); font-weight: 550;
-}
-.act2-bridge__guessing-note,
 .act2-bridge__phrase-after,
-.act2-bridge__evidence-lead { margin: 0; color: #7a7468; font-size: 12px; font-weight: 400; line-height: 1.55; }
-.act2-bridge__confirm { justify-self: start; min-width: 120px; }
-.act2-bridge__confirm:not(:disabled) {
-  background: #8a6a3b; border-color: #6e542e; color: #f7f5ef; font-weight: 650;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
-}
-.act2-bridge__confirm:not(:disabled):hover { background: #9a7a48; border-color: #6e542e; color: #fff; }
-.act2-bridge__confirm:disabled { color: #595959; border-color: #bfbfbf; background: #f0f0f0; cursor: not-allowed; }
+.act2-bridge__evidence-lead { color: var(--bridge-muted); font-size: 14px; }
 .act2-bridge__resolution {
   position: relative; z-index: 1; display: grid; gap: 8px; width: 100%;
   margin: 8px 0 12px; padding: 14px 14px 16px; border: 1px solid #c9c2b4; border-radius: 2px;
@@ -156,6 +121,92 @@
 .act2-bridge__elder-remark { margin: 0; line-height: 1.75; }
 .act2-bridge__entry-related { margin: 0; color: var(--bridge-muted); font-size: 13px; }
 .act2-bridge__elder-remark { padding: 9px 11px; border-left: 2px solid var(--bridge-margin); color: var(--bridge-ink); background: #f1e9e4; }
+
+.act2-bridge__index { color: var(--bridge-accent); margin-right: 6px; font: italic 15px Georgia, serif; }
+.act2-bridge__elder-list [data-asked] .act2-bridge__index { color: #365a4d; font-style: normal; }
+.act2-bridge__earlier summary {
+  cursor: pointer; color: var(--bridge-muted); padding-block: 8px; font-size: 14px;
+}
+.act2-bridge__earlier + .act2-bridge__reply { margin-top: 0; }
+.act2-bridge__reply:focus, .act2-bridge__fieldbook-page:focus { outline: none; }
+.act2-bridge__reply h3,
+.act2-bridge__prints h3 {
+  display: flex; align-items: center; gap: 12px; color: #795832; margin: 0;
+  font: 600 14px/1.65 var(--font-ui, system-ui, sans-serif); letter-spacing: .06em;
+}
+.act2-bridge__reply h3::after, .act2-bridge__prints h3::before {
+  content: ""; height: 1px; background: var(--bridge-line); flex: 1;
+}
+.act2-bridge__prints { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-top: 32px; }
+.act2-bridge__prints h3 { grid-column: 1 / -1; }
+.act2-bridge__prints h3::before { order: 1; }
+.act2-bridge__prints h3 span { order: 2; font-size: 12px; font-weight: 400; color: var(--bridge-muted); }
+.act2-bridge__prints figure { margin: 0; min-width: 0; text-align: center; font-size: 13px; }
+.act2-bridge__prints figure > button.evidence-thumbnail {
+  display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; padding: 5px; margin-bottom: 8px;
+  background: #fffdf6; border: 1px solid #d3cbbb; border-radius: 1px; box-shadow: 0 3px 5px #503c211a;
+}
+.act2-bridge__prints .evidence-thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.act2-bridge__prints .evidence-thumbnail:hover { outline: 1px solid var(--bridge-accent); }
+.act2-bridge__prompt { color: #365a4d; font-weight: 600; font-size: 15px; }
+.investigation-shell .act2-bridge .act2-bridge__change {
+  margin-top: 12px; padding: 6px 0; color: #37594d; background: transparent; border: 0;
+  border-bottom: 1px solid currentColor; border-radius: 0; font-weight: 600; font-size: 14px;
+}
+.investigation-shell .act2-bridge .act2-bridge__ask {
+  background: #304f47; color: #fffcf3; border-color: #304f47; border-radius: 3px;
+  padding: 9px 18px; font-size: 15px;
+}
+.act2-bridge__ask::after { content: " →"; margin-left: 16px; }
+.investigation-shell .act2-bridge .act2-bridge__ask:hover { background: #233d35; }
+@media (min-width: 960px) and (min-height: 630px) {
+  .act2-bridge {
+    --bridge-paper: #f8f5eb;
+    padding: clamp(16px, 2vw, 32px);
+    min-height: 0;
+    height: 100%;
+  }
+  .act2-bridge__fieldbook {
+    height: 100%; min-height: 0;
+    grid-template: "index page" minmax(0, 1fr) "people page" auto / minmax(0, 1.07fr) minmax(0, 1fr);
+    gap: 8px clamp(22px, 2.6vw, 40px);
+  }
+  .act2-bridge__fieldbook-index {
+    display: grid; align-self: stretch; place-items: center;
+    container-type: size; min-height: 0;
+  }
+  .act2-bridge__scene-record { width: min(100%, max(315px, (100cqh - 32px) * 4 / 3)); }
+  .act2-bridge__scene-record figcaption { font-size: 13px; padding-top: 8px; }
+  .act2-bridge__fieldbook-page {
+    align-self: stretch; min-height: 0; overflow: auto; scrollbar-gutter: stable;
+    padding: clamp(22px, 2.4vw, 38px);
+    background: var(--bridge-paper); border: 1px solid #d0c7b4;
+    border-top: 3px solid #8d6d44; box-shadow: 0 4px 12px #4d40200d;
+    scroll-padding-block: 24px;
+  }
+  .act2-bridge__fieldbook-page:has(.act2-bridge__dialogue--empty) { align-content: center; }
+  .act2-bridge__dialogue--empty > p:not(.act2-bridge__prompt) { font: 500 18px/1.95 Georgia, "Songti SC", serif; }
+  .act2-bridge .act2-bridge__elder-list {
+    display: grid; grid-template-columns: 1fr 1.1fr 1fr 1.42fr; gap: 3px;
+  }
+  .act2-bridge__phrase { scroll-margin-block-start: 42px; }
+  .act2-bridge__fieldbook-page:has(.act2-bridge__evidence[open]) { padding-block: 16px; }
+  .act2-bridge .act2-bridge__elder-list button {
+    display: flex; justify-content: center; align-items: center; padding: 7px 2px; border-radius: 0;
+    background: transparent; font-size: clamp(12px, 1.05vw, 15px); text-align: center; line-height: 1.5;
+  }
+  .act2-bridge .act2-bridge__elder-list button[data-preview],
+  .act2-bridge .act2-bridge__elder-list button.is-active { color: #243f38; background: #f8f5eb; border-bottom-color: #866339; }
+  .investigation-shell .act2-bridge__stage > button.act2-bridge__elder[data-preview] {
+    border-color: #ffe7bd; background: #fff6db12; box-shadow: 0 0 0 1px #34291e99;
+  }
+  .act2-bridge__evidence-item { flex-wrap: nowrap; }
+  .act2-bridge__evidence-actions { gap: 6px; }
+  .act2-bridge__evidence-actions .evidence-thumbnail { padding: 3px; }
+  .act2-bridge__evidence-copy strong { font-size: 14px; }
+  .act2-bridge__evidence-copy span { font-size: 13px; }
+}
+
 @media (max-width: 760px) {
   .act2-bridge__fieldbook { grid-template: "index" auto "people" auto "page" auto / minmax(0, 1fr); gap: 10px; }
   .act2-bridge__stage { width: 100%; }

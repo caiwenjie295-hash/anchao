@@ -68,6 +68,19 @@ describe('BridgeInvestigation', () => {
     container.remove();
   });
 
+  it('shows carried photos without presenting them and lets the player change speakers after asking', async () => {
+    await render();
+    expect(container.querySelectorAll('.act2-bridge__prints .evidence-thumbnail')).toHaveLength(bridgeEvidence.length);
+    expect(manager.getState().modules.act2Research.bridge.shownEvidenceAssetIds).toEqual([]);
+    await clickButton(bridgeElders[0].name);
+    await clickButton(bridgeScene.askMountainLabel);
+    expect(document.activeElement).toBe(container.querySelector('.act2-bridge__reply'));
+    await clickButton('换位老人问问');
+    expect(container.querySelector('.act2-bridge__dialogue-heading')?.textContent).toBe(bridgeElders[1].name);
+    expect(container.querySelector('.act2-bridge__ask')).not.toBeNull();
+    expect(manager.getState().modules.act2Research.bridge.heardPhrase).toBe(false);
+  });
+
   it('renders the neutral bridge scene without task headers and lets bystander elders chat without evidence', async () => {
     await render();
 

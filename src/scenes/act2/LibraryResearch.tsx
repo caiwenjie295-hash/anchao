@@ -15,7 +15,6 @@ import {
   libraryPageById,
   libraryPagesByVolumeId,
   librarySceneCopy,
-  librarySections,
   libraryTargetPageId,
   libraryVolumes,
   type LibraryPage,
@@ -39,6 +38,8 @@ import {
   leafNumberForRecord,
   leavesForEndmatterSpread,
 } from './libraryEndmatter';
+import { isLibraryVolumePullable, LibraryShelf, VerticalCluster } from './LibraryShelf';
+export { isLibraryVolumePullable, VerticalCluster } from './LibraryShelf';
 import { useLibraryPageTurn } from './useLibraryPageTurn';
 import { useMeasuredTaleChunks } from './useMeasuredTaleChunks';
 import '../../act2/t03Library.css';
@@ -57,9 +58,6 @@ export { LIBRARY_MOTION_MS } from './useLibraryPageTurn';
 
 const clampZoom = (value: number): number =>
   Math.min(LIBRARY_MAX_ZOOM, Math.max(LIBRARY_MIN_ZOOM, Math.round(value * 100) / 100));
-
-export const isLibraryVolumePullable = (volumeId: string, lockedVolumeIds: readonly string[] = []): boolean =>
-  libraryVolumes.some((volume) => volume.id === volumeId) && !lockedVolumeIds.includes(volumeId);
 
 const readReducedMotion = (): boolean => {
   try {
@@ -99,26 +97,6 @@ export function spreadForPage(volume: LibraryVolume, page: LibraryPage): { left:
     left: { heading: page.heading, paragraphs: [] },
     right: { paragraphs: paras },
   };
-}
-
-const SPINE_CALL_MARKS: Record<string, string> = {
-  VOLUME_A2_T03_001: '地·一',
-  VOLUME_A2_T03_002: '传·九',
-  VOLUME_A2_T03_003: '祠·四',
-};
-
-/** 展示层把半角 XX 收成竖排合体，不改数据文字。 */
-export function VerticalCluster({ text, className, id }: { text: string; className?: string; id?: string }) {
-  const parts = text.split(/(XX)/g);
-  return (
-    <span id={id} className={className}>
-      {parts.map((part, index) => (
-        part === 'XX'
-          ? <span key={index} className="act2-library__letter-cluster">XX</span>
-          : <span key={index}>{part}</span>
-      ))}
-    </span>
-  );
 }
 
 /** 把摘录正文拆成出处行与按句断行，不改写入笔记的原文。 */
@@ -629,9 +607,6 @@ export function LibraryResearch({
     }
   };
 
-  const volumeInBay = (sectionId: string): LibraryVolume | undefined =>
-    libraryVolumes.find((volume) => volume.sectionId === sectionId);
-
   const chooseInference = (id: 'accompanied-change' | 'recovery-or-imitation' | 'complete-transfer') => {
     setInferenceStatus('');
     manager.selectAct2TaleInference(id);
@@ -1004,65 +979,19 @@ export function LibraryResearch({
               aria-label="走近查阅架"
               onClick={enterShelf}
             >
-              <span className="act2-library__consult-label">查阅架</span>
+              <span className="act2-library__consult-label">走近查阅架<span aria-hidden="true"> →</span></span>
             </button>
           </div>
         )}
 
-        {(view === 'shelf') && (
-          <div className="act2-library__shelf-view" aria-label="地方志查阅架">
-            <div className="act2-library__shelf-toolbar">
-              <button type="button" className="act2-library__leave" onClick={leaveShelf}>离开查阅架</button>
-            </div>
-            <div className="act2-library__bays" role="list" aria-label="查阅架格位">
-              {librarySections.map((section) => {
-                const volume = volumeInBay(section.id);
-                const pullable = volume ? isLibraryVolumePullable(volume.id, lockedVolumeIds) : false;
-                const active = section.id === activeSectionId;
-                const isLegend = Boolean(volume && section.isCorrect);
-                return (
-                  <div
-                    key={section.id}
-                    className={`act2-library__bay${volume ? '' : ' act2-library__bay--empty'}`}
-                    role="listitem"
-                    data-section-bay={section.id}
-                    data-volume-id={volume?.id}
-                  >
-                    <div className="act2-library__bay-cavity">
-                      {volume ? (
-                        <button
-                          type="button"
-                          className={`act2-library__spine${pullable ? ' act2-library__spine--pullable' : ' act2-library__spine--locked'}${isLegend ? ' act2-library__spine--legend' : ''}`}
-                          data-shelf-entry-id={volume.id}
-                          data-volume-id={volume.id}
-                          aria-label={pullable ? `抽取《${volume.title}》` : `《${volume.title}》尚未开放查阅`}
-                          aria-disabled={pullable ? undefined : true}
-                          disabled={!pullable}
-                          onClick={() => openVolume(volume.id)}
-                        >
-                          <VerticalCluster text={volume.title} className="act2-library__spine-title" />
-                          <span className="act2-library__spine-slip" aria-hidden="true">{SPINE_CALL_MARKS[volume.id] ?? ''}</span>
-                        </button>
-                      ) : null}
-                    </div>
-                    <div className="act2-library__tab-slot">
-                      <button
-                        type="button"
-                        className="act2-library__tab"
-                        data-section-id={section.id}
-                        aria-current={active ? 'true' : undefined}
-                        aria-pressed={active}
-                        aria-label={`目录签：${section.name}`}
-                        onClick={() => visitSection(section.id)}
-                      >
-                        {section.name}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+        {view === 'shelf' && (
+          <LibraryShelf
+            activeSectionId={activeSectionId}
+            lockedVolumeIds={lockedVolumeIds}
+            visitSection={visitSection}
+            openVolume={openVolume}
+            leaveShelf={leaveShelf}
+          />
         )}
 
         {view === 'reader' && currentVolume && (endmatterActive ? endmatterSpread : missingActive ? missingChapter : currentPage && spread) && (

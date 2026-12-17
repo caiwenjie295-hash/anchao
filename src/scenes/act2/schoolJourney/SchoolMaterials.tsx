@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { assetLoader } from '../../../core/assetLoader';
 import { act2School, schoolHotspotById } from '../../../data/act2SchoolData';
 export function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: string; alt: string; label: string }) {
@@ -48,6 +48,16 @@ export function SchoolTeacherMaterial({ sawRanks }: { sawRanks: boolean }) {
 }
 
 export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks: number[]; thanksRead: boolean; readThanks: () => void }) {
+  const thanksRef = useRef<HTMLElement>(null);
+  const wasRead = useRef(thanksRead);
+  useLayoutEffect(() => {
+    if (thanksRead && !wasRead.current) {
+      thanksRef.current?.scrollIntoView?.({ block: 'nearest' });
+      thanksRef.current?.focus({ preventScroll: true });
+    }
+    wasRead.current = thanksRead;
+  }, [thanksRead]);
+
   const rankRecord = assetLoader.get('IMG_A2_SCHOOL_RANK_RECORD_001')?.src;
   const qimingThanks = assetLoader.get('IMG_A2_SCHOOL_QIMING_THANKS_001')?.src;
   const rankAlt = '手写高三年级阶段成绩记录，姓名王澳，七次名次依次为600、400、300、130、88、53、20。';
@@ -68,7 +78,7 @@ export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks
     </section>
     {!thanksRead ? <button className="walk-paper-fold" data-school-action="thanks" onClick={readThanks}>往下看，页脚还有一行手写字 ↓</button> : <>
     <div className="school-journey__document-divider"><span>同份材料的页下文字</span></div>
-    <section className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
+    <section ref={thanksRef} tabIndex={-1} className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
       <figure className="school-journey__thanks-original">
         <OriginalPhoto assetId="IMG_A2_SCHOOL_QIMING_THANKS_001" src={qimingThanks} alt={`手写感谢文字：${thanksText}`} label="成绩表下方的感谢文字" />
         <figcaption>页下落款</figcaption>

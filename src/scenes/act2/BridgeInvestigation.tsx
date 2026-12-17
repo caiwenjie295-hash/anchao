@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { EvidenceImage } from '../../components/EvidenceImage';
 import { InvestigationShell } from '../../components/investigation/InvestigationShell';
@@ -15,6 +15,12 @@ import {
   bridgeScene,
 } from '../../data/act2BridgeData';
 import '../../act2/t02Bridge.css';
+
+function reveal(element: HTMLElement | null, block: ScrollLogicalPosition = 'nearest') {
+  if (!element) return;
+  element.scrollIntoView?.({ block, behavior: 'instant' });
+  element.focus({ preventScroll: true });
+}
 
 function EvidenceSlot({ assetId, caption }: { assetId: string; caption: string }) {
   if (assetLoader.isAvailable(assetId)) return <EvidenceImage assetId={assetId} caption={caption} />;
@@ -38,36 +44,54 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
   const [askedMountainIds, setAskedMountainIds] = useState<string[]>([]);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [photoFeedback, setPhotoFeedback] = useState('');
+  const replyRef = useRef<HTMLDivElement>(null);
+  const conversationRef = useRef<HTMLElement>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const phraseRef = useRef<HTMLParagraphElement>(null);
-  const responseWasAvailable = useRef(heard);
+  const previous = useRef({ selectedElderId, askedMountainIds, hasLibraryLead });
 
   useEffect(() => {
     manager.reconcileAct2BridgeProgress();
   }, [heard, solved, manager]);
 
-  useEffect(() => {
-    if (heard && !responseWasAvailable.current) {
-      const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      phraseRef.current?.scrollIntoView?.({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
-      phraseRef.current?.focus({ preventScroll: true });
-    }
-    responseWasAvailable.current = heard;
-  }, [heard]);
+  useLayoutEffect(() => {
+    const last = previous.current;
+    previous.current = { selectedElderId, askedMountainIds, hasLibraryLead };
+    if (hasLibraryLead && !last.hasLibraryLead) reveal(phraseRef.current, 'start');
+    else if (selectedElderId !== last.selectedElderId && conversationRef.current) conversationRef.current.scrollTop = 0;
+    else if (askedMountainIds !== last.askedMountainIds) reveal(replyRef.current);
+  }, [selectedElderId, askedMountainIds, hasLibraryLead]);
 
   if (!isBridgeStage) return null;
 
   const sceneImage = assetLoader.get('IMG_A2_T02_001')?.src;
   const selectedElder = bridgeElders.find((elder) => elder.id === selectedElderId) ?? null;
   const isClueElderSelected = selectedElder?.isClueElder === true;
-  // Reopened saves may already contain the oral phrase or solved name even
-  // though the ask button itself is transient presentation state.
-  const askedMountain = selectedElder
-    ? askedMountainIds.includes(selectedElder.id) || (selectedElder.isClueElder && oralProgress)
-    : false;
-
   const selectElder = (elderId: string) => {
+    setPreviewId(null);
+    if (selectedElderId === elderId) {
+      if (conversationRef.current) conversationRef.current.scrollTop = 0;
+      conversationRef.current?.focus({ preventScroll: true });
+      return;
+    }
     setSelectedElderId(elderId);
+    setPhotoFeedback('');
     manager.talkToAct2Elder(elderId);
+  };
+
+  // A restored oral clue also counts, even though the questions are local to this visit.
+  const hasAsked = (elder: typeof bridgeElders[number]) =>
+    askedMountainIds.includes(elder.id) || (elder.isClueElder && oralProgress);
+
+  const askedMountain = selectedElder && hasAsked(selectedElder);
+
+  const changeSpeaker = () => {
+    const position = bridgeElders.findIndex((elder) => elder.id === selectedElderId);
+    const others = [...bridgeElders.slice(position + 1), ...bridgeElders.slice(0, position)];
+    const next = others.find((elder) => !hasAsked(elder)) ?? others[0];
+    if (!next) return;
+    selectElder(next.id);
+    conversationRef.current?.focus({ preventScroll: true });
   };
 
   const askMountain = () => {
@@ -80,13 +104,15 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
     manager.setAct2Stage(bridgeResolution.nextStage);
   };
 
-  const actions: InvestigationAction[] = [{
+  const actions: InvestigationAction[] = hasLibraryLead ? [{
     actionId: 'A2_T02_TO_LIBRARY', kind: 'move', target: 'county-library', label: bridgeResolution.continueLabel,
-    state: hasLibraryLead ? 'ready' : 'unavailable',
+    state: 'ready',
     reason: '沿老人提到的出处，去县志里核对这个称呼。',
     onActivate: continueToLibrary,
-  }];
-
+  }] : [];
+  const chat = selectedElder && (
+    <div className="act2-bridge__chat-lines">{selectedElder.chat.map((line) => <p key={line}>{line}</p>)}</div>
+  );
 
   return (
     <InvestigationShell
@@ -120,6 +146,9 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                   style={bridgeRectToPercentStyle(target.rect)}
                   aria-label={`${elder.name}，${talked ? '聊过了' : '还没聊'}`}
                   aria-pressed={active}
+                  data-preview={previewId === elder.id || undefined}
+                  onPointerEnter={() => setPreviewId(elder.id)}
+                  onPointerLeave={() => setPreviewId(null)}
                   data-elder-id={elder.id}
                   data-image-rect={`${target.rect.x},${target.rect.y},${target.rect.width},${target.rect.height}`}
                   onClick={() => selectElder(elder.id)}
@@ -131,28 +160,60 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
         </aside>
 
         <nav className="act2-bridge__elder-list" aria-label="从文字名单选择老人">
-            {bridgeElders.map((elder) => {
-              const talked = bridge.talkedElderIds.includes(elder.id);
-              const active = selectedElderId === elder.id;
-              return <button key={elder.id} type="button" className={active ? 'is-active' : ''} aria-pressed={active} aria-label={talked ? `${elder.name}，已聊过` : elder.name} onClick={() => selectElder(elder.id)}>
+          {bridgeElders.map((elder, index) => {
+            const talked = bridge.talkedElderIds.includes(elder.id);
+            const active = selectedElderId === elder.id;
+            const asked = hasAsked(elder);
+            return (
+              <button key={elder.id} type="button" className={active ? 'is-active' : ''}
+                aria-pressed={active} aria-label={asked ? `${elder.name}，已问过鸡公岭` : talked ? `${elder.name}，已聊过` : elder.name}
+                data-asked={asked || undefined} data-preview={previewId === elder.id || undefined}
+                onPointerEnter={() => setPreviewId(elder.id)} onPointerLeave={() => setPreviewId(null)}
+                onFocus={() => setPreviewId(elder.id)} onBlur={() => setPreviewId(null)}
+                onClick={() => selectElder(elder.id)}>
+                <span className="act2-bridge__index" aria-hidden="true">{asked ? '✓' : String(index + 1).padStart(2, '0')}</span>
                 <span>{elder.name}</span>
-              </button>;
-            })}
+              </button>
+            );
+          })}
         </nav>
 
-        <article className="act2-bridge__fieldbook-page" aria-label="当前谈话与调查记录">
-          {!selectedElder && <section className="act2-bridge__dialogue act2-bridge__dialogue--empty" aria-label="桥边闲谈"><h2>桥边闲谈</h2><p>{bridgeScene.intro}</p></section>}
+        <article className="act2-bridge__fieldbook-page" aria-label="当前谈话与调查记录" ref={conversationRef} tabIndex={-1}>
+          {!selectedElder && (
+            <section className="act2-bridge__dialogue act2-bridge__dialogue--empty" aria-label="桥边闲谈">
+              <h2>桥边闲谈</h2>
+              <p>{bridgeScene.intro}</p>
+              <p className="act2-bridge__prompt">从照片或名单里选一位老人，打听鸡公岭。</p>
+              <div className="act2-bridge__prints">
+                <h3>随身照片 <span>点击放大</span></h3>
+                {bridgeEvidence.map((item) => (
+                  <figure key={item.assetId}>
+                    <EvidenceSlot assetId={item.assetId} caption={item.name} />
+                    <figcaption>{item.name}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
           {selectedElder && (
             <section className="act2-bridge__dialogue" aria-live="polite" aria-label={`${selectedElder.name}的谈话`}>
             <header className="act2-bridge__dialogue-heading"><h2>{selectedElder.name}</h2></header>
-            <div className="act2-bridge__chat-lines">{selectedElder.chat.map((line) => <p key={line}>{line}</p>)}</div>
+            {isClueElderSelected && askedMountain ? (
+              <details className="act2-bridge__earlier"><summary>回看先前的闲谈</summary>{chat}</details>
+            ) : chat}
             {!askedMountain && <button type="button" className="act2-bridge__ask" onClick={askMountain}>{bridgeScene.askMountainLabel}</button>}
-            {askedMountain && <div className="act2-bridge__reply" aria-label="关于鸡公岭的回答">{selectedElder.mountainReply.map((line) => <p key={line}>{line}</p>)}</div>}
+            {askedMountain && (
+              <div ref={replyRef} className="act2-bridge__reply" tabIndex={-1} aria-label="关于鸡公岭的回答">
+                <h3>问起鸡公岭</h3>
+                {selectedElder.mountainReply.map((line) => <p key={line}>{line}</p>)}
+                {!isClueElderSelected && <button className="act2-bridge__change" type="button" onClick={changeSpeaker}>换位老人问问</button>}
+              </div>
+            )}
 
             {isClueElderSelected && askedMountain && (
               <details className="act2-bridge__evidence" key={oralProgress ? 'response-found' : 'photo-selection'} open={!oralProgress}>
                 <summary>{bridgeScene.evidencePanelTitle}</summary>
-                <p>{bridgeScene.evidencePanelHint}</p>
+                <p>{oralProgress ? bridgeScene.evidencePanelHint : '选一张照片出示给老人，点击缩略图可放大。'}</p>
                 <ul>{bridgeEvidence.map((item) => (
                   <li key={item.assetId} className="act2-bridge__evidence-item">
                     <div className="act2-bridge__evidence-copy"><strong>{item.name}</strong><span>{item.description}</span></div>
@@ -172,7 +233,7 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
                 <p ref={phraseRef} tabIndex={-1} className="act2-bridge__phrase" aria-live="polite">“{bridgeAudio.phrase}”</p>
                 <p className="act2-bridge__phrase-after" aria-live="polite">{selectedElder.phraseAfter}</p>
                 <p className="act2-bridge__elder-remark">{bridgeResolution.elderRemark}</p>
-                <button type="button" className="act2-bridge__replay" onClick={() => { phraseRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); phraseRef.current?.focus({ preventScroll: true }); }}>再看看老人原话</button>
+                <button type="button" className="act2-bridge__replay" onClick={() => reveal(phraseRef.current, 'start')}>再看看老人原话</button>
               </div>
             )}
           </section>

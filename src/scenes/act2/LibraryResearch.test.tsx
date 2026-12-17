@@ -111,6 +111,22 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(pick('.act2-library__consult')).not.toBeNull();
   });
 
+  it('explains empty bays and opens a matching volume only on request', async () => {
+    await setup();
+    await enterShelf();
+    const empty = librarySections.find((section) => !libraryVolumes.some((book) => book.sectionId === section.id))!;
+    await click(pick(`[data-section-id="${empty.id}"]`));
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain(empty.summary);
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain('此架暂无');
+    expect(pick('.act2-library__pull')).toBeNull();
+    await click(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    expect(libraryState().openedVolumeIds).toEqual([]);
+    expect(pick('.act2-library__pull')?.textContent).toContain('桐岫县风土志');
+    await click(pick('.act2-library__pull'));
+    expect(libraryState().openedVolumeIds).toEqual([TARGET_VOLUME]);
+    expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('reader');
+  });
+
   it('keeps every catalog tab visually identical and reserves gilt only for the 风土志 spine', async () => {
     await setup();
     await enterShelf();
@@ -157,6 +173,9 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(locked?.textContent).toContain('桐岫县风土志');
     expect(locked?.textContent).not.toContain('补母');
     expect(container.textContent).not.toContain('缺什么，就用某种东西补什么。');
+    await click(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain('暂未开放');
+    expect(pick('.act2-library__pull')).toBeNull();
     await click(locked);
     expect(libraryState().openedVolumeIds).toEqual([]);
     expect(libraryState().currentPageId).toBeNull();
