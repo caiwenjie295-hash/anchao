@@ -1,5 +1,9 @@
 # 《暗潮》开发记录
 
+## 2026-12-17 第二幕调查与存档重构（本地分支）
+
+基于 c28c37f 拆分动作和存档职责。在 1280×720、1440×900 试玩桥头、县志与学校，复现并修正悬停时说明按钮移位。734 项测试、网页和离线验收通过。详见 [验收记录](reviews/REF-CORE-20261217.md)。
+
 ## 2026-11-11 支持片段集中到判断页（APPROVED，本地）
 
 产品fa9ce85：LibraryResearch判断页首部按已读来源显示片段原文与选择/移出；正文support-tab仅现代文说明。openMaterial回看不再自动开支持层，returnToJudgment提供返回并保持选择；支持两来源与原判断规则保持，确认后禁改。新样式锚点judgment-evidence-*；TalesInvestigation.test与scripts/verify-offline覆盖正常UI新路线。合同、实施、审查与详细验收见UX-LIBRARY-JUDGMENT-20261111对应文档。
