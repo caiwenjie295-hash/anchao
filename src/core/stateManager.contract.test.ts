@@ -27,6 +27,18 @@ function setup(initial = createDefaultState()) {
 describe('public action contracts', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('cancels a deferred save when a saving listener commits progress immediately', () => {
+    vi.useFakeTimers();
+    const { manager, trace } = setup();
+    manager.subscribeSaveStatus(() => {
+      if (manager.getSaveStatus() === 'saving') manager.setFlag('FLAG_FROM_LISTENER', true);
+    });
+    manager.setNotepadUserText('a');
+    vi.advanceTimersByTime(400);
+    expect(trace.filter(event => event === 'persist')).toHaveLength(1);
+    expect(trace).toContain('FLAG_FROM_LISTENER');
+  });
+
   it('resumes the gazette plan from the state produced by synchronous listeners', () => {
     const initial = createDefaultState();
     initial.modules.act2Research.stage = 'library';
