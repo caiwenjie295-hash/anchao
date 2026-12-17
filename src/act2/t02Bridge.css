@@ -1,3 +1,5 @@
+/* The original fieldbook remains available on small or short displays. */
+@media (width < 960px), (height < 630px) {
 /* T02 field notes: the photograph is the scene index; the open page is the current voice. */
 .act2-bridge {
   --bridge-ink: #2a2926;
@@ -159,52 +161,6 @@
 }
 .act2-bridge__ask::after { content: " →"; margin-left: 16px; }
 .investigation-shell .act2-bridge .act2-bridge__ask:hover { background: #233d35; }
-@media (min-width: 960px) and (min-height: 630px) {
-  .act2-bridge {
-    --bridge-paper: #f8f5eb;
-    padding: clamp(16px, 2vw, 32px);
-    min-height: 0;
-    height: 100%;
-  }
-  .act2-bridge__fieldbook {
-    height: 100%; min-height: 0;
-    grid-template: "index page" minmax(0, 1fr) "people page" auto / minmax(0, 1.07fr) minmax(0, 1fr);
-    gap: 8px clamp(22px, 2.6vw, 40px);
-  }
-  .act2-bridge__fieldbook-index {
-    display: grid; align-self: stretch; place-items: center;
-    container-type: size; min-height: 0;
-  }
-  .act2-bridge__scene-record { width: min(100%, max(315px, (100cqh - 32px) * 4 / 3)); }
-  .act2-bridge__scene-record figcaption { font-size: 13px; padding-top: 8px; }
-  .act2-bridge__fieldbook-page {
-    align-self: stretch; min-height: 0; overflow: auto; scrollbar-gutter: stable;
-    padding: clamp(22px, 2.4vw, 38px);
-    background: var(--bridge-paper); border: 1px solid #d0c7b4;
-    border-top: 3px solid #8d6d44; box-shadow: 0 4px 12px #4d40200d;
-    scroll-padding-block: 24px;
-  }
-  .act2-bridge__fieldbook-page:has(.act2-bridge__dialogue--empty) { align-content: center; }
-  .act2-bridge__dialogue--empty > p:not(.act2-bridge__prompt) { font: 500 18px/1.95 Georgia, "Songti SC", serif; }
-  .act2-bridge .act2-bridge__elder-list {
-    display: grid; grid-template-columns: 1fr 1.1fr 1fr 1.42fr; gap: 3px;
-  }
-  .act2-bridge__phrase { scroll-margin-block-start: 42px; }
-  .act2-bridge__fieldbook-page:has(.act2-bridge__evidence[open]) { padding-block: 16px; }
-  .act2-bridge .act2-bridge__elder-list button {
-    display: flex; justify-content: center; align-items: center; padding: 7px 2px; border-radius: 0;
-    background: transparent; font-size: clamp(12px, 1.05vw, 15px); text-align: center; line-height: 1.5;
-  }
-  .act2-bridge .act2-bridge__elder-list button[data-preview],
-  .act2-bridge .act2-bridge__elder-list button.is-active { color: #243f38; background: #f8f5eb; border-bottom-color: #866339; }
-  .investigation-shell .act2-bridge__stage > button.act2-bridge__elder[data-preview] {
-    border-color: #ffe7bd; background: #fff6db12; box-shadow: 0 0 0 1px #34291e99;
-  }
-  .act2-bridge__evidence-item { flex-wrap: nowrap; }
-  .act2-bridge__evidence-actions { gap: 6px; }
-  .act2-bridge__evidence-actions .evidence-thumbnail { padding: 3px; }
-  .act2-bridge__evidence-copy strong { font-size: 14px; }
-  .act2-bridge__evidence-copy span { font-size: 13px; }
 }
 
 @media (max-width: 760px) {

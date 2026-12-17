@@ -13,6 +13,7 @@ import {
   bridgeScene,
 } from '../../data/act2BridgeData';
 import { ACT2_BRIDGE_ELDER_TARGETS, validateBridgeElderTargets } from '../../data/act2BridgePresentation';
+import { installMatchMediaMock } from '../../components/scenePolish/matchMediaMock';
 import { BridgeInvestigation } from './BridgeInvestigation';
 
 const buildBridgeState = (): AppState => {
@@ -66,6 +67,46 @@ describe('BridgeInvestigation', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+  });
+
+  it('keeps only the current subtitle on stage and opens prior lines without replaying a question', async () => {
+    const media = installMatchMediaMock(true);
+    try {
+      await render();
+      expect(container.querySelectorAll('.bridge-cinema .bridge-cue')).toHaveLength(4);
+      await clickButton(bridgeElders[0].name);
+      expect(container.querySelector('.act2-bridge__chat-lines')?.textContent).toContain(bridgeElders[0].chat[0]);
+      await clickButton(bridgeScene.askMountainLabel);
+      expect(container.querySelector('.act2-bridge__chat-lines')).toBeNull();
+      expect(container.querySelector('.act2-bridge__reply')?.textContent).toContain(bridgeElders[0].mountainReply[0]);
+      const before = manager.getState();
+      await clickButton('回看交谈');
+      expect(container.querySelector('dialog.bridge-history[open]')?.textContent).toContain(bridgeElders[0].chat[0]);
+      expect(manager.getState()).toBe(before);
+    } finally {
+      media.restore();
+    }
+  });
+
+  it('changes the wide photo shelf to evidence only on request, then keeps the oral source and the library route', async () => {
+    const media = installMatchMediaMock(true);
+    try {
+      await render();
+      await clickButton(bridgeClueElder.name);
+      expect(container.querySelectorAll('.bridge-materials .evidence-thumbnail')).toHaveLength(3);
+      expect(container.querySelector('.act2-bridge__show')).toBeNull();
+      await clickButton(bridgeScene.askMountainLabel);
+      expect(container.querySelector('.act2-bridge__prints')).toBeNull();
+      await showEvidence(bridgeEvidence[0].name);
+      expect(document.activeElement).toBe(container.querySelector('.act2-bridge__phrase'));
+      expect(container.querySelector('.bridge-history')?.textContent).toContain(bridgeClueElder.mountainReply[0]);
+      expect(container.querySelector('.act2-bridge__reply')).toBeNull();
+      expect(container.querySelector('.act2-bridge__resolution')).not.toBeNull();
+      await clickButton(bridgeResolution.continueLabel);
+      expect(manager.getState().modules.act2Research.stage).toBe('library');
+    } finally {
+      media.restore();
+    }
   });
 
   it('shows carried photos without presenting them and lets the player change speakers after asking', async () => {
