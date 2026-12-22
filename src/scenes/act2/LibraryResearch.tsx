@@ -46,6 +46,7 @@ import '../../act2/t03Library.css';
 import '../../act2/t04Tales.css';
 import '../../design/library-spacing.css';
 import '../../design/library-gazette.css';
+import '../../design/libraryCinema.css';
 
 /** 放大倍率：组件瞬时状态，明确上下界与步进。 */
 export const LIBRARY_MIN_ZOOM = 1;
@@ -171,6 +172,8 @@ export function LibraryResearch({
   const drawerRef = useRef<HTMLDivElement>(null);
   const excerptTabRef = useRef<HTMLButtonElement>(null);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const libraryRef = useRef<HTMLElement>(null);
+  const previousView = useRef(view);
   const readerRef = useRef<HTMLDivElement>(null);
   const returnJudgmentRef = useRef<HTMLButtonElement>(null);
   const lastEndmatterIndexRef = useRef<number | null>(endmatterIndex);
@@ -184,6 +187,18 @@ export function LibraryResearch({
     if (stage !== 'library' || enteredFlag) return;
     manager.setFlag(libraryFlagIds.entered, true);
   }, [manager, stage, enteredFlag]);
+
+  // Opening a volume removes its trigger. Keep arrows, Escape and return focus in the room.
+  useLayoutEffect(() => {
+    if (view === previousView.current) return;
+    previousView.current = view;
+    const room = libraryRef.current;
+    const target = view === 'reader' ? readerRef.current
+      : view === 'panorama' ? room?.querySelector<HTMLElement>('.act2-library__consult')
+      : room?.querySelector<HTMLElement>('.act2-library__tab[aria-pressed="true"]')
+        ?? room?.querySelector<HTMLElement>('.act2-library__tab');
+    target?.focus({ preventScroll: true });
+  }, [view]);
 
   const resolvedPageId = visualPageId ?? library.currentPageId;
   const targetPageActive = stage === 'library' && endmatterIndex === null && missingChapterIndex === null && library.currentPageId === libraryTargetPageId;
@@ -235,7 +250,8 @@ export function LibraryResearch({
         return;
       }
       if (event.key !== 'Tab' || !drawer) return;
-      const focusable = [...drawer.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])')];
+      const focusable = [...drawer.querySelectorAll<HTMLElement>('button:not([disabled]), summary, [href], [tabindex]:not([tabindex="-1"])')]
+        .filter((node) => !node.closest('details:not([open])') || node.tagName === 'SUMMARY');
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -667,6 +683,14 @@ export function LibraryResearch({
     });
   };
 
+  const onRoomKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (event.key !== 'Escape' || drawerOpen || view === 'panorama') return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (view === 'reader') closeReader();
+    else leaveShelf();
+  };
+
   const rootClass = [
     'act2-library',
     `act2-library--view-${view}`,
@@ -957,18 +981,19 @@ export function LibraryResearch({
   return (
     <InvestigationShell
       ariaLabel={stage === 'tales' ? '三篇志异调查' : '县图书馆地方志调查'}
-      className="investigation-shell--reading"
+      className={`investigation-shell--reading scene-chrome library-cinema${view === 'panorama' ? '' : ' scene-chrome--desk'}`}
+      sceneDialogOpen={drawerOpen}
       actLabel="第二幕 · 民俗疑问"
       locationLabel="县图书馆阅览室"
       contextLabel={stage === 'tales' ? '地方志目录 · 卷册 · 卷末旧录' : '地方志目录 · 卷册 · 书页'}
       objective={stage === 'tales' ? '对照旧录里获得的能力与随之出现的变化，判断这些记载能支持到哪一步。' : '从县志里核对桥头听到的称呼，看看当地是怎么记载的。'}
       helpText={stage === 'tales' ? '可以从卷末目录选一篇，也能用页边顺着翻。读到每篇末段会自动登记，三篇读完可以写下暂定判断。' : '到查阅架，对照目录签和书脊抽取卷册。读完《补母志》，可以用页边夹签打开卷末的三篇志异。'}
       actions={actions}
-      statusMessage={inferenceStatus}
+      statusMessage={drawerOpen ? undefined : inferenceStatus}
       onExit={() => onReturnToDesktop?.()}
       onOpenMaterial={focusCatalog}
     >
-    <section className={rootClass} aria-label={`${librarySceneCopy.title} · 地方志检索`} data-library-view={view} style={{ ['--lib-judgment-shift' as string]: `${judgmentShift}px` }} data-tale-faces={packingTale ? String(currentTaleSpread?.faceCount ?? taleFaces.length) : undefined} data-tale-spreads={packingTale ? String(taleSpreadCount) : undefined}>
+    <section ref={libraryRef} onKeyDown={onRoomKeyDown} className={rootClass} aria-label={`${librarySceneCopy.title} · 地方志检索`} data-library-view={view} style={{ ['--lib-judgment-shift' as string]: `${judgmentShift}px` }} data-tale-faces={packingTale ? String(currentTaleSpread?.faceCount ?? taleFaces.length) : undefined} data-tale-spreads={packingTale ? String(taleSpreadCount) : undefined}>
       <div className="act2-library__stage">
         {view === 'panorama' && (
           <div className="act2-library__panorama">
@@ -981,6 +1006,7 @@ export function LibraryResearch({
             >
               <span className="act2-library__consult-label">走近查阅架<span aria-hidden="true"> →</span></span>
             </button>
+            <p className="library-arrival">{librarySceneCopy.intro}</p>
           </div>
         )}
 
@@ -995,7 +1021,7 @@ export function LibraryResearch({
         )}
 
         {view === 'reader' && currentVolume && (endmatterActive ? endmatterSpread : missingActive ? missingChapter : currentPage && spread) && (
-          <div className="act2-library__reader-stage" tabIndex={0} onKeyDown={onReaderKeyDown} ref={readerRef}>
+          <div className="act2-library__reader-stage" role="group" aria-label="卷册阅读" aria-keyshortcuts="ArrowLeft ArrowRight Escape" tabIndex={0} onKeyDown={onReaderKeyDown} ref={readerRef}>
             <div className="act2-library__reader-backdrop" aria-hidden="true">
               <img src={panoramaSource} alt="" />
             </div>
@@ -1109,6 +1135,12 @@ export function LibraryResearch({
               </button>
               <p className="act2-library__page-indicator" aria-live="polite">{pageIndicatorText}</p>
             </article>
+            {!drawerOpen && !showJudgmentCta && (
+              <div className="library-shortcuts" aria-hidden="true">
+                <span><kbd>←</kbd><kbd>→</kbd> 翻页</span>
+                <span><kbd>Esc</kbd> 合卷</span>
+              </div>
+            )}
             {catalogHint ? (
               <p className="act2-library__toc-toast" role="status" aria-live="polite">{catalogHint}</p>
             ) : null}
@@ -1138,7 +1170,7 @@ export function LibraryResearch({
 
             {excerptOpen && (
               <>
-                <button type="button" className="act2-library__excerpt-dim" aria-label="关闭摘录抽屉" onClick={closeExcerptDrawer} />
+                <button type="button" className="act2-library__excerpt-dim" tabIndex={-1} aria-label="关闭摘录抽屉" onClick={closeExcerptDrawer} />
                 <div
                   ref={drawerRef}
                   className="act2-library__excerpt-drawer"
@@ -1226,7 +1258,7 @@ export function LibraryResearch({
 
             {judgmentOpen && (
               <>
-                <button type="button" className="act2-library__excerpt-dim" aria-label="关闭判断抽屉" onClick={closeJudgmentDrawer} />
+                <button type="button" className="act2-library__excerpt-dim" tabIndex={-1} aria-label="关闭判断抽屉" onClick={closeJudgmentDrawer} />
                 <div
                   ref={drawerRef}
                   className="act2-library__excerpt-drawer act2-library__judgment-drawer"
@@ -1295,7 +1327,7 @@ export function LibraryResearch({
 
             {supportOpen && endmatterTaleRecord && (
               <>
-                <button type="button" className="act2-library__excerpt-dim" aria-label="关闭现代文说明" onClick={() => setSupportOpen(false)} />
+                <button type="button" className="act2-library__excerpt-dim" tabIndex={-1} aria-label="关闭现代文说明" onClick={() => setSupportOpen(false)} />
                 <div
                   ref={drawerRef}
                   className="act2-library__excerpt-drawer act2-library__support-drawer"

@@ -92,6 +92,21 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(libraryState().visitedSectionIds).toEqual([]);
   });
 
+  it('keeps keyboard navigation inside the current layer, including after closing a volume', async () => {
+    await setup();
+    await enterShelf();
+    expect(document.activeElement).toBe(pick('.act2-library__tab'));
+    await click(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`));
+    expect(document.activeElement).toBe(pick('.act2-library__reader-stage'));
+    const escape = () => act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await escape();
+    expect(document.activeElement).toBe(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    await escape();
+    expect(document.activeElement).toBe(pick('.act2-library__consult'));
+  });
+
   it('zooms from the single consult shelf into a nine-bay shelf and returns on leave', async () => {
     await setup();
     expect(pick('.act2-library__consult')).not.toBeNull();

@@ -1,34 +1,6 @@
 /* Stone bridge. One photograph plane, a small row of tools, subtitles and loose prints. */
-.investigation-shell.bridge-cinema {
-  --ink: #f6f3eb;
-  --secondary: #c9c9c4;
-  --brass: #e6c38a;
-  --hairline: rgb(234 230 218 / 24%);
-  --gutter: clamp(32px, 4.4vw, 96px);
-  --foot: clamp(72px, 9.6vh, 112px);
-  --head: clamp(22px, 3.4vh, 52px);
-  /* The shared raised-action sheet uses these tokens even for hover and pressed states. */
-  --press-brass: transparent;
-  --press-brass-hover: transparent;
-  --press-brass-edge: transparent;
-  --press-brass-ink: var(--brass);
-  --press-brass-shadow: transparent;
-  --story-font: "Songti SC", "STSong", "SimSun", serif;
-  --control-font: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "place help tools" ". . .";
-  align-items: start;
-  isolation: isolate;
-  overflow: hidden;
-  box-sizing: border-box;
-  padding: var(--head) var(--gutter) 0;
-  background: #171b1b;
-  color: var(--ink);
-  font-family: var(--control-font);
-}
-
+.bridge-cinema { --foot: clamp(72px, 9.6vh, 112px); }
+.bridge-cinema .act2-bridge__scene-record figcaption { display: none; }
 .investigation-shell.bridge-cinema button:not(:disabled) {
   box-sizing: border-box;
   min-width: 0;
@@ -46,65 +18,7 @@
 .investigation-shell.bridge-cinema button:not(:disabled):hover,
 .bridge-cinema summary:hover { color: var(--brass); }
 
-/* Keep the header-actions node for the game's chapter navigation portal. */
-.investigation-shell.bridge-cinema .investigation-shell__header { display: contents; }
-.bridge-cinema .investigation-shell__place,
-.bridge-cinema .investigation-shell__header-actions,
-.bridge-cinema .investigation-shell__goal--on-demand {
-  position: relative;
-  z-index: 3;
-  color: var(--ink);
-  text-shadow: 0 1px 6px #0009;
-}
-.bridge-cinema .investigation-shell__place { grid-area: place; pointer-events: none; }
-.bridge-cinema .investigation-shell__place p {
-  display: flex; align-items: center; gap: 12px;
-  color: var(--brass); font-size: 13px; letter-spacing: .18em; margin: 0 0 7px;
-}
-.bridge-cinema .investigation-shell__place p::before {
-  content: ""; width: 30px; height: 1px; background: currentColor;
-}
-.bridge-cinema .investigation-shell__place h1 {
-  color: var(--ink); font: 500 clamp(23px, 2.1vw, 40px)/1.3 var(--story-font); letter-spacing: .12em;
-}
-.bridge-cinema .investigation-shell__place span,
-.bridge-cinema .act2-bridge__scene-record figcaption { display: none; }
-.bridge-cinema .investigation-shell__header-actions {
-  grid-area: tools; display: flex; align-items: center; flex-wrap: nowrap; gap: 0;
-}
-.bridge-cinema .investigation-shell__header-actions > * {
-  display: flex; align-items: center; white-space: nowrap;
-}
-.bridge-cinema .investigation-shell__header-actions > *::before {
-  content: ""; height: 13px; width: 1px; background: var(--hairline); margin: 0 clamp(12px, 1.35vw, 28px);
-}
-.bridge-cinema .investigation-shell__header-actions .investigation-shell__exit { order: 1; }
-.investigation-shell.bridge-cinema .investigation-shell__goal--on-demand {
-  grid-area: help; background: none; border: none; padding: 0; z-index: 4;
-}
-.bridge-cinema .investigation-shell__goal-details > summary {
-  min-height: 40px; padding: 0; font: 500 14px/1.45 var(--control-font); color: inherit;
-}
-.investigation-shell.bridge-cinema .investigation-shell__goal-details summary::after {
-  content: ""; display: block; width: 6px; height: 6px; margin: 0 2px 4px 4px;
-  border: solid var(--brass); border-width: 0 1px 1px 0; transform: rotate(45deg);
-}
-.investigation-shell.bridge-cinema .investigation-shell__goal-details[open] summary::after {
-  transform: rotate(225deg); margin-block: 4px 0;
-}
-.bridge-cinema .investigation-shell__goal-content {
-  position: fixed; top: calc(var(--head) + 46px); right: var(--gutter);
-  box-sizing: border-box; width: min(29vw, 340px);
-  background: #191c1df5; box-shadow: 0 12px 48px #0006; border-top: 1px solid var(--brass);
-  padding: 20px 24px; line-height: 1.8;
-}
-.bridge-cinema .investigation-shell__goal-content p { display: grid; margin: 0; color: var(--ink); }
-.bridge-cinema .investigation-shell__goal-content p + p { margin-top: 12px; }
-.bridge-cinema .investigation-shell__goal-content span { color: var(--ink); line-height: 1.7; }
-.bridge-cinema .investigation-shell__goal-content strong { color: var(--brass); }
-
 /* Size and crop the original 4:3 photograph together with its image-space targets. */
-.investigation-shell.bridge-cinema .investigation-shell__scene,
 .bridge-cinema .act2-bridge__fieldbook-index,
 .bridge-cinema .act2-bridge__scene-record {
   position: absolute; inset: 0; overflow: hidden; margin: 0; padding: 0; background: transparent;

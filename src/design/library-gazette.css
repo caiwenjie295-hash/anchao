@@ -2455,12 +2455,14 @@
 }
 
 
-/* Keep the panorama hotspot clear and give it only a restrained brass edge glow. */
+/* Smaller windows use the original framed hotspot. */
+@media (width < 960px), (height < 630px) {
 .investigation-shell.investigation-shell--reading:has(.act2-library--view-panorama) .act2-library__consult:hover:not(:disabled),
 .investigation-shell.investigation-shell--reading:has(.act2-library--view-panorama) .act2-library__consult:focus-visible:not(:disabled) {
   border: 0 !important;
   background: transparent !important;
   box-shadow: inset 0 0 0 1px rgb(225 190 110 / 72%), inset 0 0 22px rgb(225 190 110 / 9%), 0 0 24px rgb(225 190 110 / 27%) !important;
+}
 }
 
 .act2-library--view-shelf .act2-library__bays {

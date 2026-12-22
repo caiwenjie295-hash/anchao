@@ -184,7 +184,7 @@ export function BridgeInvestigation({ manager: injectedManager, onReturnDesktop 
   return (
     <InvestigationShell
       ariaLabel="桥头调查"
-      className={wide ? 'investigation-shell--exploration bridge-cinema' :
+      className={wide ? 'investigation-shell--exploration scene-chrome bridge-cinema' :
         'investigation-shell--exploration investigation-shell--act2-field-notes investigation-shell--act2-spacious'}
       exitLabel={wide ? '返回桌面' : undefined}
       actLabel="第二幕 · 民俗疑问"
