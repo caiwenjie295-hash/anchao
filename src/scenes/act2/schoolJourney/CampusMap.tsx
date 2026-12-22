@@ -26,8 +26,11 @@ export function CampusMap({ place, destination, travel, arrive }: {
       {inside ? <div className="walk-map__rooms">
         {indoor.filter(key => key !== 'hall').map(key =>
           <button key={key} disabled={travelling} aria-current={place === key ? 'location' : undefined}
-            data-destination={key} onClick={() => travel(key)}>{placeName(key)}</button>)}
-        <button className="walk-map__hall" disabled={travelling} data-destination="hall" onClick={() => travel('hall')}>走廊</button>
+            data-destination={key} onClick={() => travel(key)}>
+            <img className="walk-room-photo" src={assetLoader.get(places[key].imageId)?.src} alt="" loading="lazy" />
+            <span>{placeName(key)}</span>
+          </button>)}
+        <button className="walk-map__hall" aria-current={place === 'hall' ? 'location' : undefined} disabled={travelling} data-destination="hall" onClick={() => travel('hall')}>走廊</button>
       </div> : <div className="walk-map__plan">
         <img src={assetLoader.get('IMG_A2_SCHOOL_MAP_001')?.src} alt="学校航拍总图，南门在下，操场在西侧" />
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

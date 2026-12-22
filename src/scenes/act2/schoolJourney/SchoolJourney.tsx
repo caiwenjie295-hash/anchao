@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { assetLoader } from '../../../core/assetLoader';
 import type { StateManager } from '../../../core/stateManager';
 import { schoolHotspotById } from '../../../data/act2SchoolData';
 import { SchoolSymbolComparison } from '../SchoolSymbolComparison';
@@ -6,10 +7,11 @@ import { CampusMap } from './CampusMap';
 import { CampusPlace } from './CampusPlace';
 import { SchoolNotebookMaterial, SchoolResultsMaterial, SchoolTeacherMaterial } from './SchoolMaterials';
 import { SchoolFieldNotes, SchoolConversation } from './SchoolFieldNotes';
-import { placeName, type Place } from './schoolWalk';
+import { placeName, places, type Place } from './schoolWalk';
 import { useSchoolJourneyController } from './useSchoolJourneyController';
 import './schoolJourney.css';
 import './schoolWalk.css';
+import './schoolCinema.css';
 
 export function SchoolJourney({ manager, onReturnToDesktop }: { manager: StateManager; onReturnToDesktop?: () => void }) {
   const c = useSchoolJourneyController(manager, onReturnToDesktop);
@@ -41,7 +43,8 @@ export function SchoolJourney({ manager, onReturnToDesktop }: { manager: StateMa
   const atPlace = view === 'memory' || view === 'place';
   const onMap = view === 'map' || view === 'travel';
   const material = view === 'teacher' || view === 'results' || view === 'notebook';
-  return <section className="school-journey school-walk" data-school-step={view} data-school-place={place} aria-label="高中变化调查">
+  return <section className="school-journey school-walk" data-scene-desk={atPlace ? undefined : ""} data-school-step={view} data-school-place={place} aria-label="高中变化调查">
+    {!atPlace && <img className="school-setting" src={assetLoader.get(places[place].imageId)?.src} alt="" />}
     <header className="walk-heading">
       <h2 ref={heading} tabIndex={-1}>{titles[view]}</h2>
       <nav aria-label="校园导航">

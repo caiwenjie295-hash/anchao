@@ -7,7 +7,7 @@ export interface SchoolInvestigationProps { manager?: StateManager; onReturnToDe
 export function SchoolInvestigation({ manager = defaultManager, onReturnToDesktop }: SchoolInvestigationProps) {
   return <InvestigationShell
     ariaLabel="高中调查"
-    className="investigation-shell--memory investigation-shell--act2-field-notes investigation-shell--act2-spacious investigation-shell--school-journey"
+    className="scene-chrome school-cinema investigation-shell--memory investigation-shell--act2-field-notes investigation-shell--act2-spacious investigation-shell--school-journey"
     actLabel="第二幕 · 小 A 的变化"
     locationLabel="回到母校"
     contextLabel="和小月一起"

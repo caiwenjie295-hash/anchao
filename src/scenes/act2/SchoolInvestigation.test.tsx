@@ -72,7 +72,13 @@ describe('T05 school evidence journey', () => {
     await tap('[data-school-pin="results"]');
     expect([...container.querySelectorAll('[data-school-ranks] strong')].map(x => x.textContent)).toEqual(['600','400','300','130','88','53','20']);
     expect(manager.getState().game.flags.FLAG_A2_QIMING_NAME_FOUND).not.toBe(true);
+    const trend = container.querySelector('[data-school-ranks] svg');
+    expect(trend?.getAttribute('aria-hidden')).toBe('true');
+    const marks = Array.from(trend!.querySelectorAll('circle'), dot => Number(dot.getAttribute('cy')));
+    expect(marks).toHaveLength(7);
+    expect(marks).toEqual([...marks].sort((a, b) => b - a));
     await tap('[data-school-action="thanks"]');
+    expect(document.activeElement).toBe(container.querySelector('[data-evidence-id="qiming-thankyou"]'));
     expect(manager.getState().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN).not.toBe(true);
     await go('[data-walk-to="office"]');
     await tap('[data-school-pin="teacher"]');

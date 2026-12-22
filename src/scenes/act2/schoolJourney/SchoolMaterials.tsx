@@ -47,12 +47,24 @@ export function SchoolTeacherMaterial({ sawRanks }: { sawRanks: boolean }) {
   </article>;
 }
 
+// The same ordered values drive both the ink line and the accessible transcription.
+function RankTrend({ ranks }: { ranks: number[] }) {
+  const best = Math.min(...ranks);
+  const range = Math.max(1, Math.max(...ranks) - best);
+  const points = ranks.map((rank, index) => [index * 100 + 50, 10 + 80 * (rank - best) / range]);
+  return <svg className="rank-trend" aria-hidden="true" viewBox={`0 0 ${ranks.length * 100} 100`} preserveAspectRatio="none">
+    {points.map(([x, y]) => <line key={x} x1={x} x2={x} y1={y} y2="100" strokeDasharray="2 3" opacity=".5" />)}
+    <polyline points={points.map(point => point.join(',')).join(' ')} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    {points.map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" />)}
+  </svg>;
+}
+
 export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks: number[]; thanksRead: boolean; readThanks: () => void }) {
   const thanksRef = useRef<HTMLElement>(null);
   const wasRead = useRef(thanksRead);
   useLayoutEffect(() => {
     if (thanksRead && !wasRead.current) {
-      thanksRef.current?.scrollIntoView?.({ block: 'nearest' });
+      thanksRef.current?.scrollIntoView?.({ block: 'center' });
       thanksRef.current?.focus({ preventScroll: true });
     }
     wasRead.current = thanksRead;
@@ -71,6 +83,7 @@ export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks
       <div className="school-journey__results-copy">
         <p className="school-journey__source-line">高三年级阶段成绩记录 · 王澳</p>
         <div data-school-ranks aria-label="七次名次转录">
+          <RankTrend ranks={ranks} />
           <ol>{ranks.map((rank, index) => <li key={`${rank}-${index}`}><span>第 {index + 1} 次</span><strong>{rank}</strong></li>)}</ol>
         </div>
         <p className="school-journey__source-footnote">数字越小，名次越靠前。原件与转录按记录顺序并列。</p>

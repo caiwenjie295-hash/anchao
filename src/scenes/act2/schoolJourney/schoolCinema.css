@@ -1,0 +1,226 @@
+.school-setting, .walk-room-photo, .rank-trend { display: none; }
+
+@media (min-width: 960px) and (min-height: 630px) {
+  .school-cinema .school-journey.school-walk {
+    --walk-rule: var(--hairline);
+    --school-brass: var(--brass);
+    --school-muted: var(--secondary);
+    --foot: clamp(68px, 10vh, 104px);
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: clip;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: calc(var(--head) + 48px) var(--gutter) 0;
+    color: var(--ink);
+    background: #131819;
+    font-family: var(--story-font);
+  }
+  .school-cinema .school-setting {
+    display: block; position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; filter: blur(16px) saturate(.7); opacity: .14; pointer-events: none;
+  }
+  .school-cinema .walk-heading { margin: 0; min-height: 50px; padding-bottom: 5px; }
+  .school-cinema .walk-heading h2 { color: var(--ink); font: 500 clamp(22px, 1.8vw, 32px)/1.25 var(--story-font); }
+  .school-cinema :is(.walk-heading nav,.walk-place__paths) { display: flex; align-items: center; gap: clamp(14px, 2vw, 38px); }
+  .school-cinema .school-walk :is(.walk-heading button,.walk-companion button,.walk-place__paths button,.walk-map__legend button,.walk-primary,.walk-paper-fold) {
+    min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none;
+    color: var(--ink); font: 500 clamp(14px, 1.14vw, 18px)/1.5 var(--control-font); white-space: nowrap;
+  }
+  .school-cinema .school-walk :is(.walk-map__legend button,.walk-primary,.walk-paper-fold,.walk-place__paths button:first-child,.walk-place__paths span) {
+    color: var(--brass);
+  }
+  .school-cinema .school-walk :is(.walk-heading,.walk-place__paths,.walk-companion,.walk-map__legend,.walk-next) button:is(:hover,:focus-visible),
+  .school-cinema .school-walk .walk-paper-fold:hover {
+    color: #ffe0a6; text-decoration: underline; text-underline-offset: 6px;
+  }
+  .school-cinema .school-walk :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  .school-cinema .school-walk .walk-heading h2:focus { outline: none; }
+
+  /* The photograph and its percentage pins share one 4:3 coordinate space. */
+  .school-cinema .school-walk:has(.walk-place) {
+    display: grid; padding: 0 var(--gutter);
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-rows: 1fr auto auto auto var(--foot);
+    grid-template-areas: ". . . ." "title title title title" "story story story story" "quote quote quote quote" "paths journal guide map";
+    column-gap: 2.4vw;
+    align-items: center;
+  }
+  .school-cinema .school-walk:has(.walk-place)::after {
+    content: ""; position: absolute; inset: auto var(--gutter) var(--foot);
+    height: 1px; background: var(--hairline); pointer-events: none;
+  }
+  .school-cinema .school-walk:has(.walk-place) :is(.walk-heading,.walk-place,.walk-place__notes,.walk-companion) { display: contents; }
+  .school-cinema .walk-place__photo {
+    --crop-ratio: .6;
+    --crop: calc(100% * var(--crop-ratio));
+    position: absolute; z-index: -1; left: 50%; top: var(--crop);
+    transform: translate(-50%, calc(-1 * var(--crop)));
+    width: max(100vw, 133.334dvh); height: auto; max-height: none; background: #191b19;
+  }
+  .school-cinema [data-school-place="classroom"] .walk-place__photo { --crop-ratio: .92; }
+  .school-cinema .walk-place__photo::after {
+    content: ""; position: absolute; pointer-events: none; z-index: 1;
+    inset: calc((100% - 100dvh) * var(--crop-ratio)) 0 auto; height: 100dvh;
+    background: linear-gradient(180deg, #090e12d9, #0e131523 23%, transparent 44%, #0d111440 58%, #101416dd 84%, #111617fa);
+  }
+  .school-cinema .walk-pin span {
+    inset-block-start: auto; bottom: 95%; max-width: none; padding: 5px 11px;
+    background: #171d1df0; color: var(--ink); font: 500 14px/1.55 var(--control-font);
+    box-shadow: 0 3px 14px #0003;
+  }
+  .school-cinema .walk-pin:is(:hover,:focus-visible) span { color: var(--brass); }
+  .school-cinema .walk-pin i { background: #ffe7ac; }
+  .school-cinema .school-walk:has(.walk-place) .walk-heading h2 {
+    grid-area: title; display: flex; align-items: center; gap: 14px; color: var(--brass);
+    margin-bottom: 8px; font: 600 clamp(15px, 1.2vw, 21px)/1.5 var(--control-font); letter-spacing: .12em;
+  }
+  .school-cinema .school-walk:has(.walk-place) .walk-heading h2::before { content: ""; width: 36px; height: 1px; background: currentColor; }
+  .school-cinema .walk-heading nav { grid-area: map; }
+  .school-cinema .walk-place__paths { grid-area: paths; border: 0; }
+  .school-cinema .walk-place__paths button { gap: 8px; }
+  .school-cinema .walk-place__notes > .walk-primary { grid-area: journal; }
+  .school-cinema .walk-companion button { grid-area: guide; }
+  .school-cinema .walk-place__caption,
+  .school-cinema .walk-quote, .school-cinema .walk-companion p {
+    grid-area: story; max-width: min(65vw, 42em); margin: 0 0 clamp(12px, 2.6vh, 36px);
+    color: var(--ink); font: 500 clamp(18px, 1.55vw, 29px)/1.6 var(--story-font); text-shadow: 0 2px 7px #000;
+  }
+  .school-cinema .walk-quote, .school-cinema .walk-companion p { grid-area: quote; color: #ffdfac; }
+  .school-cinema .walk-place__notes:has(.walk-companion p) .walk-quote { display: none; }
+  .school-cinema .walk-print {
+    position: absolute; right: var(--gutter); bottom: calc(var(--foot) + 3.4vh);
+    margin: 0; width: clamp(168px, 24vh, 274px); border: 0; background: #f0ecdf; box-shadow: 0 8px 26px #0008;
+  }
+  .school-cinema .walk-print:hover, .school-cinema .walk-print:focus-within { transform: rotate(0); }
+  .school-cinema .walk-print .school-journey__original-open img { max-height: 16vh; object-fit: cover; }
+  .school-cinema .walk-print figcaption { font-weight: 600; }
+
+  /* Keep the location and return actions in view while a document scrolls. */
+  .school-cinema .school-walk > :is(.walk-map,.walk-material,.t05-comparison,.walk-folio,.walk-talk) {
+    min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-color: #bfa88066 transparent;
+  }
+  .school-cinema .walk-map {
+    flex: 1; grid-template-columns: minmax(0, 1fr) minmax(180px, 21%); width: min(100%, 125vh);
+    margin-inline: auto; padding: 14px 0;
+  }
+  .school-cinema .walk-map__sheet {
+    width: min(100%, calc((100dvh - 200px) * 1.33)); padding: 0; background: none; border: 0;
+  }
+  .school-cinema .walk-map__sheet header { color: var(--secondary); }
+  .school-cinema .walk-map__sheet header span { color: var(--brass); font-size: 14px; }
+  .school-cinema .walk-map__plan { box-shadow: 0 10px 36px #0005; }
+  .school-cinema .walk-map__plan button {
+    min-height: 33px; border: 1px solid #f3e7c960; background: #172022ed; color: var(--ink);
+  }
+  .school-cinema .walk-map__rooms { gap: 9px; padding: 2vh 0; background: none; }
+  .school-cinema .walk-map__rooms button { padding: 5vh 0; color: var(--ink); background: #ffffff0b; border: 1px solid var(--hairline); }
+  .school-cinema .walk-map__rooms button[data-destination]:not(.walk-map__hall) {
+    position: relative; isolation: isolate; padding: 0; height: 22vh; border-radius: 0;
+    overflow: hidden; background: #141616; color: var(--ink); text-shadow: 0 1px 4px #000;
+  }
+  .school-cinema .walk-room-photo {
+    display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    z-index: -1; opacity: .46;
+  }
+  .school-cinema .walk-map__rooms button:is([aria-current],:hover:enabled,:focus-visible) .walk-room-photo { opacity: .8; }
+  .school-cinema .walk-map__rooms button[data-destination][aria-current]:not(.walk-map__hall) { border: 2px solid var(--brass); }
+  .school-cinema .walk-map__rooms .walk-map__hall { padding: 14px; border-inline: none; }
+  .school-cinema .walk-map__sheet button:is([aria-current="location"],:hover:enabled,:focus-visible) { color: #181911; background: var(--brass); }
+  .school-cinema .walk-map__legend { color: var(--secondary); font: 14px/1.6 var(--control-font); }
+  .school-cinema .walk-map__legend strong { font: 500 clamp(22px, 2vw, 34px)/1.6 var(--story-font); color: var(--ink); }
+  .school-cinema .walk-map__legend button::after { content: "   →"; }
+
+  .school-cinema .walk-material { flex: 1; display: flex; flex-direction: column; padding: 12px 0; }
+  .school-cinema .walk-material > article { margin: auto; width: min(100%, 1120px); }
+  .school-cinema .walk-next { margin: 6px 0 0; border-top: 1px solid var(--hairline); padding-top: 6px; }
+  .school-cinema .school-walk .school-journey__results-document { padding: 18px 0 0; background: none; border: 0; color: var(--ink); }
+  .school-cinema .school-walk .school-journey__results-original .school-journey__original-open img { max-height: 51vh; }
+  .school-cinema .school-walk .school-journey__results-copy .school-journey__source-line { color: var(--ink); font-size: clamp(20px, 1.9vw, 32px); }
+  .school-cinema .school-walk .school-journey__results-copy :is(ol,li) { color: var(--secondary); border-color: var(--hairline); }
+  .school-cinema .school-walk .school-journey__results-copy li strong { color: var(--ink); }
+  .school-cinema .school-walk .school-journey__results-copy li:last-child strong { color: var(--brass); }
+  .school-cinema .rank-trend { display: block; width: 100%; height: 14vh; stroke: var(--brass); fill: var(--brass); }
+  .school-cinema .walk-material .school-journey__original-open span { color: var(--brass); font-size: 13px; }
+  .school-cinema .walk-material figcaption { color: var(--secondary); font-size: 12px; text-align: center; }
+  .school-cinema .school-walk .walk-paper-fold { border-top: 1px dashed var(--hairline); padding-top: 8px; }
+  .school-cinema .school-journey__document-divider, .school-cinema .school-journey__source-line { color: var(--brass); font-size: 14px; }
+  .school-cinema .school-journey__document-divider::before, .school-cinema .school-journey__document-divider::after { background: var(--hairline); }
+  .school-cinema .school-journey__results-thanks { grid-template-columns: 1fr 1.7fr; }
+  .school-cinema .school-journey__thanks-original .school-journey__original-open img { height: 32vh; max-height: none; }
+  .school-cinema .school-journey__results-thanks blockquote { color: var(--ink); font-size: 20px; }
+  .school-cinema .school-journey__document-caveat { color: var(--secondary); border-color: var(--hairline); }
+  .school-cinema .school-journey__image-dialog { background: #171c1d; color: var(--ink); border-color: var(--hairline); accent-color: var(--brass); }
+  .school-cinema .school-journey__image-dialog::backdrop { background: #070909da; }
+  .school-cinema .school-journey__image-dialog > header button { border: 0; color: var(--brass); }
+  .school-cinema .school-journey__teacher-material blockquote { color: var(--ink); }
+  .school-cinema .walk-question { color: var(--secondary); }
+  .school-cinema .school-journey__notebook-paper { padding: 0; background: transparent; box-shadow: none; }
+  .school-cinema .school-journey__notebook-paper img { max-height: 60vh; }
+  .school-cinema .school-journey__notebook-copy :is(p,blockquote) { color: var(--ink); border-color: var(--hairline); }
+  .school-cinema .school-journey__notebook-detail figcaption { color: #433928; }
+
+  .school-cinema .walk-folio {
+    --walk-rule: #d1c7b3;
+    color: #242e2e; background: #f1eddf; padding: clamp(16px, 2vw, 32px); box-shadow: 0 12px 38px #0005;
+    margin: auto; width: min(100%, 1050px);
+  }
+  .school-cinema .walk-folio .walk-quote { color: #4f402b; text-shadow: none; }
+  .school-cinema .walk-folio .walk-folio__spread .walk-folio__clipping:not([aria-pressed=true]) { border-color: transparent; background: none; }
+  .school-cinema .walk-folio .walk-folio__spread button:is(:hover,:focus-visible) { background: #e3dbc2; }
+  .school-cinema .walk-folio :focus-visible { outline-color: #76552b; }
+  .school-cinema .school-walk .walk-folio .walk-primary:not(:disabled) {
+    background: #263432; color: #fff4df; padding-inline: 16px; border-radius: 0;
+  }
+  .school-cinema .school-walk .walk-folio .walk-primary:hover { background: #46544f; }
+  .school-cinema .walk-talk { margin: auto; align-items: center; }
+  .school-cinema .walk-talk figure { transform: rotate(-2deg); margin: 12px; color: #434135; background: #eee9da; }
+  .school-cinema .walk-talk .walk-place__paths { display: grid; gap: 0; }
+  .school-cinema .school-walk .walk-talk .walk-place__paths button {
+    white-space: normal; text-align: left; color: var(--ink); justify-content: start; gap: 10px;
+  }
+  .school-cinema .walk-talk .walk-place__paths button::before { content: "→"; color: var(--brass); }
+  .school-cinema .school-walk .walk-talk .walk-place__paths button[aria-pressed=true] { color: var(--brass); }
+  .school-cinema .walk-talk :is(.walk-talk__reply,.walk-talk__stay,small) { color: var(--secondary); }
+  .school-cinema .school-walk .walk-talk button.walk-talk__stay:not(:disabled) {
+    padding: 0; background: transparent; color: var(--secondary); box-shadow: none; border: 0;
+  }
+  .school-cinema .walk-talk :is(.walk-talk__stay,.walk-primary):hover { text-decoration: underline; text-underline-offset: 5px; }
+  .school-cinema .school-walk .school-journey__original button.school-journey__original-open:not(:disabled) {
+    background: transparent; box-shadow: none; border: none; padding: 0; border-radius: 0;
+  }
+  .school-cinema .walk-material .school-journey__original-open:hover span { text-decoration: underline; }
+  .school-cinema .school-journey__notebook-detail { width: min(36%, 19vh); transform: rotate(3deg); }
+  .school-cinema [data-school-step="teacher"] .school-setting { opacity: .21; filter: blur(3px); }
+
+  .school-cinema .school-walk .t05-comparison {
+    margin: auto; width: min(100%, 1050px); padding: 12px 0; background: none;
+    color: var(--ink); border: none; box-shadow: none;
+  }
+  .school-cinema .t05-comparison > header { border: 0; padding: 0; }
+  .school-cinema .t05-comparison > header button,
+  .school-cinema .t05-comparison__toolbar button:not(:disabled) {
+    border: none; background: transparent; color: var(--ink); border-radius: 0; padding-inline: 4px;
+  }
+  .school-cinema .t05-comparison .t05-comparison__toolbar button[aria-pressed=true],
+  .school-cinema .t05-comparison button:not(:disabled):hover { color: var(--brass); text-decoration: underline; text-underline-offset: 6px; }
+  .school-cinema .t05-comparison :is(.t05-comparison__toolbar,.t05-comparison__decision) { padding: 6px 0; border-color: var(--hairline); }
+  .school-cinema .t05-comparison :is(.t05-comparison__boundary,label,figcaption,.t05-comparison__decision p) {
+    color: var(--secondary); margin: 6px 0;
+  }
+  .school-cinema .t05-comparison .t05-comparison__side { margin: 10px auto; }
+  .school-cinema .t05-comparison .t05-comparison__side figure { padding: 0; background: none; }
+  .school-cinema .t05-comparison .t05-comparison__side figure > img { height: clamp(205px, 40vh, 450px); background: #080b0c52; }
+  .school-cinema .t05-comparison .t05-comparison__side figcaption { padding: 0; text-align: center; color: var(--secondary); }
+  .school-cinema .t05-comparison .t05-comparison__overlap { height: clamp(200px, 100vh - 440px, 490px); margin-top: 8px; background: #080b0c52; }
+  .school-cinema .t05-comparison .t05-comparison__decision button:not(:disabled) {
+    background: none; border: 0; color: var(--brass); padding: 0; box-shadow: none;
+  }
+  .school-cinema .walk-feedback { color: var(--brass); }
+}
