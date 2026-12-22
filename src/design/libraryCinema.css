@@ -256,4 +256,13 @@
 .library-cinema .act2-library__judgment-drawer .act2-tales__hypothesis-options button[data-inference-id]:is([aria-pressed=true],:hover:not(:disabled)) {
   color: #281909; border-left-color: #8b5726; background: #91622b21; font-weight: 600;
 }
+/* Feedback sits on paper even when the surrounding scene is dimmed. */
+.library-cinema .act2-library__excerpt-drawer .act2-library__excerpt-status {
+  color: #69401f; font-weight: 500; line-height: 1.5;
+}
+.library-cinema .act2-library__judgment-scroll { scrollbar-color: #996c41 #dbcfb9; }
+@media (max-height: 740px) {
+  .library-cinema .act2-library__judgment-drawer .act2-library__drawer-panel h2 { margin-block: 0 4px; }
+  .library-cinema .act2-library__judgment-drawer .act2-library__person-card dl { gap: 4px; }
+}
 }
