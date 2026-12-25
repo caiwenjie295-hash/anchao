@@ -133,6 +133,27 @@ describe('T07 archive investigation', () => {
     expect(flags().FLAG_A2_QIMING_LOCATION_INFERRED).not.toBe(true);
   });
 
+  it('captures from the timeline and restores keyboard focus through nested views', async () => {
+    await render();
+    await openVideo();
+    await seek(9000);
+    await press(query('.t07-finale__seek'), 's');
+    await click('.t07-finale__screenshot-zoom');
+    await press(query('.t07-finale__shot-dialog button'), 'Escape');
+    expect(document.activeElement).toBe(query('.t07-finale__screenshot-zoom'));
+    const compare = '[data-action-id="A2_T07_COMPARE_CAPTURE"]';
+    await click(compare);
+    await loadComparison();
+    await click('.t07-compare__text-button');
+    expect(document.activeElement).toBe(query('[data-feature]'));
+    await press(query('[data-feature]'), 'Escape');
+    expect(document.activeElement).toBe(query('.t07-compare__text-button'));
+    await press(query('.t07-compare__text-button'), 'Escape');
+    expect(document.activeElement).toBe(query(compare));
+    await press(query(compare), 'Escape');
+    expect(document.activeElement).toBe(query('.t07-finale__video-open'));
+  });
+
   it('captures ordinary and matching media at the native playback time and only shows one compare action', async () => {
     await render();
     const media = await openVideo();

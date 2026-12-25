@@ -1,0 +1,129 @@
+/* The archive is a document within the investigation desk. */
+.t07-archive-shell.scene-chrome {
+  --t07-bg: #171b1b;
+  --t07-line: #373f3e;
+  --t07-panel: #252b2b;
+  --t07-text: var(--ink);
+  --t07-muted: #b7bcb9;
+  --t07-mark: var(--brass);
+}
+.investigation-shell.scene-chrome.t07-archive-shell > .investigation-shell__scene {
+  display: flex;
+  flex-direction: column;
+  inset: calc(var(--head) + 50px) var(--gutter) 0;
+}
+.scene-chrome .t07-finale { font: 14px/1.55 var(--control-font); }
+.scene-chrome .t07-finale .t07-primary:not(:disabled) {
+  background: var(--brass);
+  border-color: transparent;
+  color: #211d17;
+  border-radius: 2px;
+}
+.scene-chrome .t07-finale .t07-primary:not(:disabled):hover { background: #f3d9ad; }
+.scene-chrome .t07-site {
+  --page: min(100% - 48px, 1200px, 160vh);
+  background: linear-gradient(#dee8f2, #f3f6f8 45%);
+}
+.scene-chrome .t07-site__head {
+  padding-inline: calc((100% - var(--page)) / 2);
+  justify-content: space-between;
+  border-bottom: 3px double #b6cbe3;
+}
+.scene-chrome .t07-site__wrap { width: var(--page); padding-block: 2vh; grid-template-columns: 15% 1fr; }
+.scene-chrome .t07-site__main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  column-gap: 24px;
+  padding: 1.8vh 20px;
+}
+.scene-chrome .t07-site__article { margin: 0; }
+.scene-chrome .t07-site__row { display: grid; }
+.scene-chrome .t07-site__row > :is(.t07-site__photo, .t07-site__cover) { width: 100%; }
+.scene-chrome .t07-site__cover .t07-frame { aspect-ratio: 4 / 3 !important; }
+.scene-chrome .t07-site__meta { display: flex; gap: 0 12px; flex-wrap: wrap; align-items: baseline; }
+.scene-chrome .t07-site__archive-note, .scene-chrome .t07-site__recap { grid-column: 1/-1; margin-top: 8px; }
+
+.scene-chrome .t07-desk__bar { padding: 0; min-height: 40px; border-block: 1px solid var(--t07-line); }
+.scene-chrome .t07-desk__bar h2 { font-weight: 500; letter-spacing: .1em; }
+.scene-chrome .t07-finale .t07-desk__bar button { color: var(--brass); }
+.scene-chrome .t07-player {
+  grid-template-columns: minmax(0,1fr) clamp(290px, 27vw, 470px);
+  grid-template-rows: minmax(0,1fr) auto auto;
+  gap: 6px 1.8vw;
+  padding-block: 10px;
+}
+/* A stable video plane while captured frames accumulate under the transcript. */
+.scene-chrome .t07-player__work { display: contents; }
+.scene-chrome .t07-player__picture { height: 100%; grid-column: 1; }
+.scene-chrome .t07-player__transport, .scene-chrome .t07-player__timeline { grid-column: 1; }
+.scene-chrome .t07-player__transcript { grid-area: 1 / 2 / 4; border: 0; }
+.scene-chrome .t07-player:has(.t07-finale__filmstrip-item) .t07-player__transcript { margin-bottom: 164px; }
+.scene-chrome .t07-player__tray {
+  grid-area: 1 / 2 / 4;
+  align-self: end;
+  min-height: 0;
+  padding: 10px 5px 5px;
+  border-top: 1px solid var(--t07-line);
+}
+.scene-chrome .t07-player__tray:has(p) { display: none; }
+.scene-chrome .t07-player__transcript h3 { padding: 0 0 8px; color: var(--brass); letter-spacing: .14em; }
+.scene-chrome .t07-player__lines { padding-inline: 4px; }
+.scene-chrome .t07-player__lines button { padding: 8px 12px; font-size: 14px; }
+.scene-chrome .t07-player__lines button[aria-current="true"] { border-color: transparent; border-left: 2px solid var(--brass); }
+.scene-chrome .t07-player time, .scene-chrome .t07-player__lines button[aria-current="true"] time { color: var(--brass); }
+.scene-chrome .t07-player__playhead { background: var(--brass); }
+.scene-chrome .t07-finale__filmstrip-item { flex-basis: 132px; }
+.scene-chrome .t07-finale__filmstrip-actions button { font-size: 13px; min-height: 36px; }
+.scene-chrome .t07-finale__filmstrip-select[aria-pressed="true"] { border-color: var(--brass); }
+.scene-chrome .t07-player__error, .scene-chrome .t07-player__error + button { grid-column: 1; }
+.scene-chrome .t07-player:has(.t07-player__error) .t07-player__picture { visibility: hidden; }
+
+.scene-chrome .t07-finale__compare-grid { width: min(100%, calc((100dvh - var(--head) - 245px) * 2.6667)); }
+.scene-chrome .t07-finale__compare-side .photo-viewport__frame { max-height: none; }
+.scene-chrome .t07-finale__compare-side[data-next="true"] figcaption,
+.scene-chrome .t07-compare__status { color: var(--brass); }
+.scene-chrome .t07-compare__status { text-align: center; font-size: 14px; }
+.scene-chrome .t07-finale__feature-choice { bottom: auto; top: 0; box-shadow: 0 12px 30px #0006; }
+.scene-chrome .t07-notebook { padding: 6px 0; font-size: 13px; }
+.scene-chrome .t07-notebook__title { font-weight: 500; letter-spacing: .1em; color: var(--brass); }
+.scene-chrome .t07-notebook__slot {
+  width: auto;
+  padding-inline: 14px;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--t07-line);
+  white-space: nowrap;
+}
+.scene-chrome .t07-notebook__conclusion { justify-content: end; }
+.scene-chrome .t07-notebook__conclusion button { white-space: nowrap; }
+.scene-chrome .t07-speech { position: static; order: -1; max-width: 36vw; }
+.scene-chrome .t07-speech:empty { display: none; }
+.scene-chrome .t07-speech__bubble { background: none; border: 0; padding: 0; color: var(--ink); }
+.scene-chrome .t07-speech__bubble strong { color: var(--brass); }
+.scene-chrome .t07-notebook:has(.t07-notebook__conclusion) :is(.t07-notebook__title, .t07-notebook__conclusion strong) { display: none; }
+
+.scene-chrome .t07-finale__outcomes {
+  display: grid;
+  width: min(100%, 1440px);
+  grid-template-columns: 44% 1fr;
+  grid-template-rows: auto auto minmax(0,1fr) auto;
+  gap: 10px 3vw;
+  min-height: 0;
+  flex: 1;
+  padding-block: 2vh;
+}
+.scene-chrome .t07-finale__outcomes > * { grid-column: 2; margin: 0; }
+.scene-chrome .t07-finale__outcomes .t07-finale__gear { grid-area: 1 / 1 / 5; align-self: center; width: 100%; }
+.scene-chrome .t07-finale__outcomes .t07-finale__conclusion { font: 500 clamp(19px, 1.5vw, 27px)/1.5 var(--story-font); }
+.scene-chrome .t07-finale__dialogue { overflow: auto; font-size: clamp(14px, 1.1vw, 18px); }
+.scene-chrome .t07-finale .t07-finale__dialogue li { padding: .75vh 0; }
+.scene-chrome .t07-finale__dialogue li strong { color: var(--brass); }
+.scene-chrome .t07-finale__outcomes button { justify-self: end; padding-inline: 26px; }
+
+/* The full-cover play hit target stays transparent on hover. */
+.scene-chrome .t07-finale .t07-site .t07-finale__video-open:hover:not(:disabled) { background: transparent; }
+.scene-chrome .t07-site__cover .t07-frame__retry { position: relative; z-index: 1; }
+@media (max-height: 680px) {
+  .scene-chrome .t07-finale__outcomes { gap: 5px 2vw; padding-block: 8px; grid-template-columns: 39% 1fr; }
+  .scene-chrome .t07-finale .t07-finale__dialogue li { padding-block: 3px; line-height: 1.45; }
+}

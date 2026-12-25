@@ -14,6 +14,7 @@ import { T07ArchiveComparison } from './T07ArchiveComparison';
 import { T07Crop, T07MatchReveal, T07SnapshotFlight, type EvidenceCrop } from './T07ArchiveMotion';
 import { t07ArchiveFlow } from './t07ArchiveFlow';
 import '../../act2/t07Finale.css';
+import '../../act2/t07Cinema.css';
 
 export const ACT2_T07_ENTRY_LABEL = act2T07.entryLabel;
 export const ACT2_T07_RESUME_LABEL = act2T07.resumeLabel;
@@ -31,6 +32,13 @@ export interface T07InvestigationProps { manager?: StateManager; onReturnToDeskt
 
 export function T07Investigation({ manager = defaultManager, onReturnToDesktop, onEnterAct3 }: T07InvestigationProps) {
   const state = useAppSelector(manager, selectAct2T07Snapshot, equalAct2T07Snapshot);
+  const [viewport] = useState(() => typeof window === 'undefined' ? undefined : window.matchMedia?.('(min-width: 960px) and (min-height: 630px)'));
+  const [wide, setWide] = useState(() => viewport?.matches ?? false);
+  useEffect(() => {
+    const resize = () => setWide(viewport?.matches ?? false);
+    viewport?.addEventListener?.('change', resize);
+    return () => viewport?.removeEventListener?.('change', resize);
+  }, [viewport]);
   const [flow, dispatch] = useReducer(t07ArchiveFlow, { screen: 'archive' });
   const [photoAvailable, setPhotoAvailable] = useState(false);
   const [selectedFrameId, setSelectedFrameId] = useState<string | undefined>();
@@ -53,6 +61,7 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
   const thumbTarget = useRef<HTMLButtonElement>(null);
   const evidenceTarget = useRef<HTMLSpanElement>(null);
   const tripAction = useRef<HTMLButtonElement>(null);
+  const focusAfterBack = useRef(false);
   const backToPhoto = useRef(false);
   const focusNotebook = useRef(false);
   const speechTimeout = useRef<number | undefined>(undefined);
@@ -142,8 +151,19 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
       tripAction.current.focus({ preventScroll: true });
       return;
     }
-    focusNotebook.current = false;
-    view.current?.querySelector<HTMLElement>('[data-view-focus]')?.focus({ preventScroll: true });
+    if (focusNotebook.current && page === 'archive') {
+      focusNotebook.current = false;
+      (photoMarkButton.current ?? photoArticle.current)?.focus();
+      return;
+    }
+    if (page === 'archive' && focusAfterBack.current) {
+      view.current?.querySelector<HTMLButtonElement>('.t07-finale__video-open')?.focus();
+    } else if (page === 'video' && focusAfterBack.current) {
+      view.current?.querySelector<HTMLButtonElement>('[data-action-id="A2_T07_COMPARE_CAPTURE"]')?.focus();
+    } else {
+      view.current?.querySelector<HTMLElement>('[data-view-focus]')?.focus({ preventScroll: true });
+    }
+    focusAfterBack.current = false;
   }, [page]);
 
   useEffect(() => {
@@ -161,6 +181,10 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
 
   useEffect(() => {
     if (enlargedFrame) shotDialog.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    else if (previousZoomTrigger.current) {
+      previousZoomTrigger.current.focus();
+      previousZoomTrigger.current = null;
+    }
   }, [enlargedFrame]);
 
   const toggleAmbience = () => {
@@ -257,7 +281,6 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
 
   const closeShot = () => {
     setEnlargedFrame(null);
-    previousZoomTrigger.current?.focus();
   };
 
   const proceedToAct3 = () => {
@@ -270,6 +293,8 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
 
   const back = () => {
     setSnapshotFlight(null);
+    focusAfterBack.current = page !== 'trip';
+    focusNotebook.current = page === 'trip';
     dispatch({ type: 'back' });
   };
 
@@ -278,8 +303,10 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
     magnification: comparison.matchAreas.exterior.magnification,
   };
 
-  return <InvestigationShell ariaLabel="第二幕启明旧站视频调查" className="investigation-shell--exploration t07-archive-shell"
-    photoStage actLabel="第二幕" locationLabel="旧资料对照" contextLabel="城东咖啡馆" objective={objective}
+  return <InvestigationShell ariaLabel="第二幕启明旧站视频调查" className={wide
+    ? 'investigation-shell--exploration t07-archive-shell scene-chrome scene-chrome--desk'
+    : 'investigation-shell--exploration t07-archive-shell'}
+    sceneDialogOpen={Boolean(enlargedFrame || finaleOpen)} photoStage={!wide} exitLabel={wide ? '返回桌面' : undefined} actLabel="第二幕" locationLabel="旧资料对照" contextLabel="城东咖啡馆" objective={objective}
     helpText="视频里按 S 可以截取。核对时可以点击照片，也可以用方向键和回车定位格子，或打开文字核对。"
     onExit={leaveInvestigation}>
     <section className="t07-finale" data-view={page} data-reduced-motion={reducedMotion || undefined} aria-label="第二幕宣传资料调查"
@@ -336,7 +363,7 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
 
         {page === 'video' && <div className="t07-desk">
           <header className="t07-desk__bar">
-            <button type="button" data-view-focus onClick={back}>← 返回旧站</button>
+            <button type="button" onClick={back}>← 返回旧站</button>
             <h2>创始人专访</h2><span>{interview.publisher}</span>
           </header>
           <T07ArchivePlayer manager={manager} initialTimeMs={resumedTime.current} frames={capturedFrames} capturedAt={t07.capturedAtMsByFrameId}
@@ -383,10 +410,19 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
           <strong>{inference.conclusion}</strong>
           {page !== 'trip' && <button ref={tripAction} type="button" className={page === 'archive' ? 't07-primary' : 't07-link'} data-action-id="A2_T07_CURRENT_TRIP_CONVERSATION" onClick={() => {
             setSnapshotFlight(null);
+            setSpeech(null);
             dispatch({ type: 'open-trip' });
           }}>和小月商量第二次进山</button>}
         </div>}
-        <details className="t07-notebook__settings">
+        <details className="t07-notebook__settings" onKeyDown={(event) => {
+          if (event.key === 'Escape' && event.currentTarget.open) {
+            event.stopPropagation();
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector('summary')?.focus();
+          }
+        }} onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }}>
           <summary aria-label="环境声设置">⋯</summary>
           <div><button type="button" aria-pressed={ambience} onClick={toggleAmbience}>{ambience ? '关闭环境声' : '开启环境声'}</button>
             <p role="status">{ambienceStatus}</p></div>

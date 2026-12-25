@@ -167,12 +167,16 @@ export function T07ArchivePlayer({
   const handleKeys = (event: KeyboardEvent<HTMLElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
     const target = event.target as HTMLElement;
-    if (target instanceof HTMLInputElement || target.isContentEditable) return;
+    if (target.isContentEditable) return;
     if (event.key.toLowerCase() === 's') { event.preventDefault(); capture(); }
-    if (event.key === ' ' && !target.closest('button, summary')) { event.preventDefault(); toggle(); }
+    if (event.key === ' ' && !target.closest('button, summary, input')) { event.preventDefault(); toggle(); }
   };
 
-  return <section className="t07-player" aria-label="采访视频工作台" onKeyDown={handleKeys} tabIndex={-1}>
+  useEffect(() => {
+    thumbTarget.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [selectedId, thumbTarget]);
+
+  return <section className="t07-player" data-view-focus aria-label="采访视频工作台" onKeyDown={handleKeys} tabIndex={-1}>
     <div className="t07-player__work">
       <div className="t07-player__picture" data-flash={flash > 0 ? flash % 2 : undefined}>
         {/* 更换顶部引入的采访片后，同步 data/act2_t07.json 中的片长、截图时间窗、缩略图与逐字稿。 */}
