@@ -1,3 +1,4 @@
+import { QimingNotes, useQimingDesk } from '../modules/browser/QimingNotes';
 import { useState } from 'react';
 import type { AppId, AppState } from '../core/types';
 import { getCurrentTaskGuide } from '../data/taskGuideData';
@@ -33,6 +34,9 @@ export function DesktopTaskCard({
   const expanded = expandedProp ?? uncontrolledExpanded;
   const [revealedHints, setRevealedHints] = useState<string[]>([]);
   const progressContext = useInvestigationProgress();
+  const qimingDesk = useQimingDesk(state);
+  if (qimingDesk) return <QimingNotes state={state} openBrowser={() => onOpenApp('browser')}
+    openProgress={showProgressTrigger ? progressContext?.openProgress : undefined} />;
   const legacyGuide = getCurrentTaskGuide(state);
   const pendingDeparture = state.game.phase === 'F' && !state.modules.scene.journeyStarted;
   if (!progressContext && !legacyGuide && !pendingDeparture) return null;

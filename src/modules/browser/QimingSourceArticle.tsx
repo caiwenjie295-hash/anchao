@@ -37,7 +37,7 @@ export function QimingSourceArticle({ page, identity, kind, actions, renderProfi
   const thread = kind === 'forum' ? qimingThread(page) : null;
   const section = kind === 'center' ? '学员案例' : kind === 'forum' ? (identity.board ?? '经历交流') : '地方新闻';
   return <div className={`qiming-source qiming-source--${kind}`}>
-    <div className="qiming-source__masthead">
+    <div className={`qiming-source__masthead${kind === 'center' ? ' qiming-masthead' : ''}`}>
       <strong>{identity.name}</strong>
       <span>{kind === 'center' ? '网站存档' : identity.host}</span>
     </div>

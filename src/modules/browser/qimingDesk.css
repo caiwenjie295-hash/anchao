@@ -1,0 +1,161 @@
+/* Qiming keeps a live desktop. The rail is mounted only on wide screens. */
+.desktop:has(.qiming-notes) {
+  --desk-ink: #f5f2e9;
+  --desk-dim: #c3c6c3;
+  --desk-gold: #ebc68c;
+  --desk-rule: #f0e6ce33;
+  --desk-song: "Songti SC", "STSong", SimSun, serif;
+  --desk-ui: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --desk-rail: clamp(264px, 25vw, 376px);
+}
+.desktop:has(.qiming-notes)::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, #10171988, #121719bf 60%, #111718ee),
+    #1d2222 url('../../assets/ux-investigation-20261014/IMG_A2_SCHOOL_CORRIDOR_001.webp') center / cover;
+}
+.desktop:has(.qiming-notes) .taskbar {
+  height: 64px; background: #14191afa; box-shadow: none; border-top: 1px solid var(--desk-rule);
+}
+.desktop:has(.qiming-notes) .taskbar__system { color: var(--desk-dim); font: 12px/1.4 var(--desk-ui); }
+.desktop:has(.qiming-notes) .taskbar__app:is(:hover,:focus-visible) { background: #ffffff1c; }
+.desktop:has(.qiming-notes) .taskbar__app::after { background: var(--desk-gold); }
+.desktop:has(.qiming-notes) .chapter-navigation--taskbar .chapter-navigation__trigger {
+  background: none; color: var(--desk-ink); border: none; box-shadow: none; font: 500 13px var(--desk-ui);
+}
+.desktop:has(.qiming-notes) .chapter-navigation--taskbar .chapter-navigation__trigger:hover { color: var(--desk-gold); }
+
+.qiming-notes {
+  position: absolute; top: 0; bottom: 64px; right: 0; width: var(--desk-rail);
+  z-index: 8000; display: flex; flex-direction: column; gap: clamp(18px, 3.8vh, 48px);
+  overflow: auto; scrollbar-color: #f3d89944 transparent;
+  padding: 12px clamp(18px, 2.1vw, 36px) clamp(22px, 4vh, 46px);
+  background: linear-gradient(180deg, #181e1fee, #171c1cbd 54%, #111617f5);
+  border-left: 1px solid var(--desk-rule); color: var(--desk-ink); font: 14px/1.65 var(--desk-ui);
+}
+.qiming-notes > header, .qiming-notes h2 {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0;
+}
+.qiming-notes > header {
+  border-bottom: 1px solid var(--desk-rule); padding: 0 0 9px; color: var(--desk-gold);
+  font-size: 13px; letter-spacing: .08em;
+}
+.desktop .qiming-notes header button, .desktop .qiming-notes .qiming-notes__resume {
+  min-height: 40px; background: none; border: 0; box-shadow: none; color: var(--desk-ink);
+  font: 13px/1.5 var(--desk-ui); cursor: pointer; padding: 0;
+}
+.desktop .qiming-notes button:is(:hover,:focus-visible) { color: var(--desk-gold); text-decoration: underline; text-underline-offset: 5px; }
+.qiming-notes button:focus-visible { outline: 2px solid var(--desk-gold); outline-offset: 4px; }
+.qiming-notes h2 { font: 500 clamp(21px, 1.75vw, 29px)/1.4 var(--desk-song); letter-spacing: .04em; }
+.qiming-notes h2 small { color: var(--desk-gold); font: 14px/1.5 Georgia, serif; font-variant-numeric: tabular-nums; }
+.qiming-notes ol { margin: 14px 0 0; padding: 0; list-style: none; }
+.qiming-notes li { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--desk-dim); }
+.qiming-notes li i {
+  width: 13px; height: 13px; display: grid; place-content: center; border: 1px solid currentColor;
+  border-radius: 50%; font: 13px/1 var(--desk-ui);
+}
+.qiming-notes li[data-complete=true] { color: var(--desk-gold); }
+.qiming-notes li[data-complete=true] i { border-color: transparent; }
+.desktop:has([data-qiming-person="huang"]) .qiming-notes [data-step="t06-huang"],
+.desktop:has([data-qiming-person="zhong"]) .qiming-notes [data-step="t06-zhong"],
+.qiming-notes li:only-child { color: var(--desk-ink); }
+.desktop:has([data-qiming-person="huang"]) .qiming-notes [data-step="t06-huang"][data-complete=false] i,
+.desktop:has([data-qiming-person="zhong"]) .qiming-notes [data-step="t06-zhong"][data-complete=false] i,
+.qiming-notes li:only-child i {
+  background: var(--desk-gold); border-color: var(--desk-gold); box-shadow: inset 0 0 0 3px #1b2020;
+}
+.desktop .qiming-notes .qiming-notes__resume { font-size: 15px; color: var(--desk-gold); }
+.qiming-notes__resume::after { content: "  →"; }
+.qiming-notes__source { margin: auto 0 0; }
+.desktop .qiming-notes .school-journey__original-open {
+  display: block; position: relative; overflow: visible; width: fit-content;
+  margin: 12px auto 26px; padding: 0; border: 0; background: none;
+  box-shadow: 0 12px 30px #0008; transform: rotate(-4deg); cursor: zoom-in;
+}
+.qiming-notes .school-journey__original-open img { width: auto; max-width: 100%; height: clamp(154px, 29vh, 335px); max-height: none; }
+.qiming-notes .school-journey__original-open span {
+  position: absolute; right: -8px; bottom: 10px; padding: 5px 10px;
+  font: 12px/1.45 var(--desk-ui); color: var(--desk-ink); background: #161a1bf2;
+}
+.qiming-notes .school-journey__original-open:is(:hover,:focus-visible) { transform: rotate(0); }
+.qiming-notes .school-journey__original-open:is(:hover,:focus-visible) span { color: var(--desk-gold); }
+.qiming-notes figcaption { border-top: 1px solid var(--desk-rule); padding-top: 14px; color: var(--desk-dim); font-size: 13px; }
+.qiming-notes blockquote { margin: 6px 0 0; color: var(--desk-ink); font: 500 clamp(16px, 1.2vw, 19px)/1.7 var(--desk-song); }
+.qiming-notes .school-journey__image-dialog { background: #171c1d; color: var(--desk-ink); border: 1px solid var(--desk-rule); accent-color: var(--desk-gold); }
+.qiming-notes .school-journey__image-dialog::backdrop { background: #080a0bda; }
+.qiming-notes .school-journey__image-dialog header button { color: var(--desk-gold); }
+
+/* Maximize fills the area to the left of the notes. Floating windows retain OS bounds. */
+.desktop:has(.qiming-notes) {
+  & .app-window--browser {
+    --cc-tabs: #13191b; --cc-chrome: #242c2e; --cc-field: #191f21;
+    --cc-line: var(--desk-rule); --cc-hover: #ffffff18;
+    color: var(--desk-ink); background: var(--cc-chrome); border: 1px solid var(--desk-rule);
+    box-shadow: 0 18px 52px #0006;
+  }
+  & .app-window--browser.app-window--maximized {
+    width: calc(100% - var(--desk-rail)) !important; border: 0; box-shadow: none;
+  }
+  & .app-window--browser .window-titlebar {
+    flex-basis: 38px; justify-content: space-between; background: var(--cc-tabs); color: var(--desk-ink);
+  }
+  & .app-window--browser.app-window--maximized .window-titlebar {
+    position: absolute; right: 0; top: 0; z-index: 4; height: 40px; padding: 0; border: none;
+  }
+  & .app-window--browser.app-window--maximized .window-titlebar__name { display: none; }
+  & .app-window--browser .window-controls { display: flex; gap: 0; margin: 0; align-items: center; }
+  & .app-window--browser .window-controls button {
+    position: relative; display: grid; place-content: center; width: 40px; height: 38px; min-height: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--desk-dim);
+  }
+  & .app-window--browser .window-controls button:hover { color: white; background: #ffffff19; }
+  & .app-window--browser .window-controls .window-controls__close:hover { background: #a24d3e; }
+  & .app-window--browser .window-controls button > * { display: none; }
+  & .app-window--browser .window-controls button::before { content: ""; width: 12px; height: 1px; background: currentColor; }
+  & .app-window--browser .window-controls button:nth-child(2)::before { height: 10px; background: transparent; border: 1px solid currentColor; }
+  & .app-window--maximized .window-controls button:nth-child(2)::before { box-shadow: 2px -2px var(--cc-tabs), 3px -3px currentColor; }
+  & .app-window--browser .window-controls button:last-child::before { transform: rotate(45deg); width: 15px; }
+  & .app-window--browser .window-controls button:last-child::after { content: ""; width: 15px; height: 1px; background: currentColor; transform: rotate(-45deg) translateY(-1px); }
+
+  & .app-window--maximized .browser-tabs { padding-right: 126px; }
+  & .browser-app .browser-tabs { height: 40px; flex-shrink: 0; padding-top: 2px; }
+  & .browser-app .browser-tab { color: var(--desk-dim); border-radius: 3px 3px 0 0; }
+  & .browser-app .browser-tab--active { color: var(--desk-ink); box-shadow: inset 0 2px var(--desk-gold); }
+  & .browser-app .chacha-favicon { background: transparent; color: var(--desk-gold); }
+  & .browser-app :is(.browser-toolbar,.browser-address,.browser-address input,.browser-toolbar__source,.browser-new-tab,.browser-tab__close,.browser-toolbar__nav button) {
+    color: var(--desk-dim);
+  }
+  & .browser-app .browser-toolbar { min-height: 42px; padding-block: 4px; }
+  & .browser-app .browser-address { min-height: 30px; border-radius: 3px; padding-inline: 12px; }
+  & .browser-app .browser-address:focus-within { background: #101416; box-shadow: inset 0 0 0 1px var(--desk-gold); }
+  & .browser-toolbar button:hover:not(:disabled) { background: #ffffff14; color: var(--desk-ink); }
+  & .browser-app .browser-qiming-toolbar {
+    align-items: center; flex-wrap: nowrap; gap: 8px;
+    min-height: 34px; padding: 0 clamp(16px, 3cqi, 48px); background: #202729; color: var(--desk-gold);
+    border-bottom: 1px solid var(--desk-rule); font: 500 13px/1.5 var(--desk-ui);
+  }
+  & .browser-app .browser-qiming-toolbar button:enabled {
+    width: auto;
+    min-height: 34px; padding: 0; background: none; color: var(--desk-ink); border: 0; box-shadow: none;
+  }
+  & .browser-qiming-toolbar button:enabled:hover { color: var(--desk-gold); text-decoration: underline; text-underline-offset: 5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qiming-notes .school-journey__original-open { transition: transform .22s ease; }
+}
+
+/* Chapter return buttons share the unused leading edge of the taskbar. */
+.desktop:has(.qiming-notes) .act2-t07-entry,
+body:has(.qiming-notes) .act2-experience--resume-school {
+  position: fixed; z-index: 9100; left: 22px; bottom: 10px; right: auto;
+}
+.desktop:has(.qiming-notes) .act2-t07-entry,
+body:has(.qiming-notes) .act2-experience--resume-school .act2-experience__continue {
+  background: transparent; padding: 0 6px; border: none; box-shadow: none; color: #ebc68c;
+  font-size: 14px; min-height: 44px;
+}
+.desktop:has(.qiming-notes) .act2-t07-entry:hover,
+body:has(.qiming-notes) .act2-experience--resume-school .act2-experience__continue:hover {
+  text-decoration: underline; text-underline-offset: 5px;
+}
+.desktop:has(.qiming-notes):has(.app-window--active [data-qiming-view="review"]) .act2-t07-entry { display: none; }
+.desktop:has(.qiming-notes) .browser-app .browser-home { min-height: 100%; padding-top: clamp(42px, 10vh, 100px); }

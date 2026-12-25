@@ -16,12 +16,13 @@ export function SearchGuidancePanel({ guidance, onSearch, className = '' }: { gu
   </aside>;
 }
 
-export function BrowserSearchResults({ query, stage, onOpen, onHome, searchBox }: {
+export function BrowserSearchResults({ query, stage, onOpen, onHome, searchBox, visitedPageIds }: {
   query: string;
   stage: Act2Stage | null;
   onOpen: (pageId: string) => void;
   onHome?: (revealSuggestions?: boolean) => void;
   searchBox?: ReactNode;
+  visitedPageIds?: readonly string[];
 }) {
   const { pages, unrelated } = searchPageResults(query, stage);
   const sourceCount = new Set(pages.map((page) => page.domain)).size;
@@ -38,7 +39,10 @@ export function BrowserSearchResults({ query, stage, onOpen, onHome, searchBox }
       {unrelated && <p className="chacha-results__notice" role="status">可能与你要找的内容无关</p>}
       {pages.length > 0 ? <ol className="browser-results__list">
         {pages.map((page) => <li key={page.id} className="chacha-result">
-          <div className="chacha-result__source">{siteIdentity(page).name}{page.publishedAt && <> · <time dateTime={page.publishedAt}>{page.publishedAt}</time></>}</div>
+          <div className="chacha-result__source">
+            {siteIdentity(page).name}{page.publishedAt && <> · <time dateTime={page.publishedAt}>{page.publishedAt}</time></>}
+            {visitedPageIds?.includes(page.id) && <span className="chacha-result__read">已浏览</span>}
+          </div>
           <a className="browser-result" href={`#record-${page.id}`} onClick={(event) => { event.preventDefault(); onOpen(page.id); }}>
             {page.headline}
           </a>

@@ -33,9 +33,17 @@ describe('BrowserApp T06 visibility gates', () => {
     await act(async () => result.click());
   };
   it('keeps the school search draft through a strict-mode window mount', async () => {
+    host.setAttribute('inert', '');
     requestBrowserSearch(manager, '启明 经历', true);
     await act(async () => root.render(<StrictMode><BrowserApp manager={manager} /></StrictMode>));
     expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('启明 经历');
+    expect(host.querySelector('.chacha-search__drop')).toBeNull();
+    await act(async () => {
+      // Simulate Chrome ignoring autoFocus on the unmounted scene's inert desktop.
+      host.querySelector<HTMLInputElement>('#browser-search')?.blur();
+      host.removeAttribute('inert');
+    });
+    expect(document.activeElement).toBe(host.querySelector('#browser-search'));
     expect(manager.getState().modules.browser.queryHistory).toEqual([]);
     await act(async () => { host.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
     expect(host.querySelector('.browser-results__summary h2')?.textContent).toBe('启明 经历');
@@ -102,6 +110,8 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(host.querySelector('.browser-toolbar__source')?.getAttribute('title')).toBe(`${siteIdentity(sourcePage).name} · ${sourcePage.headline}`);
     await click([...host.querySelectorAll('.browser-page__case-entry')].find((button) => button.textContent?.includes('钟子月')) ?? null);
     expect(host.querySelector('.browser-qiming-toolbar span')?.textContent).toBe('当前核对：钟子月');
+    expect(host.querySelector('[href="#record-PAGE_A2_T06_004"]')?.parentElement?.textContent).toContain('已浏览');
+    expect(host.querySelector('[href="#record-PAGE_A2_T06_009"]')?.parentElement?.textContent).not.toContain('已浏览');
     await openFollowupResult('钟子月');
     expect(manager.getState().modules.browser.visitedPageIds).toEqual(expect.arrayContaining(['PAGE_A2_T06_004', 'PAGE_A2_T06_009']));
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
@@ -111,6 +121,20 @@ describe('BrowserApp T06 visibility gates', () => {
     expect((document.activeElement as HTMLElement).textContent).toBe('钟子月材料');
     expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('offline://investigation/qiming');
 
+    await click(host.querySelector('.browser-tab__select[aria-current="page"]'));
+    expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
+    const escape = async (selector: string) => act(async () => {
+      host.querySelector(selector)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await escape('#browser-search');
+    expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('review');
+    await escape('[data-case-action="record"]');
+    expect(document.activeElement).toBe(host.querySelector('.qiming-source h1'));
+    expect(document.activeElement?.textContent).toContain('钟子月后续');
+    await click(host.querySelector('.browser-page__case-context-return'));
+    await click(host.querySelector('[aria-label="后退"]'));
+    expect(document.activeElement).toBe(host.querySelector('.qiming-source h1'));
+    await click(host.querySelector('.browser-page__case-context-return'));
     await click(host.querySelector('[data-case-action="overclaim"]'));
     expect(manager.getState().modules.act2Research.t06.reviewedCases).toEqual([]);
     expect(host.querySelector('.browser-case-review__feedback--error')?.textContent).toContain('它们还没有说明原因');
@@ -167,6 +191,8 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(host.querySelector('.browser-case-review__next p')?.textContent).toBe('之前的个案调查已经整理好；材料可以回看，也可以和小月继续核对资料。');
     expect(host.querySelector('.browser-case-review__next p')?.textContent).not.toContain('两名学员');
     expect(host.querySelector('.browser-case-review__next-step')?.textContent).not.toContain('钟子月');
+    expect(host.querySelector('[data-case-action="next-person"]')).toBeNull();
+    expect(host.textContent?.match(/之前的个案调查已经整理好/g)).toHaveLength(1);
   });
   it('offers a direct named-person path from the shared official page and keeps it on return', async () => {
     manager.enterAct2QimingResearch();
