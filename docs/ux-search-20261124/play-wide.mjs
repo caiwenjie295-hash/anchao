@@ -87,6 +87,18 @@ async function research(page, restore) {
     const item = document.querySelector('.browser-case-review__feedback');
     return item && item.getBoundingClientRect().bottom <= item.closest('.browser-qiming-workspace').getBoundingClientRect().bottom + 1;
   });
+  if (restore) {
+    await page.locator('.browser-new-tab').click();
+    await query.fill('启明 黄子山');
+    const tabs = page.locator('.browser-tab__select');
+    await tabs.first().click();
+    await page.locator('[data-qiming-view="review"][data-qiming-person="zhong"]').waitFor();
+    await tabs.last().click();
+    assert.equal(await query.inputValue(), '启明 黄子山');
+    await tabs.first().click();
+    await page.locator('.browser-tab__close').last().click();
+    await action('overclaim').focus();
+  }
   await page.keyboard.press('Escape');
   await expectFocus(page, '.qiming-source h1');
   await compare.click();

@@ -25,27 +25,44 @@ export { BrowserPageView } from './BrowserPageView';
 type View = ({ kind: 'home' } | { kind: 'results'; query: string } | { kind: 'page'; pageId: string }) & { casePerson?: QimingCaseId };
 const followupQuery = (person: QimingCaseId) => `启明 ${caseNames[person]}`;
 const isForumPage = (pageId: string) => pageId === 'PAGE_A2_T06_006' || pageId === 'PAGE_A2_T06_007';
-type Tab = { id: number; view: View; stack: View[]; stackIndex: number };
+// Review is a layer over the current source. A different tab can hold an
+// independent review or an unfinished query without changing this history.
+type Tab = {
+  id: number;
+  view: View;
+  stack: View[];
+  stackIndex: number;
+  review?: QimingCaseId;
+  draft: string | null;
+  revealSuggestions: boolean;
+};
+const blankTab = (id: number, review?: QimingCaseId): Tab => ({
+  id, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0,
+  review, draft: null, revealSuggestions: false,
+});
 const viewLabel = (view: View): string => view.kind === 'home' ? '新标签页' : view.kind === 'results' ? view.query : browserPageById.get(view.pageId)?.headline ?? '页面';
 
 export function BrowserApp({ manager = stateManager }: { manager?: StateManager }) {
   const state = useAppSelector(manager, selectBrowserSnapshot, equalBrowserSnapshot);
-  const [tabs, setTabs] = useState<Tab[]>([{ id: 1, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0 }]);
-  const [activeTabId, setActiveTabId] = useState(1);
-  // null means the address follows the active page; '' is an intentional empty edit.
-  const [draft, setDraft] = useState<string | null>(null);
-  const [revealSuggestions, setRevealSuggestions] = useState(false);
-  const [qimingView, setQimingView] = useState<'review' | 'browser'>('review');
-  const [focusedCase, setFocusedCase] = useState<QimingCaseId>(() => {
-    const saved = manager.getState().modules.act2Research.t06.reviewedCases;
-    return saved.some((item) => item.caseId === 'huang') && !saved.some((item) => item.caseId === 'zhong') ? 'zhong' : 'huang';
+  const stage = state.modules.act2Research.stage;
+  const [recentCase, setRecentCase] = useState<QimingCaseId>(() => {
+    const saved = state.modules.act2Research.t06.reviewedCases;
+    return saved.some(item => item.caseId === 'huang') && !saved.some(item => item.caseId === 'zhong') ? 'zhong' : 'huang';
   });
+  const [tabs, setTabs] = useState<Tab[]>(() => [blankTab(1, stage === 'qiming' ? recentCase : undefined)]);
+  const [activeTabId, setActiveTabId] = useState(1);
+  const activeTab = tabs.find(tab => tab.id === activeTabId) ?? tabs[0];
+  const { draft, revealSuggestions } = activeTab;
+  const qimingView = activeTab.review ? 'review' : 'browser';
+  const focusedCase = activeTab.review ?? activeTab.view.casePerson ?? recentCase;
+  const updateActive = (update: (tab: Tab) => Tab) => setTabs(current =>
+    current.map(tab => tab.id === activeTabId ? update(tab) : tab));
+  // null follows the address of the active page, while '' is an intentional edit.
+  const setDraft = (value: string) => updateActive(tab => ({ ...tab, draft: value }));
   const browserContentRef = useRef<HTMLDivElement>(null);
   const sourceFocus = useRef<'article' | 'results' | null>(null);
   const qimingWorkspaceRef = useRef<HTMLDivElement>(null);
   const searchRequestHandlerRef = useRef<(request: BrowserSearchRequest) => void>(() => undefined);
-  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
-  const stage = state.modules.act2Research.stage;
   const clueSearch = getFirstActClueSearch(manager.getState());
   const caseNamesKnown = state.modules.browser.visitedPageIds.includes('PAGE_A2_T06_004');
   const searchGuidance = getSearchGuidance(manager.getState());
@@ -72,13 +89,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     if (previousStage.current === stage) return;
     previousStage.current = stage;
     if (stage === 'qiming') return;
-    setDraft(null); setRevealSuggestions(false);
     setTabs((current) => current.map((tab) => {
       const stack = tab.stack.filter((view) => visibleView(view).kind !== 'home' || view.kind === 'home');
       const nextStack = stack.length ? stack : [{ kind: 'home' as const }];
       const safeView = visibleView(tab.view);
       const stackIndex = Math.max(0, nextStack.findIndex((view) => JSON.stringify(view) === JSON.stringify(safeView)));
-      return { ...tab, view: safeView, stack: nextStack, stackIndex };
+      return { ...tab, view: safeView, stack: nextStack, stackIndex, review: undefined, draft: null, revealSuggestions: false };
     }));
   }, [stage]);
   useLayoutEffect(() => {
@@ -96,16 +112,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
       }
     }
   }, [stage, qimingView, activeTabId, activeTab.stackIndex]);
-  const replaceActive = (nextView: View, push = true) => setTabs((current) => current.map((tab) => {
-    if (tab.id !== activeTabId) return tab;
-    const stack = push ? [...tab.stack.slice(0, tab.stackIndex + 1), nextView] : tab.stack;
-    return { ...tab, view: nextView, stack, stackIndex: push ? stack.length - 1 : tab.stackIndex };
-  }));
+  const visit = (view: View, draft: string | null = null, revealSuggestions = false) => updateActive(tab => {
+    const stack = [...tab.stack.slice(0, tab.stackIndex + 1), view];
+    return { ...tab, view, stack, stackIndex: stack.length - 1, review: undefined, draft, revealSuggestions };
+  });
   const startDraft = (value: string, casePerson?: QimingCaseId, reveal = false) => {
-    replaceActive({ kind: 'home', ...(casePerson ? { casePerson } : {}) });
-    setDraft(replaceLegacyCountyName(value));
-    setRevealSuggestions(reveal);
-    if (stage === 'qiming') setQimingView('browser');
+    visit({ kind: 'home', ...(casePerson ? { casePerson } : {}) }, replaceLegacyCountyName(value), reveal);
   };
   const submitSearch = (value: string, person = caseSearchPerson) => {
     const input = replaceLegacyCountyName(value).trim();
@@ -121,13 +133,10 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     const casePerson = currentStage === 'qiming' && caseNamesKnown ? namedPerson ?? person ?? focusedCase : undefined;
     const query = clueSearch || (qimingQuery && !caseNameShortcut) ? input : canonical ?? input;
     manager.recordBrowserSearch(query);
-    replaceActive({ kind: 'results', query, ...(casePerson ? { casePerson } : {}) });
-    setDraft(query);
-    setRevealSuggestions(false);
+    visit({ kind: 'results', query, ...(casePerson ? { casePerson } : {}) });
     if (currentStage === 'qiming') {
       sourceFocus.current = 'results';
-      setQimingView('browser');
-      if (casePerson) setFocusedCase(casePerson);
+      if (casePerson) setRecentCase(casePerson);
     }
   };
   searchRequestHandlerRef.current = (request) => {
@@ -135,20 +144,16 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     else submitSearch(request.query);
   };
   useEffect(() => subscribeToBrowserSearchRequest(manager, (request) => searchRequestHandlerRef.current(request)), [manager]);
-  const selectCase = (caseId: QimingCaseId) => {
-    setFocusedCase(caseId);
-    setTabs((current) => current.map((tab) => {
-      if (tab.id !== activeTabId || tab.view.kind !== 'page' || tab.view.pageId !== 'PAGE_A2_T06_004') return tab;
+  const focusCaseReview = (caseId: QimingCaseId) => {
+    setRecentCase(caseId);
+    updateActive(tab => {
+      const next = { ...tab, review: caseId, draft: null, revealSuggestions: false };
+      if (tab.view.kind !== 'page' || tab.view.pageId !== qimingOfficialPageId) return next;
       const view = { ...tab.view, casePerson: caseId };
       const stack = [...tab.stack];
       stack[tab.stackIndex] = view;
-      return { ...tab, view, stack };
-    }));
-  };
-  const focusCaseReview = (caseId: QimingCaseId) => {
-    selectCase(caseId);
-    setDraft(null);
-    setQimingView('review');
+      return { ...next, view, stack };
+    });
     requestAnimationFrame(() => {
       const workspace = qimingWorkspaceRef.current;
       if (!workspace || workspace.hidden) return;
@@ -169,18 +174,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     manager.recordBrowserPageVisit(pageId);
     if (stage === 'qiming') sourceFocus.current = 'article';
     const casePerson = person ?? caseForPage(pageId) ?? (isForumPage(pageId) ? caseSearchPerson : undefined);
-    replaceActive({ kind: 'page', pageId, ...(stage === 'qiming' && casePerson ? { casePerson } : {}) });
-    setDraft(null);
-    setRevealSuggestions(false);
-    if (stage === 'qiming') {
-      setQimingView('browser');
-      if (casePerson) setFocusedCase(casePerson);
-    }
+    visit({ kind: 'page', pageId, ...(stage === 'qiming' && casePerson ? { casePerson } : {}) });
+    if (stage === 'qiming' && casePerson) setRecentCase(casePerson);
   };
   const returnToSource = () => {
     sourceFocus.current = shownView.kind === 'page' ? 'article' : 'results';
-    setDraft(null);
-    setQimingView('browser');
+    updateActive(tab => ({ ...tab, review: undefined, draft: null }));
   };
   const navigate = (direction: -1 | 1) => {
     if (direction === -1 && inReview && shownView.kind !== 'home') {
@@ -190,12 +189,10 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     const nextIndex = activeTab.stackIndex + direction;
     if (nextIndex < 0 || nextIndex >= activeTab.stack.length) return;
     const nextView = visibleView(activeTab.stack[nextIndex]);
-    setTabs((current) => current.map((tab) => tab.id === activeTabId ? { ...tab, view: nextView, stackIndex: nextIndex } : tab));
-    setDraft(null);
+    updateActive(tab => ({ ...tab, view: nextView, stackIndex: nextIndex, review: undefined, draft: null, revealSuggestions: false }));
     if (stage === 'qiming') {
-      setQimingView('browser');
       if (nextView.kind !== 'home') sourceFocus.current = nextView.kind === 'page' ? 'article' : 'results';
-      if (nextView.casePerson) setFocusedCase(nextView.casePerson);
+      if (nextView.casePerson) setRecentCase(nextView.casePerson);
     }
     if (nextView.kind === 'page') manager.recordBrowserPageVisit(nextView.pageId);
   };
@@ -215,25 +212,21 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     }
     if (targetIndex >= 0) {
       const target = activeTab.stack[targetIndex];
-      setTabs((current) => current.map((tab) => tab.id === activeTabId ? { ...tab, view: visibleView(target), stackIndex: targetIndex } : tab));
-      setDraft(null);
+      updateActive(tab => ({ ...tab, view: visibleView(target), stackIndex: targetIndex, draft: null, revealSuggestions: false }));
       return;
     }
     startDraft('', undefined, true);
   };
   const newTab = () => {
     const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
-    setTabs((current) => [...current, { id, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0 }]);
+    setTabs(current => [...current, blankTab(id)]);
     setActiveTabId(id);
-    setDraft(null);
-    if (stage === 'qiming') setQimingView('browser');
   };
   const closeTab = (id: number) => {
-    if (tabs.length === 1) { replaceActive({ kind: 'home' }); setDraft(null); if (stage === 'qiming') setQimingView('browser'); return; }
-    const next = tabs.filter((tab) => tab.id !== id);
+    if (tabs.length === 1) { visit({ kind: 'home' }); return; }
+    const next = tabs.filter(tab => tab.id !== id);
     setTabs(next);
-    if (id === activeTabId) { setActiveTabId(next.at(-1)?.id ?? 1); setDraft(null); }
-    if (stage === 'qiming') setQimingView('browser');
+    if (id === activeTabId) setActiveTabId(next.at(-1)!.id);
   };
   const goHome = (reveal = false) => startDraft('', caseSearchPerson, reveal);
   const inReview = stage === 'qiming' && qimingView === 'review';
@@ -270,9 +263,9 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     data-qiming-view={stage === 'qiming' ? qimingView : 'none'}>
     <div className="browser-tabs" aria-label="浏览器标签页">
       <div className="browser-tabs__scroll">{tabs.map((tab) => {
-        const label = inReview && tab.id === activeTabId ? '实名材料核对' : viewLabel(visibleView(tab.view));
+        const label = stage === 'qiming' && tab.review ? '实名材料核对' : viewLabel(visibleView(tab.view));
         return <div key={tab.id} className={`browser-tab${tab.id === activeTabId ? ' browser-tab--active' : ''}`}>
-          <button type="button" className="browser-tab__select" onClick={() => { if (inReview && tab.id === activeTabId) return; setActiveTabId(tab.id); setDraft(null); setRevealSuggestions(false); if (stage === 'qiming') setQimingView('browser'); }} aria-current={tab.id === activeTabId ? 'page' : undefined}>
+          <button type="button" className="browser-tab__select" onClick={() => setActiveTabId(tab.id)} aria-current={tab.id === activeTabId ? 'page' : undefined}>
             <span className="chacha-favicon" aria-hidden="true">查</span><span className="chacha-tab-label">{label}</span>
           </button>
           <button type="button" className="browser-tab__close" onClick={() => closeTab(tab.id)} aria-label={`关闭 ${label}`}><BrowserIcon name="close" /></button>

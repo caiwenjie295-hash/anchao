@@ -97,6 +97,46 @@ describe('BrowserApp T06 visibility gates', () => {
     expect(host.querySelector('.browser-app')?.getAttribute('data-qiming-view')).toBe('browser');
     expect(host.querySelector('.browser-content')?.hasAttribute('hidden')).toBe(false);
   });
+  it('keeps the current review and unsubmitted queries separate across tabs', async () => {
+    manager.enterAct2QimingResearch();
+    await render();
+    const click = async (selector: string, index = 0) => act(async () => {
+      host.querySelectorAll<HTMLElement>(selector)[index].click();
+    });
+    await click('[data-case-action="open-official"]');
+    await click('.browser-page__case-entry', 1);
+    await openFollowupResult('钟子月');
+    await click('.browser-page__case-context-return');
+    await click('[data-case-action="overclaim"]');
+    await click('.browser-new-tab');
+    const history = [...manager.getState().modules.browser.queryHistory];
+    await act(async () => {
+      const field = host.querySelector<HTMLInputElement>('#browser-search')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, '启明 黄子山');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click('.browser-tab__select', 0);
+    const browser = host.querySelector<HTMLElement>('.browser-app')!;
+    expect(browser.dataset.qimingView).toBe('review');
+    expect(browser.dataset.qimingPerson).toBe('zhong');
+    expect(host.querySelector('.browser-case-review__feedback')).not.toBeNull();
+    await click('.browser-tab__select', 1);
+    expect(host.querySelector<HTMLInputElement>('#browser-search')?.value).toBe('启明 黄子山');
+    expect(manager.getState().modules.browser.queryHistory).toEqual(history);
+    await search('启明 黄子山');
+    await openFollowupResult('黄子山');
+    await click('.browser-page__case-context-return');
+    expect(browser.dataset.qimingPerson).toBe('huang');
+    expect(host.querySelector('.browser-case-review__feedback')).toBeNull();
+    await click('.browser-tab__select', 0);
+    await click('.browser-tab__close', 1);
+    expect(browser.dataset.qimingView).toBe('review');
+    expect(browser.dataset.qimingPerson).toBe('zhong');
+    expect(host.querySelector('.browser-case-review__feedback')).not.toBeNull();
+    await click('[aria-label="后退"]');
+    expect(host.querySelector('.qiming-source h1')?.textContent).toContain('钟子月后续');
+  });
+
   it('keeps the named case through source pages, resumes an unsupported finding and records in one step', async () => {
     manager.enterAct2QimingResearch();
     await render();
