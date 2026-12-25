@@ -1,3 +1,5 @@
+@import './qimingMasthead.css';
+
 /* The archive is a document within the investigation desk. */
 .t07-archive-shell.scene-chrome {
   --t07-bg: #171b1b;
@@ -22,18 +24,55 @@
 .scene-chrome .t07-finale .t07-primary:not(:disabled):hover { background: #f3d9ad; }
 .scene-chrome .t07-site {
   --page: min(100% - 48px, 1200px, 160vh);
-  background: linear-gradient(#dee8f2, #f3f6f8 45%);
+  --t07-site-blue: #285956;
+  color: #283532;
+  background: #efeee6;
 }
 .scene-chrome .t07-site__head {
   padding-inline: calc((100% - var(--page)) / 2);
+  min-height: 56px;
+  color: #fffbed;
+}
+.scene-chrome .t07-site__head nav span { color: #c0d0ca; }
+.scene-chrome .t07-site__head nav strong { text-decoration-color: #edcb90; }
+.scene-chrome .t07-site__sections {
+  border: 0;
+  background: none;
+  color: #626b66;
+}
+.scene-chrome .t07-site__sections > * { border-color: #d7d7ce; }
+.scene-chrome .t07-site__sections strong {
+  background: #dde4dc;
+  color: var(--t07-site-blue);
+  box-shadow: inset 3px 0 var(--t07-site-blue);
+}
+.scene-chrome .t07-site__article h2 {
+  display: flex;
   justify-content: space-between;
-  border-bottom: 3px double #b6cbe3;
+  align-items: baseline;
+  border-bottom: 1px solid #b4c0b6;
+  color: var(--t07-site-blue);
+  font: 700 17px/1.35 var(--story-font);
+}
+.t07-site__photo-hint { display: none; }
+.scene-chrome .t07-site__photo-hint {
+  display: inline;
+  color: #56635f;
+  font: 12px/1.4 var(--control-font);
+}
+.scene-chrome .t07-site__photo:focus-within .t07-finale__photo-confirm svg,
+.scene-chrome .t07-site__photo .t07-finale__photo-confirm[aria-pressed=true] svg {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+  background: #eeeaddd9;
 }
 .scene-chrome .t07-site__wrap { width: var(--page); padding-block: 2vh; grid-template-columns: 15% 1fr; }
 .scene-chrome .t07-site__main {
   display: grid;
   grid-template-columns: repeat(2, minmax(0,1fr));
   column-gap: 24px;
+  background: #fffef9;
+  border-color: #dad9ce;
   padding: 1.8vh 20px;
 }
 .scene-chrome .t07-site__article { margin: 0; }
@@ -54,7 +93,7 @@
 }
 /* A stable video plane while captured frames accumulate under the transcript. */
 .scene-chrome .t07-player__work { display: contents; }
-.scene-chrome .t07-player__picture { height: 100%; grid-column: 1; }
+.scene-chrome .t07-player__picture { height: 100%; grid-area: 1 / 1; }
 .scene-chrome .t07-player__transport, .scene-chrome .t07-player__timeline { grid-column: 1; }
 .scene-chrome .t07-player__transcript { grid-area: 1 / 2 / 4; border: 0; }
 .scene-chrome .t07-player:has(.t07-finale__filmstrip-item) .t07-player__transcript { margin-bottom: 164px; }
@@ -75,8 +114,25 @@
 .scene-chrome .t07-finale__filmstrip-item { flex-basis: 132px; }
 .scene-chrome .t07-finale__filmstrip-actions button { font-size: 13px; min-height: 36px; }
 .scene-chrome .t07-finale__filmstrip-select[aria-pressed="true"] { border-color: var(--brass); }
-.scene-chrome .t07-player__error, .scene-chrome .t07-player__error + button { grid-column: 1; }
-.scene-chrome .t07-player:has(.t07-player__error) .t07-player__picture { visibility: hidden; }
+/* Keep the retry action in the video plane. The ribbon and saved shots must not jump. */
+.scene-chrome .t07-player:has(.t07-player__error) .t07-player__picture { background: #101415; }
+.scene-chrome .t07-player:has(.t07-player__error) video { visibility: hidden; }
+.scene-chrome .t07-player__error, .scene-chrome .t07-player__error + button {
+  grid-area: 1 / 1;
+  place-self: center;
+  z-index: 1;
+}
+.scene-chrome .t07-player__error { margin-bottom: 70px; font: 500 18px/1.6 var(--story-font); }
+.scene-chrome .t07-player__error + button { margin-top: 34px; padding-inline: 24px; }
+.scene-chrome .t07-player__transcript .t07-player__lines button:disabled { opacity: 1; cursor: default; }
+.t07-player__jump-hint { display: none; }
+.scene-chrome .t07-player__transcript h3 { display: flex; justify-content: space-between; align-items: baseline; }
+.scene-chrome .t07-player__jump-hint {
+  display: inline;
+  color: var(--t07-muted);
+  font: 12px/1.5 var(--control-font);
+  letter-spacing: normal;
+}
 
 .scene-chrome .t07-finale__compare-grid { width: min(100%, calc((100dvh - var(--head) - 245px) * 2.6667)); }
 .scene-chrome .t07-finale__compare-side .photo-viewport__frame { max-height: none; }

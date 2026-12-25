@@ -95,10 +95,25 @@ export function T07ArchivePlayer({
     const pane = transcript.current;
     const line = activeLine.current;
     if (!pane || !line) return;
-    const top = line.offsetTop;
-    if (top < pane.scrollTop || top + line.offsetHeight > pane.scrollTop + pane.clientHeight) {
-      pane.scrollTo?.({ top: Math.max(0, top - 12), behavior: reducedMotion ? 'auto' : 'smooth' });
-    }
+    const reveal = (behavior: ScrollBehavior) => {
+      const top = line.offsetTop;
+      if (top < pane.scrollTop || top + line.offsetHeight > pane.scrollTop + pane.clientHeight) {
+        pane.scrollTo?.({ top: Math.max(0, top - 12), behavior });
+      }
+    };
+    reveal(reducedMotion ? 'auto' : 'smooth');
+
+    // The first screenshot opens the tray without advancing the video clock.
+    // Follow changes in available space, but leave manual scrolling alone.
+    if (typeof ResizeObserver === 'undefined') return;
+    let height = pane.clientHeight;
+    const observer = new ResizeObserver(() => {
+      if (height === pane.clientHeight) return;
+      height = pane.clientHeight;
+      reveal('auto');
+    });
+    observer.observe(pane);
+    return () => observer.disconnect();
   }, [currentSegment?.id, reducedMotion]);
 
   const pause = () => {
@@ -111,9 +126,12 @@ export function T07ArchivePlayer({
 
   const seek = (position: number) => {
     const element = media.current;
-    if (!element || failed || element.readyState < 1) return;
+    if (!element || failed) return;
+    // Returning from comparison remounts the video. A scrub before loadedmetadata
+    // must take precedence over the timestamp restored from the previous view.
+    startingPosition.current = position;
     pause();
-    if (element.currentTime !== position / 1000) {
+    if (element.readyState >= 1 && element.currentTime !== position / 1000) {
       setReady(false);
       element.currentTime = position / 1000;
     }
@@ -202,7 +220,7 @@ export function T07ArchivePlayer({
           {playing ? '暂停' : timeMs >= video.durationMs ? '重播' : '播放'}
         </button>
         <span className="t07-finale__clock">{formatMediaStamp(timeMs)} / {formatMediaStamp(video.durationMs)}</span>
-        <button type="button" className="t07-finale__capture t07-primary" onClick={capture} disabled={!canCapture}>
+        <button type="button" className="t07-finale__capture t07-primary" onClick={capture} aria-keyshortcuts="S" disabled={!canCapture}>
           {currentFrameSaved ? '已截取此画面' : <>截取画面 <kbd>S</kbd></>}
         </button>
       </div>
@@ -243,7 +261,8 @@ export function T07ArchivePlayer({
         })}
       </section>
       <p className={failed ? 't07-player__error' : 'sr-only'} role="status">{feedback}</p>
-      {failed && <button type="button" onClick={() => {
+      {failed && <button type="button" className="t07-primary" onClick={event => {
+        event.currentTarget.closest<HTMLElement>('.t07-player')?.focus({ preventScroll: true });
         setFeedback('');
         setFailed(false);
         startingPosition.current = timeMs;
@@ -252,9 +271,9 @@ export function T07ArchivePlayer({
     </div>
 
     <aside className="t07-player__transcript" aria-label="采访逐字稿">
-      <h3>逐字稿</h3>
+      <h3>逐字稿{!failed && <small className="t07-player__jump-hint">点击台词定位画面</small>}</h3>
       <div ref={transcript} className="t07-player__lines">
-        {video.segments.map((segment) => <button type="button" key={segment.id} ref={segment.id === currentSegment?.id ? activeLine : undefined}
+        {video.segments.map((segment) => <button type="button" key={segment.id} disabled={failed} ref={segment.id === currentSegment?.id ? activeLine : undefined}
           aria-current={segment.id === currentSegment?.id ? 'true' : undefined} onClick={() => seek(segment.startMs)}>
           <time>{formatMediaStamp(segment.startMs)}</time><span>{segment.line}</span>
         </button>)}

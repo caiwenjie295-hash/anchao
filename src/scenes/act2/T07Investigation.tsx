@@ -318,7 +318,7 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
       }}>
       <div className="t07-view" ref={view} inert={Boolean(enlargedFrame || finaleOpen) || undefined}>
         {page === 'archive' && <div className="t07-site">
-          <header className="t07-site__head">
+          <header className="t07-site__head qiming-masthead">
             <b>启明教育</b>
             <nav aria-label="启明旧站栏目"><span>首页</span><span>关于我们</span><strong aria-current="page">媒体报道</strong><span className="t07-unavailable">招聘信息（失效）</span></nav>
           </header>
@@ -328,12 +328,15 @@ export function T07Investigation({ manager = defaultManager, onReturnToDesktop, 
             </aside>
             <div className="t07-site__main">
               <article ref={photoArticle} tabIndex={-1} className="t07-site__article">
-                <h2>校门合影</h2>
+                <h2>校门合影{photoAvailable && <span className="t07-site__photo-hint">
+                  {photoConfirmed ? '✓ 已记录标记' : '在照片中查找标记'}
+                </span>}</h2>
                 <div className="t07-site__row">
                   <FrameVisual assetId={photo.imageId} altText={photo.altText} note={photo.placeholderNote}
                     className="t07-site__photo" onImageAvailabilityChange={setPhotoAvailable}>
                     <button ref={photoMarkButton} className="t07-finale__photo-confirm" type="button" aria-label="记录合影右下角的标记"
-                      aria-pressed={photoConfirmed} onClick={confirmPhoto}>
+                      aria-pressed={photoConfirmed} onClick={confirmPhoto} disabled={!photoAvailable}
+                      title={photoConfirmed ? '标记已记入调查笔记' : '记录合影中的标记'}>
                       <DoubleSSymbol className="t07-finale__photo-symbol" label="双 S" />
                     </button>
                   </FrameVisual>

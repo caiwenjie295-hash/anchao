@@ -169,6 +169,41 @@ describe('T07 archive investigation', () => {
     expect(flags().FLAG_A2_PROMO_VIDEO_WATCHED).not.toBe(true);
   });
 
+  it('honors a newer scrub while the comparison return is still loading', async () => {
+    await render();
+    await openVideo();
+    await captureAt(5100);
+    await click('[data-action-id="A2_T07_COMPARE_CAPTURE"]');
+    await click('.t07-compare__back');
+    const slider = query<HTMLInputElement>('.t07-finale__seek');
+    const media = query<HTMLVideoElement>('.t07-finale__screen');
+    expect(media.readyState).toBe(0);
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(slider, '9000');
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(query<HTMLButtonElement>('.t07-finale__capture').disabled).toBe(true);
+    await beginVideo(9000);
+    expect(research().playedSegmentIds).toEqual([]);
+    await press(slider, 's');
+    expect(research().capturedAtMsByFrameId).toMatchObject({ FRAME_A2_T07_001: 9000, FRAME_A2_T07_002: 5100 });
+  });
+
+  it('keeps the transcript readable and restores keyboard control when retrying the interview', async () => {
+    await render();
+    const video = await openVideo();
+    await seek(5100);
+    await act(async () => video.dispatchEvent(new Event('error')));
+    expect(query('.t07-player__error').textContent).toContain('暂时无法载入');
+    expect(query<HTMLButtonElement>('.t07-player__lines button').disabled).toBe(true);
+    expect(query('.t07-player__lines').textContent).toContain('00:08.8');
+    await click('.t07-player__error + button');
+    expect(document.activeElement).toBe(query('.t07-player'));
+    await act(async () => video.dispatchEvent(new Event('loadedmetadata')));
+    expect(video.currentTime).toBe(5.1);
+    expect(research().playedSegmentIds).toEqual([]);
+  });
+
   it('seeks on transcript choices and tracks only actual playback across the road and turn', async () => {
     await render();
     const media = await openVideo();
