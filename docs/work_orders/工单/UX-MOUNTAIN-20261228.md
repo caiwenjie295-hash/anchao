@@ -16,3 +16,9 @@
 ## 验收与报告
 
 Chrome 隔离试玩第二幕出发到第三幕、缩放、观察、特写焦点、路线、材料回看、阶段推进和后段纸片。覆盖短屏、常规及超宽视口、减弱动态。执行 `git diff --check`、`npm test -- --testTimeout=20000`、`npm run build`、`npm run build:offline`、`npm run test:offline`、`node scripts/release/verify-offline-package.mjs`、`npm run test:browser`。记录角色、变更路径、提交、实测结果、遗留和跨界请求。按用户要求暂不验窄屏，不作合并批准。
+
+## 试玩补充范围（同一主审，实施前冻结）
+
+第三幕宽屏按“返回桌面”后，桌面卡片仍指向已不在屏幕上的“继续探索”，只能绕到“调查进度”里续玩。允许同一写入者补改 `src/components/DesktopTaskCard.tsx` 与相邻的 `DesktopTaskCard.test.tsx`，仅在宽屏第三幕离开现场后显示续查入口和正确提示。复用只读 InvestigationProgressContext 的 onContinueInvestigation，不改 App、状态、持久化或进度抽屉。补验桌面一键续查、调查进度续查与已离开旧址时的入口。
+
+教室存在两条越过必需观察后无法返回的路线。宽屏展示层依据现有路径查询显示原因和主动观察入口，保留原 actionId，禁止修改底层条件和剧情数据。补验允许通行的可选观察和受阻入口。
