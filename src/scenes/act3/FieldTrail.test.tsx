@@ -89,6 +89,17 @@ describe('wide third-act investigation', () => {
     expect(current().currentLensId).toBe('LENS_A3_T02_' + to);
   });
 
+  it('keeps a later discovery out of the first route explanation', async () => {
+    await mount('T00', '001');
+    await click('.field-routes summary');
+    await click('[data-action-id="A3_T00_LEAVE_AND_CONTINUE"]');
+    const reason = get('.field-reason');
+    expect(reason.textContent).not.toMatch(/电缆|排水沟/);
+    expect(reason.querySelector('button')).toBeNull();
+    expect(current().inspectedClueIds).toEqual([]);
+    expect(get('.field-action--forward button').dataset.actionState).toBe('ready');
+  });
+
   it('allows optional observations to be skipped and keeps the short way back at the cave', async () => {
     await mount('T00', '006', ['CLUE_A3_T00_CABLE_BREAK']);
     expect(get('.field-action--back button').dataset.actionId).toBe('A3_ROUTE_T00_006_005');

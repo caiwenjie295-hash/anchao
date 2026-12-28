@@ -215,7 +215,9 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     const entry = hotspotByClue.get(clueId);
     if (!entry) return [];
     const path = safePathToMissingRequiredClue(clueId);
-    if (path === null) return [];
+    // Route explanations must not name evidence on a photograph the player
+    // has not reached. The ordinary forward action is still available.
+    if (path === null || (wide && path.length > 0 && !visitedLensIds.includes(entry.lensId))) return [];
     const label = hotspotLabel(entry.hotspot);
     return [{ id: clueId, label: canReopenApproachPhoto(path, visitedLensIds) ? `${entry.lensTitle} · ${label}` : label }];
   });
@@ -388,7 +390,9 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     showWordLists={stage === 'T05' && state.game.flags.FLAG_A3_13ACK_PAPER_FOUND === true}
     inspected={inspected} missing={missing} completedRequiredCount={completedRequiredCount}
     samePlaceCount={samePlaceLenses.length} samePlaceLensIndex={samePlaceLensIndex}
-    photoObservationNote={wide ? missingRequiredHint : photoObservationNote} hotspotRole={hotspotRole} hotspotLabel={hotspotLabel}
+    photoObservationNote={wide ? (pendingPhotoRequiredCount || pendingPhotoRouteOnlyCount
+      ? '用“定位”找到光圈，点击或按回车查看。'
+      : missingRequiredIds.length ? '本图没有遗漏的必需观察，可以沿路线继续寻找。' : '本段必需观察已齐。') : photoObservationNote} hotspotRole={hotspotRole} hotspotLabel={hotspotLabel}
     openRelatedMaterial={openRelatedMaterial} onLocate={locate} />;
   // The optional look back into the previous classroom isn't the final photo.
   const mainPath = doc.lenses.filter(item => item.id !== 'LENS_A3_T03_000');

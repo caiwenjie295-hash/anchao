@@ -46,6 +46,9 @@ export function FieldNotes({
   photoObservationNote, hotspotLabel, hotspotRole, openRelatedMaterial, onLocate,
 }: FieldNotesProps) {
   const observedPhotoHotspotCount = lens.hotspots.filter(item => inspected.includes(item.clueId)).length;
+  // Current clues are already listed above with a locate button. Don't stack
+  // anonymous placeholders for photographs that have not been seen.
+  const reviewable = wide ? missing.filter(item => !item.explanation) : missing;
   const comparison = <>
     {showWordLists && <details className="act3-investigation__paper-compare" name={wide ? 'act3-scene-notes' : undefined}>
       <summary>{wide ? '对照词表' : '打开两张词表'}</summary>
@@ -119,10 +122,10 @@ export function FieldNotes({
             })}
           </ul>
           <p className="act3-investigation__photo-observation-note">{photoObservationNote}</p>
-          {missing.length > 0 && <section className="act3-investigation__missing-required" aria-label="本阶段仍缺的必需观察">
-            <h2>本阶段仍缺的必需观察</h2>
+          {reviewable.length > 0 && <section className="act3-investigation__missing-required" aria-label="本阶段仍缺的必需观察">
+            <h2>{wide ? '可回看的照片' : '本阶段仍缺的必需观察'}</h2>
             <ul>
-              <MissingObservations items={missing} onReview={openRelatedMaterial} />
+              <MissingObservations items={reviewable} onReview={openRelatedMaterial} />
             </ul>
           </section>}
         </aside>

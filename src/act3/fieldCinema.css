@@ -287,7 +287,7 @@
   inset: auto 0 calc(100% + 1vh) auto; border-radius: 0; background: #121818dc;
   color: var(--ink); border: 0; border-top: 1px solid var(--brass); font-size: 14px; padding: 12px;
 }
-.field-cinema:has(.field-trail details[open], .field-reason) .act3-investigation__scene-caption { visibility: hidden; }
+.field-cinema:has(.field-trail details[name="act3-scene-notes"][open], .field-reason) .act3-investigation__scene-caption { visibility: hidden; }
 
 /* The desktop reuses the scene rail width so windows still fit beside it. */
 .desktop-task-card.desktop-task-card--field {

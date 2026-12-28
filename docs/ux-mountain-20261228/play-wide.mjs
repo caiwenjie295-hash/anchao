@@ -120,6 +120,7 @@ async function run(width, height, reduce, full) {
     await q(routes).click();
     await action('A3_T00_LEAVE_AND_CONTINUE');
     await wait('.field-reason');
+    assert.doesNotMatch(await q('.field-reason').innerText(), /电缆|排水沟/);
     await escape();
     assert.equal(await q('.field-reason').count(), 0);
     await escape();
@@ -205,7 +206,10 @@ async function run(width, height, reduce, full) {
             await q(dialog).waitFor({ state: 'hidden' });
             assert.ok(await button.evaluate(el => el === document.activeElement));
           }
+          await q('.act3-investigation__exterior-photo > summary').click();
+          await wait('.act3-investigation__exterior-photo img');
           await escape();
+          await wait('.act3-investigation__scene-caption');
           assert.equal(await q('.field-notes__count').innerText(), '0 / 1');
         }
         await assertFits('.field-trail');
