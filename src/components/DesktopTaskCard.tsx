@@ -4,6 +4,7 @@ import type { AppId, AppState } from '../core/types';
 import { getCurrentTaskGuide } from '../data/taskGuideData';
 import { getDesktopTaskPresentation } from '../data/investigationProgressData';
 import { getSearchGuidance } from '../data/searchGuidance';
+import { useWideInvestigation } from './investigation/useWideInvestigation';
 import { useInvestigationProgress } from './InvestigationProgressContext';
 
 export function DesktopTaskCard({
@@ -35,6 +36,22 @@ export function DesktopTaskCard({
   const [revealedHints, setRevealedHints] = useState<string[]>([]);
   const progressContext = useInvestigationProgress();
   const qimingDesk = useQimingDesk(state);
+  const fieldDesk = useWideInvestigation(state.modules.act3.stage !== 'inactive'
+    && state.modules.act4.stage === 'inactive' && !progressContext?.currentContentActive);
+  if (fieldDesk && progressContext?.onContinueInvestigation && !onResumeScene) {
+    const departed = state.game.flags.FLAG_A3_SITE_EXITED && state.game.flags.FLAG_A3_COMPLETE;
+    return <aside className={`desktop-task-card desktop-task-card--field ${className ?? ''}`} aria-label="第三幕调查">
+      <div className="desktop-task-card__heading">
+        <strong>第三幕 · {departed ? '离开旧址' : '现场调查'}</strong>
+        {showProgressTrigger && <button type="button" className="desktop-task-card__progress" aria-label="打开调查进度"
+          onClick={event => progressContext.openProgress(event.currentTarget)}>调查进度</button>}
+      </div>
+      <p>{departed ? '已经带回笔记，可以接着读了。' : progressContext.progress.currentObjective}</p>
+      <button type="button" className="desktop-task-card__resume" onClick={() => progressContext.onContinueInvestigation?.()}>
+        {departed ? '翻开笔记，继续调查' : '回到现场，继续调查'}<span aria-hidden="true">⟶</span>
+      </button>
+    </aside>;
+  }
   if (qimingDesk) return <QimingNotes state={state} openBrowser={() => onOpenApp('browser')}
     openProgress={showProgressTrigger ? progressContext?.openProgress : undefined} />;
   const legacyGuide = getCurrentTaskGuide(state);

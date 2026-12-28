@@ -23,6 +23,28 @@ describe('DesktopTaskCard', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([false, true])('resumes the third act from the desktop after leaving the site = %s', async departed => {
+    const state = createDefaultState();
+    state.game.act = 3;
+    state.game.phase = 'A3_T07';
+    state.modules.act3.stage = 'T07';
+    state.modules.act3.currentLensId = 'LENS_A3_T07_008';
+    state.game.flags.FLAG_A3_COMPLETE = departed;
+    state.game.flags.FLAG_A3_SITE_EXITED = departed;
+    const resume = vi.fn();
+    await act(async () => root.render(
+      <InvestigationProgressProvider state={state} onContinueInvestigation={resume}>
+        <DesktopTaskCard state={state} onOpenApp={vi.fn()} />
+      </InvestigationProgressProvider>,
+    ));
+    const button = container.querySelector<HTMLButtonElement>('.desktop-task-card__resume')!;
+    expect(button.textContent).toContain(departed ? '翻开笔记' : '回到现场');
+    expect(container.textContent).not.toContain('按底部');
+    expect(resume).not.toHaveBeenCalled();
+    await act(async () => button.click());
+    expect(resume).toHaveBeenCalledOnce();
+  });
+
   it('shows names only after reading the shared source and restores a minimized investigation', async () => {
     const state = createDefaultState();
     state.game.act = 2;
