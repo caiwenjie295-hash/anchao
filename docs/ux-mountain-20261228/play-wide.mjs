@@ -21,7 +21,7 @@ const record = '.act3-investigation__field-record > summary';
 const byAction = id => '[data-action-id="' + id + '"]';
 const byClue = id => '[data-clue-id="' + id + '"]';
 
-async function run(width, height, reduce, full) {
+async function run(width, height, reduce, full, direct = false) {
   const page = await browser.newPage({
     viewport: { width, height }, reducedMotion: reduce ? 'reduce' : 'no-preference',
     colorScheme: reduce ? 'dark' : 'light',
@@ -174,6 +174,37 @@ async function run(width, height, reduce, full) {
   let location = 'departure';
   try {
     await enter();
+    if (direct) {
+      // Walk with the primary control alone. An all-clues playthrough would
+      // miss a mandatory observation that was accidentally moved off this path.
+      const actions = new Set();
+      for (;;) {
+        await wait(forward);
+        const button = q(forward);
+        const actionId = await button.getAttribute('data-action-id');
+        assert.ok(actionId && !actions.has(actionId), 'Primary route stalled at ' + actionId);
+        actions.add(actionId);
+        assert.equal(await button.getAttribute('data-action-state'), 'ready');
+        const kind = await button.getAttribute('data-action-kind');
+        await q(scene + ' [data-clue-id]').first().waitFor();
+        if (kind === 'observe') {
+          await button.click();
+          await wait(dialog);
+          await escape();
+          await q(dialog).waitFor({ state: 'hidden' });
+          clues++;
+        } else {
+          await button.click();
+          if (kind === 'memory') break;
+          photos++;
+        }
+      }
+      await page.getByRole('button', { name: '翻开小 A 的笔记' }).waitFor();
+      assert.deepEqual([photos, clues], [58, 21]);
+      assert.deepEqual(errors, []);
+      console.log('PASS direct', width, height, photos, 'photos', clues, 'observations');
+      return;
+    }
     await testTools();
     for (const doc of documents) {
       for (const lens of doc.lenses) {
@@ -292,11 +323,15 @@ async function checkImageRecovery() {
 }
 
 try {
-  await checkImageRecovery();
-  await run(960, 630, true, true);
-  await run(1280, 720, false, true);
-  await run(1440, 900, false, false);
-  await run(1920, 810, true, true);
+  if (process.argv.includes('--direct')) {
+    await run(1440, 900, false, true, true);
+  } else {
+    await checkImageRecovery();
+    await run(960, 630, true, true);
+    await run(1280, 720, false, true);
+    await run(1440, 900, false, false);
+    await run(1920, 810, true, true);
+  }
 } finally {
   await browser.close();
 }
