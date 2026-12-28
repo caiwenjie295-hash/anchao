@@ -60,6 +60,15 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   // null follows the address of the active page, while '' is an intentional edit.
   const setDraft = (value: string) => updateActive(tab => ({ ...tab, draft: value }));
   const browserContentRef = useRef<HTMLDivElement>(null);
+  const activeTabButton = useRef<HTMLButtonElement>(null);
+  const pendingTabFocus = useRef<'tab' | 'search' | null>(null);
+  useLayoutEffect(() => {
+    const target = pendingTabFocus.current;
+    if (!target) return;
+    pendingTabFocus.current = null;
+    const field = target === 'search' && browserContentRef.current?.querySelector<HTMLInputElement>('#browser-search');
+    (field || activeTabButton.current)?.focus();
+  }, [tabs, activeTabId]);
   const sourceFocus = useRef<'article' | 'results' | null>(null);
   const qimingWorkspaceRef = useRef<HTMLDivElement>(null);
   const searchRequestHandlerRef = useRef<(request: BrowserSearchRequest) => void>(() => undefined);
@@ -218,11 +227,14 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     startDraft('', undefined, true);
   };
   const newTab = () => {
+    if (stage === 'qiming') pendingTabFocus.current = 'search';
     const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
     setTabs(current => [...current, blankTab(id)]);
     setActiveTabId(id);
   };
   const closeTab = (id: number) => {
+    // The close button disappears. Keep keyboard shortcuts inside the surviving tab.
+    if (stage === 'qiming') pendingTabFocus.current = tabs.length === 1 ? 'search' : 'tab';
     if (tabs.length === 1) { visit({ kind: 'home' }); return; }
     const next = tabs.filter(tab => tab.id !== id);
     setTabs(next);
@@ -263,9 +275,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     data-qiming-view={stage === 'qiming' ? qimingView : 'none'}>
     <div className="browser-tabs" aria-label="浏览器标签页">
       <div className="browser-tabs__scroll">{tabs.map((tab) => {
-        const label = stage === 'qiming' && tab.review ? '实名材料核对' : viewLabel(visibleView(tab.view));
+        const label = stage === 'qiming' && tab.review
+          ? caseNamesKnown ? `${caseNames[tab.review]} · 材料核对` : '实名材料核对'
+          : viewLabel(visibleView(tab.view));
         return <div key={tab.id} className={`browser-tab${tab.id === activeTabId ? ' browser-tab--active' : ''}`}>
-          <button type="button" className="browser-tab__select" onClick={() => setActiveTabId(tab.id)} aria-current={tab.id === activeTabId ? 'page' : undefined}>
+          <button type="button" className="browser-tab__select" ref={tab.id === activeTabId ? activeTabButton : undefined}
+            onClick={() => setActiveTabId(tab.id)} aria-current={tab.id === activeTabId ? 'page' : undefined}>
             <span className="chacha-favicon" aria-hidden="true">查</span><span className="chacha-tab-label">{label}</span>
           </button>
           <button type="button" className="browser-tab__close" onClick={() => closeTab(tab.id)} aria-label={`关闭 ${label}`}><BrowserIcon name="close" /></button>

@@ -109,6 +109,7 @@ describe('BrowserApp T06 visibility gates', () => {
     await click('.browser-page__case-context-return');
     await click('[data-case-action="overclaim"]');
     await click('.browser-new-tab');
+    expect(document.activeElement).toBe(host.querySelector('#browser-search'));
     const history = [...manager.getState().modules.browser.queryHistory];
     await act(async () => {
       const field = host.querySelector<HTMLInputElement>('#browser-search')!;
@@ -128,8 +129,11 @@ describe('BrowserApp T06 visibility gates', () => {
     await click('.browser-page__case-context-return');
     expect(browser.dataset.qimingPerson).toBe('huang');
     expect(host.querySelector('.browser-case-review__feedback')).toBeNull();
+    expect([...host.querySelectorAll('.chacha-tab-label')].map(node => node.textContent))
+      .toEqual(['钟子月 · 材料核对', '黄子山 · 材料核对']);
     await click('.browser-tab__select', 0);
     await click('.browser-tab__close', 1);
+    expect(document.activeElement).toBe(host.querySelector('.browser-tab__select'));
     expect(browser.dataset.qimingView).toBe('review');
     expect(browser.dataset.qimingPerson).toBe('zhong');
     expect(host.querySelector('.browser-case-review__feedback')).not.toBeNull();
@@ -145,6 +149,7 @@ describe('BrowserApp T06 visibility gates', () => {
       await act(async () => { (element as HTMLElement).click(); });
     };
     expect(host.querySelector('.browser-case-review__person-switcher')).toBeNull();
+    expect(host.querySelector('.chacha-tab-label')?.textContent).toBe('实名材料核对');
     await click(host.querySelector('[data-case-action="open-official"]'));
     const sourcePage = browserPageById.get('PAGE_A2_T06_004')!;
     expect(host.querySelector('.browser-toolbar__source')?.getAttribute('title')).toBe(`${siteIdentity(sourcePage).name} · ${sourcePage.headline}`);

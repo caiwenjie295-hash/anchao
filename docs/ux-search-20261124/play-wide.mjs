@@ -89,7 +89,8 @@ async function research(page, restore) {
   });
   if (restore) {
     await page.locator('.browser-new-tab').click();
-    await query.fill('启明 黄子山');
+    await expectFocus(page, '#browser-search');
+    await page.keyboard.insertText('启明 黄子山');
     const tabs = page.locator('.browser-tab__select');
     await tabs.first().click();
     await page.locator('[data-qiming-view="review"][data-qiming-person="zhong"]').waitFor();
@@ -97,7 +98,8 @@ async function research(page, restore) {
     assert.equal(await query.inputValue(), '启明 黄子山');
     await tabs.first().click();
     await page.locator('.browser-tab__close').last().click();
-    await action('overclaim').focus();
+    await expectFocus(page, '.browser-tab__select[aria-current="page"]');
+    assert.match(await tabs.first().innerText(), /钟子月/);
   }
   await page.keyboard.press('Escape');
   await expectFocus(page, '.qiming-source h1');
