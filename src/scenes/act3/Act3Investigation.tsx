@@ -360,7 +360,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   const locate = (clueId: string) => {
     const root = lensRef.current;
     const marker = root?.querySelector<HTMLElement>(`[data-clue-id="${clueId}"]`)
-      ?? root?.querySelectorAll<HTMLElement>('.photo-viewport__fallback button')[lens.hotspots.findIndex(item => item.clueId === clueId)];
+      ?? root?.querySelectorAll<HTMLElement>('.photo-viewport__fallback button:not(.photo-viewport__retry)')[lens.hotspots.findIndex(item => item.clueId === clueId)];
     if (!marker) return;
     marker.focus({ preventScroll: true });
     marker.classList.add('photo-viewport__marker--hinted');
@@ -442,6 +442,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
           if (useFullScene || useWidePhoto) setWideFailureAssetId(lens.assetId);
           else setOriginalFailureAssetId(lens.assetId);
         }} onImageRetry={() => {
+          if (wide) lensRef.current?.querySelector<HTMLElement>('.photo-viewport__frame')?.focus({ preventScroll: true });
           setWideFailureAssetId(null);
           setOriginalFailureAssetId(null);
           setPhotoRetry((attempt) => attempt + 1);

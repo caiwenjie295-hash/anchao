@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import type { InvestigationAction } from '../../components/investigation/types';
 
 // Use directions visible from the current photograph. Never name undiscovered evidence.
-const approachLabels: Record<string, string> = {
+const directionLabels: Record<string, string> = {
   LENS_A3_T00_002: '前往县城',
   LENS_A3_T00_003: '前往山脚',
   LENS_A3_T00_004: '沿坡上山',
@@ -19,10 +19,45 @@ const approachLabels: Record<string, string> = {
   LENS_A3_T01_004: '走到门边',
   LENS_A3_T01_005: '跟上小月',
   LENS_A3_T01_006: '进入操场',
+  LENS_A3_T02_002: '走到教室门口',
+  LENS_A3_T02_003: '走进教室',
+  LENS_A3_T02_004: '靠近黑板',
+  LENS_A3_T02_005: '抬头看看',
+  LENS_A3_T02_006: '回到走廊',
+  LENS_A3_T03_001: '沿走廊前行',
+  LENS_A3_T03_002: '走近房门',
+  LENS_A3_T03_003: '俯身查看',
+  LENS_A3_T03_004: '走到下一扇门',
+  LENS_A3_T03_005: '走到走廊尽头',
+  LENS_A3_T03_006: '沿楼梯下行',
+  LENS_A3_T04_002: '走进档案室',
+  LENS_A3_T04_003: '靠近书架',
+  LENS_A3_T04_004: '蹲下看看',
+  LENS_A3_T04_005: '凑近查看',
+  LENS_A3_T04_006: '回到走廊',
+  LENS_A3_T05_002: '走进广播室',
+  LENS_A3_T05_003: '走到桌边',
+  LENS_A3_T05_004: '蹲下看看',
+  LENS_A3_T05_005: '凑近查看',
+  LENS_A3_T05_006: '回到走廊',
+  LENS_A3_T06_002: '走进厨房',
+  LENS_A3_T06_003: '走到灶边',
+  LENS_A3_T06_004: '俯身查看',
+  LENS_A3_T06_005: '抬头看看',
+  LENS_A3_T06_006: '走到尽头',
+  LENS_A3_T06_007: '凑近查看',
+  LENS_A3_T06_008: '沿楼梯上行',
+  LENS_A3_T07_002: '走到拐角',
+  LENS_A3_T07_003: '靠近消防栓',
+  LENS_A3_T07_004: '转向小月',
+  LENS_A3_T07_005: '蹲下看看',
+  LENS_A3_T07_006: '靠近缝隙',
+  LENS_A3_T07_007: '凑近查看',
+  LENS_A3_T07_008: '走向出口',
 };
 
 function actionLabel(action: InvestigationAction) {
-  if (action.kind === 'move') return approachLabels[action.target ?? ''] ?? '继续前行';
+  if (action.kind === 'move') return directionLabels[action.target ?? ''] ?? '继续前行';
   if (action.kind === 'return') {
     if (action.target === 'LENS_A3_T03_000') return '回望教室';
     if (action.actionId === 'A3_ROUTE_T00_006_003') return '返回山脚';

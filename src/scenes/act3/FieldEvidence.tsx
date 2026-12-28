@@ -71,7 +71,16 @@ export function ClueDetailEvidence({ stage, hotspot, lens, sceneSrc, photoPoint 
     {oldGatePhoto && !failed && <PolaroidPhoto className="act3-investigation__detail-photo act3-investigation__old-gate" caption="旧宣传合影 · 校门与立柱">
       <img src={oldGatePhoto} alt="旧宣传合影上的铁门和两侧立柱" />
     </PolaroidPhoto>}
-    {failed && <div className="scene-clue-focus__image-fallback" role="status"><p>照片暂时无法显示，观察文字仍可阅读。</p>{(asset?.src || sceneSrc) && <button type="button" onClick={() => { setFailed(false); setRetry((attempt) => attempt + 1); }}>重试加载照片</button>}</div>}
+    {failed && <div className="scene-clue-focus__image-fallback" role="status">
+      <p>照片暂时无法显示，观察文字仍可阅读。</p>
+      {(asset?.src || sceneSrc) && <button type="button" onClick={event => {
+        // The retry control disappears on success. Keep Esc and Tab inside the dialog.
+        event.currentTarget.closest('[role="dialog"]')?.querySelector<HTMLButtonElement>('.investigation-detail__header button')
+          ?.focus({ preventScroll: true });
+        setFailed(false);
+        setRetry(attempt => attempt + 1);
+      }}>重试加载照片</button>}
+    </div>}
     {paper && <div className="act3-investigation__paper-transcript" aria-label={`${paper.title}纸片可辨文字`}>
       <h3>纸面文字</h3>
       <strong>{paper.title}</strong>
