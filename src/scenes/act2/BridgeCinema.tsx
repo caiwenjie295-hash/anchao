@@ -1,19 +1,8 @@
-import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { bridgeScene, type bridgeElders } from '../../data/act2BridgeData';
 import '../../act2/bridgeCinema.css';
 
-// Keep the same shell and controller when resizing. The chapter menu mounts into its header.
-export function useBridgeCinema() {
-  const [query] = useState(() => typeof window === 'undefined' ? undefined : window.matchMedia?.('(min-width: 960px) and (min-height: 630px)'));
-  return useSyncExternalStore(
-    (update) => {
-      query?.addEventListener?.('change', update);
-      return () => query?.removeEventListener?.('change', update);
-    },
-    () => query?.matches ?? false,
-    () => false,
-  );
-}
+export { useWideInvestigation as useBridgeCinema } from '../../components/investigation/useWideInvestigation';
 
 type Elder = typeof bridgeElders[number];
 

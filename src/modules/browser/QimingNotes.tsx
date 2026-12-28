@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useWideInvestigation } from '../../components/investigation/useWideInvestigation';
 import { assetLoader } from '../../core/assetLoader';
 import type { AppState } from '../../core/types';
 import { schoolHotspotById } from '../../data/act2SchoolData';
@@ -6,21 +6,11 @@ import { getDesktopTaskPresentation } from '../../data/investigationProgressData
 import { OriginalPhoto } from '../../scenes/act2/schoolJourney/SchoolMaterials';
 import './qimingDesk.css';
 
-const wideViewport = '(min-width: 960px) and (min-height: 630px)';
-const matches = () => window.matchMedia?.(wideViewport).matches ?? false;
-function subscribe(onChange: () => void) {
-  const media = window.matchMedia?.(wideViewport);
-  media?.addEventListener?.('change', onChange);
-  return () => media?.removeEventListener?.('change', onChange);
-}
-const noSubscription = () => () => {};
-const noMatch = () => false;
-
 export function useQimingDesk(state: AppState) {
   const stage = state.modules.act2Research.stage;
   const active = state.game.act === 2 && (stage === 'qiming' ||
     (stage === 'school' && state.game.flags.FLAG_A2_SS_MATCH_CONFIRMED === true && state.desktop.activeAppId === 'browser'));
-  return useSyncExternalStore(active ? subscribe : noSubscription, active ? matches : noMatch, noMatch);
+  return useWideInvestigation(active);
 }
 
 interface QimingNotesProps {

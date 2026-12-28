@@ -1,3 +1,4 @@
+import { useWideInvestigation } from '../../components/investigation/useWideInvestigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type MouseEvent } from 'react';
 import { DoubleSSymbol } from '../../components/DoubleSSymbol';
 import { InvestigationShell } from '../../components/investigation/InvestigationShell';
@@ -32,13 +33,7 @@ export interface T07InvestigationProps { manager?: StateManager; onReturnToDeskt
 
 export function T07Investigation({ manager = defaultManager, onReturnToDesktop, onEnterAct3 }: T07InvestigationProps) {
   const state = useAppSelector(manager, selectAct2T07Snapshot, equalAct2T07Snapshot);
-  const [viewport] = useState(() => typeof window === 'undefined' ? undefined : window.matchMedia?.('(min-width: 960px) and (min-height: 630px)'));
-  const [wide, setWide] = useState(() => viewport?.matches ?? false);
-  useEffect(() => {
-    const resize = () => setWide(viewport?.matches ?? false);
-    viewport?.addEventListener?.('change', resize);
-    return () => viewport?.removeEventListener?.('change', resize);
-  }, [viewport]);
+  const wide = useWideInvestigation();
   const [flow, dispatch] = useReducer(t07ArchiveFlow, { screen: 'archive' });
   const [photoAvailable, setPhotoAvailable] = useState(false);
   const [selectedFrameId, setSelectedFrameId] = useState<string | undefined>();
