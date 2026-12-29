@@ -1,3 +1,4 @@
+import { playSiteCue } from '../../../media/siteSound';
 import { useEffect, useRef, useState } from 'react';
 import type { StateManager } from '../../../core/stateManager';
 import type { Act3Lens } from '../../../core/types';
@@ -44,6 +45,10 @@ export function WalkScene({ manager, room, stage, found, onExit, fallback }: Pro
     setLow(false);
     setNotice('');
   });
+  const foot = Math.floor(hero.phase / 2);
+  useEffect(() => {
+    if (hero.moving && !detail && !low) playSiteCue(foot ? 'right' : 'left');
+  }, [foot, hero.moving, detail, low]);
   const spot = nearest(hero, spots(room, stage, found, low));
   const nearby = seeking && (spot?.action === 'low' || spot?.action === 5);
   const crouch = () => { stopWalking(); setLow(v => !v); setNotice(''); };
@@ -77,6 +82,7 @@ export function WalkScene({ manager, room, stage, found, onExit, fallback }: Pro
   function observe(number: number) {
     const lens = act3LensById(stage, 'LENS_A3_' + stage + '_00' + number);
     if (!lens || !manager.focusWalkLens(lens.id)) return;
+    playSiteCue(number === 7 || number === 6 && returning ? 'paper' : 'clue');
     setDetail(lens);
     if (lens.hotspots[0].clueId !== 'CLUE_A3_T07_XIAOYUE_MEMORY') manager.inspectAct3Clue(lens.hotspots[0].clueId);
   }
@@ -89,7 +95,10 @@ export function WalkScene({ manager, room, stage, found, onExit, fallback }: Pro
       setElapsed(t => Math.max(t, 14));
       return setNotice('站着看，锈迹遮住了箱子背面。');
     }
-    if (action !== 'exit') return manager.travelAct3(action);
+    if (action !== 'exit') {
+      if (manager.travelAct3(action) && (room === 'classroom' || action === 'classroom')) playSiteCue('door');
+      return;
+    }
     if (missing.length) return setNotice('小月　「教室里好像还有什么没看清。」');
     if (returning) {
       if (manager.focusWalkLens('LENS_A3_T07_008')) manager.leaveAct3Stage();
@@ -134,7 +143,7 @@ export function WalkScene({ manager, room, stage, found, onExit, fallback }: Pro
       </div>
       <header><div><small>第三幕　／　启明旧址　·　{returning ? '返程' : '初访'}</small><h1>{config.name}</h1></div>
         {hasBook && <button onClick={() => observe(7)}>翻看扉页</button>}
-        <button onClick={() => setDetail('notes')}>现场记录　{records.length}</button>
+        <button onClick={() => { playSiteCue('paper'); setDetail('notes'); }}>现场记录　{records.length}</button>
         <button onClick={onExit}>返回桌面</button></header>
       <footer>
         <span role="status">{notice || hint}</span>

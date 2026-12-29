@@ -1,3 +1,4 @@
+import { mountSiteSound } from '../../media/siteSound';
 import { walkRoom } from "../../core/domain/act3";
 import { WalkScene } from "./walk/WalkScene";
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
@@ -83,6 +84,7 @@ function observationRoleForClue(clueId: string, requiredClueIds: ReadonlySet<str
 export function Act3Investigation({ manager = defaultManager, onReturnToDesktop, onOpenAct4 }: Act3InvestigationProps) {
   const state = useAppSelector(manager, selectAct3Snapshot, equalAct3Snapshot);
   const stage = state.modules.act3.stage;
+  useEffect(mountSiteSound, []);
   const wide = useWideInvestigation();
   const [photoMode, setPhotoMode] = useState(false);
   const lensRef = useRef<HTMLDivElement>(null);
