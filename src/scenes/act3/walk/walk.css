@@ -1,0 +1,54 @@
+.walk {position:fixed;inset:0;z-index:160;display:grid;place-items:center;background:#090f10;color:#f8f3df;font:16px/1.6 system-ui;isolation:isolate}
+.walk-frame {position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;overflow:hidden;outline:none;container-type:inline-size}
+.walk-world,.walk-back,.walk-front,.walk-frame::after {position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.walk-world {cursor:crosshair;transition:transform .24s ease-out}
+.walk[data-act3-stage=T07] .walk-world {filter:brightness(.78) sepia(.15)}
+.walk-frame::after {content:"";pointer-events:none;background:linear-gradient(#071112c9,transparent 22%,transparent 78%,#071112d9),radial-gradient(ellipse,transparent 52%,#070e113d)}
+.walk-actor {position:absolute;aspect-ratio:300/362;transform:translate(-50%,-96%);pointer-events:none}
+.walk-actor::before {content:"";position:absolute;bottom:0;left:28%;height:9%;width:44%;background:radial-gradient(ellipse,#0a0907c9,transparent 70%)}
+.walk-body {position:absolute;inset:0;background:url('../../../assets/act3Walk/actors.png?no-inline') no-repeat;background-size:724% 200%;filter:drop-shadow(1px 2px 2px #10141259)}
+.walk-front {z-index:990;pointer-events:none;clip-path:polygon(0 0,12% 0,12% 100%,0 100%)}
+.walk[data-room=classroom] .walk-front {clip-path:polygon(0 0,19.4% 0,19.4% 64%,27.6% 58.5%,37% 62%,37% 67%,47% 69%,47.4% 64%,52% 64%,50% 73%,47% 86%,44% 100%,0 100%)}
+.walk[data-room=corner] .walk-front {z-index:780;clip-path:polygon(53% 0,78% 0,78% 76%,53% 68%)}
+.walk-destination {position:absolute;transform:translate(-50%,-50%) scaleY(.42);width:3.5%;aspect-ratio:1;border:2px solid #efe7c2;border-radius:100%;box-shadow:0 0 18px #fff8}
+.walk-frame header,.walk-frame footer {position:absolute;z-index:1;left:3%;right:3%;display:flex;gap:16px;align-items:center;text-shadow:0 2px 6px #000;pointer-events:none}
+.walk-frame header {top:4%;align-items:flex-start}
+.walk-frame header div {margin-right:auto}
+.walk-frame h1 {font:600 clamp(24px,2.1cqw,42px)/1.4 STSong,serif;letter-spacing:.1em;margin:4px 0}
+.walk-frame small {font-size:clamp(12px,1cqw,18px);letter-spacing:.1em}
+.walk-frame header small {color:#ebd2a4}
+.walk button {pointer-events:auto;cursor:pointer;color:#faf4df;background:#101c1dcc;border:1px solid #f6e8c54d;padding:9px 16px;border-radius:3px;font:inherit}
+.walk button:hover,.walk button:focus-visible {border-color:#efd093;color:#ffdb99}
+.walk-frame footer {bottom:3%;justify-content:space-between;font-size:clamp(14px,1.22cqw,22px)}
+.walk-frame footer small {opacity:.85}
+.walk-actions {position:absolute;bottom:165%;left:50%;transform:translateX(-50%);display:flex;gap:10px}
+.walk-actions button {background:#112124ed;border-color:#f1d095;box-shadow:0 5px 26px #0006}
+.walk-actions kbd {display:inline-block;margin-right:12px;background:#edd4a8;color:#182324;padding:1px 8px;border-radius:2px}
+.walk-evidence img {display:block;width:100%;height:min(46vh,560px);object-fit:contain}
+.walk-evidence,.walk-notes {max-width:760px;margin:auto;line-height:1.85}
+.walk-notes article+article {border-top:1px solid #92836855;padding-top:12px}
+@media(prefers-reduced-motion:reduce){.walk-world{transform:none!important;transition:none}}
+
+.walk-signal {position:absolute;pointer-events:none;z-index:998;transform:translate(-50%,-50%) scaleY(.36);border:2px solid #ffe5ab;border-radius:50%;width:6%;aspect-ratio:1;box-shadow:0 0 18px #f5cc8c88,inset 0 0 12px #f5cc8c55}
+.walk-front {transition:transform .32s ease-out}
+.walk .investigation-detail {width:min(760px,76vw);background:#122022fa;color:#ede7d9;border-color:#a49679;box-shadow:0 20px 70px #030909ab}
+.walk .investigation-detail__header {border-color:#ebd7ab33}
+.walk .investigation-detail__header h2 {font:600 22px/1.5 STSong,serif;color:#efdbb5}
+.walk .investigation-detail__content {color:#ebe6d9}
+.walk-evidence p {font-size:17px;letter-spacing:.03em;margin:16px 0 0}
+.walk-notes strong {color:#dfc397}
+@media(prefers-reduced-motion:reduce){.walk-front{transform:none!important;transition:none}}
+body:has(.walk) .chapter-navigation--scene {top:max(4vh,calc((100vh - 56.25vw)/2 + 2.25vw));bottom:auto;right:max(3vw,calc((100vw - 177.78vh)/2 + 5.33vh))}
+body:has(.walk) .chapter-navigation--scene .chapter-navigation__trigger {border-radius:3px;background:#101c1dcc;color:#faf4df;border:1px solid #f6e8c54d;font:16px/1.6 system-ui;padding:9px 16px}
+body:has(.walk) .chapter-navigation--scene .chapter-navigation__menu {top:calc(100% + 9px);bottom:auto}
+.walk-frame header {padding-right:114px}
+
+.walk-light {position:absolute;top:75%;left:45%;width:138%;height:26%;background:radial-gradient(ellipse closest-side,#fff6c46b,transparent);transform:rotate(-9deg);mix-blend-mode:screen}
+.walk[data-act3-stage=T02] .walk-light {animation:walk-glance 1.6s both}
+@keyframes walk-glance {0%,70%{opacity:.86}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.walk-light{animation:none!important}}
+
+.walk-body.walk-stride {inset:-2% auto auto 24%;width:52%;height:102%;background-image:url('../../../assets/act3Walk/steps.png?no-inline');background-size:711.111% 200%}
+.walk-board {overflow:hidden;aspect-ratio:2.6;max-width:100%;position:relative}
+.walk-board img {position:absolute;width:235%;height:auto;max-width:none;left:-77%;top:-52%}
+body:has(.walk .investigation-detail) .chapter-navigation--scene {visibility:hidden}

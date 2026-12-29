@@ -45,6 +45,10 @@ describe('wide third-act investigation', () => {
     state.modules.act3.inspectedClueIds = inspected;
     manager = new StateManager(new EventBus(), state);
     await act(async () => { root.render(<Act3Investigation manager={manager} />); });
+    if (stage === 'T02') {
+      expect(get('.walk').dataset.room).toBe('classroom');
+      await act(async () => { get('.walk-back').dispatchEvent(new Event('error')); });
+    }
     const image = get('.photo-viewport__plane img');
     Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
     await act(async () => { image.dispatchEvent(new Event('load')); });
@@ -72,7 +76,7 @@ describe('wide third-act investigation', () => {
   it.each([
     ['003', '004', 'CLUE_A3_T02_BLACKBOARD'],
     ['005', '006', 'CLUE_A3_T02_SLOGAN_SPEAKER'],
-  ])('does not strand a required classroom observation at %s', async (from, to, clue) => {
+  ])('keeps classroom observations reachable in the photo fallback at %s', async (from, to, clue) => {
     await mount('T02', from, from === '005' ? ['CLUE_A3_T02_BLACKBOARD'] : []);
     const move = `[data-action-id="A3_ROUTE_T02_${from}_${to}"]`;
     expect(get(move).dataset.actionState).toBe('blocked');

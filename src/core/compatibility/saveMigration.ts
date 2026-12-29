@@ -148,7 +148,8 @@ const safeAct3 = (candidate: unknown): Act3State => {
   const expectedFirstLensId = stage === 'inactive' ? null : `LENS_A3_${stage}_001`;
   const requestedCurrentId = typeof candidate.currentLensId === 'string' && candidate.currentLensId.length > 0 ? candidate.currentLensId : expectedFirstLensId;
   const currentLensId = stage === 'inactive' ? null : (requestedCurrentId && visitedLensIds.includes(requestedCurrentId) && act3LensById(stage, requestedCurrentId) ? requestedCurrentId : expectedFirstLensId);
-  return { stage, currentLensId, visitedLensIds, inspectedClueIds, confirmedFlagIds };
+  const returningClassroom = stage === 'T07' && currentLensId === 'LENS_A3_T07_001' && candidate.returningClassroom === true;
+  return { stage, currentLensId, visitedLensIds, inspectedClueIds, confirmedFlagIds, ...(returningClassroom ? { returningClassroom } : {}) };
 };
 
 const safeAct4 = (candidate: unknown, flags: AppState['game']['flags'], sourceSchemaVersion = 11): Act4State => {

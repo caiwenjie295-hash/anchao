@@ -1,3 +1,5 @@
+import { walkRoom } from "../../core/domain/act3";
+import { WalkScene } from "./walk/WalkScene";
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { StateManager, stateManager as defaultManager } from '../../core/stateManager';
@@ -82,6 +84,7 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
   const state = useAppSelector(manager, selectAct3Snapshot, equalAct3Snapshot);
   const stage = state.modules.act3.stage;
   const wide = useWideInvestigation();
+  const [photoMode, setPhotoMode] = useState(false);
   const lensRef = useRef<HTMLDivElement>(null);
   const [hotspotId, setHotspotId] = useState<string | null>(null);
   const [readNarrationLensIds, setReadNarrationLensIds] = useState<Set<string>>(() => new Set());
@@ -110,6 +113,10 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     </InvestigationShell>;
   }
 
+  if (wide && !photoMode && (stage === "T02" || stage === "T07") && !state.game.flags.FLAG_A3_SITE_EXITED) {
+    const room = walkRoom(state.modules.act3);
+    return <WalkScene key={stage + room} stage={stage} room={room} manager={manager} found={state.modules.act3.inspectedClueIds} onExit={onReturnToDesktop} fallback={() => setPhotoMode(true)} />;
+  }
   const doc = act3StageDoc(stage);
   const currentLensId = state.modules.act3.currentLensId;
   const lens: Act3Lens | null = currentLensId ? act3LensById(stage, currentLensId) : null;

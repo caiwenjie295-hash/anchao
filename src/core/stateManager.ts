@@ -1,7 +1,7 @@
 import { eventBus, type EventBus } from './eventBus';
 import type {
   Act2ActiveStage, Act2QimingCaseId, Act2QimingConclusionId, Act2QimingNicknameAssessment,
-  Act2SchoolEvidenceId, Act2SchoolInferenceId, Act4Stage, AppId, AppState, Bounds, GamePhase, HeibumuNamePart,
+  Act2SchoolEvidenceId, Act2SchoolInferenceId, Act4Stage, AppId, AppState, Bounds, GamePhase, HeibumuNamePart, WalkRoom,
 } from './types';
 import type { SaveImportResult, SaveRecoveryWriteOptions } from './saveManager';
 import type { SaveStoragePort } from './persistence/browserStorage';
@@ -309,7 +309,11 @@ export class StateManager {
     if (this.state.modules.act3.stage === 'T00') rememberChapterEntry(3, this.state, this.storage);
   }
 
-  /** 切换当前镜头；不允许跨 T。 */
+  /** 在一层相邻的可行走空间间移动。 */
+  travelAct3(room: WalkRoom): boolean { return this.apply(act3.travelAct3(this.state, room)); }
+
+  focusWalkLens(id: string): boolean { return this.apply(act3.focusWalkLens(this.state, id)); }
+
   enterAct3Lens(lensId: string): boolean { return this.apply(act3.enterAct3Lens(this.state, lensId)); }
 
   /** 检视线索；镜头与线索必须属于当前 T。 */
