@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { floors, followRoute, onFloor, route, scaleAt, walkStep, type Point, type Room } from './floor';
-import { rooms } from './rooms';
+import { followRoute, onFloor, route, scaleAt, walkStep, type Point, type Floor } from './floor';
+export type Positions = { start: Point; companion: Point; watch: Point };
 
 export type Actor = Point & { facing: 'left' | 'right' | 'back' | 'front'; moving: boolean; phase: number };
 const standing = (p: Point): Actor => ({ ...p, facing: 'back', moving: false, phase: 0 });
@@ -18,11 +18,9 @@ const controls = new Map([['w','up'],['arrowup','up'],['a','left'],['arrowleft',
   ['s','down'],['arrowdown','down'],['d','right'],['arrowright','right']]);
 
 // Mounted once per space. Only interaction events reach the persistent store.
-export function useMovement(room: Room, paused: boolean, memory: boolean, move: () => void) {
-  const config = rooms[room];
-  const floor = floors[room];
-  const [hero, setHero] = useState(() => standing(config.start));
-  const [friend, setFriend] = useState(() => standing(config.companion));
+export function useMovement(config: Positions, floor: Floor, paused: boolean, memory: boolean, move: () => void) {
+  const [hero, setHero] = useState(() => standing(onFloor(floor, config.start)));
+  const [friend, setFriend] = useState(() => standing(onFloor(floor, config.companion)));
   const [target, setTarget] = useState<Point>();
   const path = useRef<Point[]>([]);
   const heldKeys = useRef(new Set<string>());
@@ -85,7 +83,12 @@ export function useMovement(room: Room, paused: boolean, memory: boolean, move: 
       wait -= dt;
       if (wait > 0) return;
       if (!way.length && !memory && Math.hypot(next.x - f.x, next.y - f.y) < 55) {
-        destination = destination === config.watch ? config.companion : config.watch;
+        const side = next.x < 500 ? 1 : -1;
+        const options = [config.watch, config.companion,
+          onFloor(floor, { x: next.x + 118 * side, y: next.y - 58 }),
+          onFloor(floor, { x: next.x - 118 * side, y: next.y + 42 })];
+        destination = options.find(q => Math.hypot(q.x - next.x, q.y - next.y) > 103) ?? config.watch;
+        wait = 0.12;
         way = route(floor, f, destination);
       }
       current.friend = advance(f, followRoute(floor, f, way, dt * 0.78), scaleAt(floor, f.y));

@@ -17,7 +17,10 @@ export function spots(room: Room, stage: Visit, found: string[], low: boolean): 
   if (room === 'hall') {
     add('classroom', '走进教室', 301, 896, 115);
     add('corner', '前往走廊拐角', 510, 552, 65);
-    if (first) add(1, '观察走廊', 585, 688, 76);
+    if (first) {
+      add(1, '观察走廊', 585, 688, 76);
+      add(2, '看门上的班牌', 392, 786, 73);
+    } else add(1, '回望楼梯', 598, 724, 64);
   } else if (room === 'classroom') {
     add('hall', '回走廊', 711, 952, 92);
     if (first) {
@@ -30,6 +33,9 @@ export function spots(room: Room, stage: Visit, found: string[], low: boolean): 
       add('exit', '右转进入禁闭区', 900, 849, 116);
       add(6, '望向过道', 421, 731, 74);
     } else {
+      add(2, '看向拐角的窗户', 462, 794, 52);
+      add(3, '看看消防栓正面', 788, 882, 72);
+      if (act3RequiredClueIds(stage).every(id => found.includes(id))) add(8, '查看离开的路', 511, 926, 64);
       const order = act3RequiredClueIds(stage);
       const next = order.findIndex(id => !found.includes(id));
       add(4, next === 0 ? '和小月说话' : '重听小月的回忆', 552, 843, 95);
@@ -43,8 +49,8 @@ export function spots(room: Room, stage: Visit, found: string[], low: boolean): 
   return list;
 }
 
-export function nearest(p: Point, choices: Spot[]) {
-  let best: Spot | undefined;
+export function nearest<T extends Point & { radius: number }>(p: Point, choices: T[]) {
+  let best: T | undefined;
   let distance = Infinity;
   for (const spot of choices) {
     const d = Math.hypot(p.x - spot.x, (p.y - spot.y) * 1.16);

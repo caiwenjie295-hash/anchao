@@ -69,3 +69,17 @@ export function findAct3RoutePathToClue(
   }
   return null;
 }
+
+// The photo graph has one-way stretches. Recompute access from the chapter
+// entrance so revisiting an earlier room cannot accidentally open a shortcut.
+export function reachableWalkLenses(stage: AuthoredAct3Stage, found: string[]) {
+  const reachable = new Set([act3FirstLensId(stage)]);
+  for (const from of reachable) {
+    for (const { target } of act3LensById(stage, from)?.routes ?? []) {
+      if (!reachable.has(target) && getAct3RouteAvailability(stage, from, target, found).state === 'ready') {
+        reachable.add(target);
+      }
+    }
+  }
+  return reachable;
+}

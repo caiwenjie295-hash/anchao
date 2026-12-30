@@ -2,7 +2,7 @@
 // Each horizontal cut describes the accessible strip at the actor's feet.
 export type Point = { x: number; y: number };
 type Cut = readonly [depth: number, left: number, right: number];
-export type Floor = { horizon: number; cuts: readonly Cut[] };
+export type Floor = { horizon: number; cuts: readonly Cut[]; heights?: number[] };
 export const floors = {
   hall: { horizon: 419, cuts: [[548, 479, 550], [690, 391, 628], [954, 252, 775]] },
   classroom: { horizon: 425, cuts: [[712, 531, 894], [750, 536, 910], [810, 552, 921], [954, 543, 936]] },
@@ -22,6 +22,14 @@ export function onFloor({ cuts }: Floor, p: Point): Point {
 }
 
 export function scaleAt(floor: Floor, y: number) {
+  if (floor.heights) {
+    const { cuts, heights } = floor;
+    const last = cuts.length - 1;
+    const depth = clamp(y, cuts[0][0], cuts[last][0]);
+    const i = cuts.findIndex(([d], index) => index > 0 && d >= depth);
+    const t = (depth - cuts[i - 1][0]) / (cuts[i][0] - cuts[i - 1][0]);
+    return (heights[i - 1] * (1 - t) + heights[i] * t) / 590;
+  }
   return (y - floor.horizon) / (floor.cuts[floor.cuts.length - 1][0] - floor.horizon);
 }
 
@@ -63,5 +71,10 @@ export function followRoute(floor: Floor, from: Point, path: Point[], seconds: n
     path.shift();
     return next;
   }
-  return walkStep(floor, from, direction, seconds);
+  // Visibility was resolved by route(). Interpolate directly along this
+  // segment: keyboard wall rejection can otherwise stick on a steep bend.
+  const gain = stride(floor, from, seconds) / Math.hypot(direction.x, direction.y);
+  return onFloor(floor, {
+    x: from.x + direction.x * gain, y: from.y + direction.y * 0.85 * gain,
+  });
 }

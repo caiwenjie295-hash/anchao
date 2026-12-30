@@ -1,5 +1,6 @@
 import { mountSiteSound } from '../../media/siteSound';
 import { walkRoom } from "../../core/domain/act3";
+import { locationFor } from './walk/itinerary';
 import { WalkScene } from "./walk/WalkScene";
 import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { assetLoader } from '../../core/assetLoader';
@@ -115,9 +116,14 @@ export function Act3Investigation({ manager = defaultManager, onReturnToDesktop,
     </InvestigationShell>;
   }
 
-  if (wide && !photoMode && (stage === "T02" || stage === "T07") && !state.game.flags.FLAG_A3_SITE_EXITED) {
+  if (wide && !photoMode && !state.game.flags.FLAG_A3_SITE_EXITED) {
+    const location = locationFor(state.modules.act3);
     const room = walkRoom(state.modules.act3);
-    return <WalkScene key={stage + room} stage={stage} room={room} manager={manager} found={state.modules.act3.inspectedClueIds} onExit={onReturnToDesktop} fallback={() => setPhotoMode(true)} />;
+    if (location || stage === 'T02' || stage === 'T07') {
+      return <WalkScene key={stage + (location?.id ?? room)} stage={stage} room={room} location={location}
+        manager={manager} found={state.modules.act3.inspectedClueIds} onExit={onReturnToDesktop}
+        fallback={() => setPhotoMode(true)} />;
+    }
   }
   const doc = act3StageDoc(stage);
   const currentLensId = state.modules.act3.currentLensId;

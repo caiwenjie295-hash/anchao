@@ -1,0 +1,27 @@
+.act4-ending[role="dialog"] {
+  background: radial-gradient(ellipse at 50% 110%, #172529 0%, #080d0f 46%, #030506 90%);
+  color: #f6eddd; font-family: var(--font-reader, serif); padding-block: 80px 32px;
+}
+.act4-ending .act4-ending__tide {
+  display: flex; align-items: center; justify-content: center; gap: 20px;
+  margin-bottom: 20px; font-size: 1rem; letter-spacing: .55em; color: #c0aa85;
+}
+.act4-ending__tide::before, .act4-ending__tide::after {
+  content: ""; width: min(21vw, 105px); height: 1px;
+  background: linear-gradient(90deg, transparent, #a8977a);
+}
+.act4-ending__tide::after { transform: rotate(180deg); }
+.act4-ending .act4-ending__card h1 { font-weight: 400; letter-spacing: .14em; }
+.act4-ending .act4-ending__credits p { letter-spacing: .09em; font-size: 1rem; line-height: 1.7; color: #c5cecb; }
+.act4-ending .act4-ending__actions { font: 1rem/1.55 var(--font-ui,sans-serif); }
+.act4-ending .act4-ending__actions :is(button,a) {
+  border-radius: 2px; border: 1px solid #899599; color: #e2e9e9; background: transparent;
+}
+.act4-ending .act4-ending__actions :is(button,a):hover { color: #fff9e9; background: #324147; }
+.act4-ending .act4-ending__actions a { border-color: #d5c096; background: #dfc99f; color: #1c2829; }
+.act4-ending .act4-ending__actions a:hover { background: #f9e6be; color: #142123; }
+@media (max-height: 570px) {
+  .act4-ending .act4-ending__actions { margin-top: 18px; }
+  .act4-ending .act4-ending__card h1 { margin-bottom: 16px; font-size: 1.8rem; }
+  .act4-ending .act4-ending__tide { margin-bottom: 10px; }
+}

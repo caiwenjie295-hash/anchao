@@ -28,7 +28,7 @@ function assertLocalImage(value) {
   assert.match(path, /^assets\/.+\.(png|jpe?g|webp)$/i);
   assert.ok(filePaths.has(path), `Image missing from manifest: ${path}`);
 }
-async function assertLocalBackgroundMusic() {
+async function assertLocalBackgroundMusic(waitingForGesture = true) {
   const deadline = Date.now() + 2_000;
   let audio;
   while (Date.now() < deadline) {
@@ -47,11 +47,16 @@ async function assertLocalBackgroundMusic() {
   const url = new URL(audio.getAttribute('src'), dom.window.location.href);
   assert.equal(url.origin, 'https://anchao-offline.test');
   const path = decodeURIComponent(url.pathname.slice(1));
-  assert.match(path, /^assets\/.+\.ogg$/i);
+  const inAct3 = Boolean(dom.window.document.querySelector('.act3-investigation, .walk[data-act3-stage]'));
+  if (inAct3) {
+    assert.equal(path, 'assets/corridor.wav', 'Third-act investigation should use the corridor track');
+  } else {
+    assert.match(path, /^assets\/drmseq_06_High_Spires_loop(?:-[\w-]+)?\.ogg$/i, 'Other views should use the original background track');
+  }
   assert.ok(filePaths.has(path), `Background music missing from offline manifest: ${path}`);
   assert.equal(audio.loop, true, 'Background music should loop');
   assert.equal(audio.volume, 0.2, 'Background music should use the default volume');
-  assert.equal(audio.paused, true, 'Background music should wait for a user gesture');
+  if (waitingForGesture) assert.equal(audio.paused, true, 'Background music should wait for a user gesture');
 }
 const pages = JSON.parse(await readFile('data/browser_pages.json', 'utf8')).items;
 const imageAssets = JSON.parse(await readFile('data/images.json', 'utf8')).items;
@@ -180,8 +185,9 @@ async function click(selector) {
 }
 async function lastPage(blockId) {
   const blockSelector = `[data-block-id="${blockId}"]`;
-  const block = query(blockSelector);
-  for (let step = 0; step < 80; step += 1) {
+  // Entering the mailbox remounts the block. Resolve the live page on each beat.
+  for (let step = 0; step < 500; step += 1) {
+    const block = query(blockSelector);
     const pageControl = block.querySelector(':scope > .a4-reader__segment-pages');
     if (!pageControl) {
       const coverActionSelector = `[data-action-id*="OPEN_COVER_${blockId}_"]`;
@@ -192,7 +198,7 @@ async function lastPage(blockId) {
     const pageCount = Number(pageControl.getAttribute('data-page-count'));
     const activePage = Number(pageControl.getAttribute('data-active-page'));
     assert.ok(Number.isInteger(pageCount) && pageCount > 0 && Number.isInteger(activePage), `${blockId} should report its available page count`);
-    if (activePage >= pageCount) return;
+    if (activePage >= pageCount && !(Number(pageControl.dataset.beatIndex) + 1 < Number(pageControl.dataset.beatCount))) return;
     const nextPageSelector = `[data-action-id*="NEXT_PAGE_${blockId}_"]`;
     const nextPage = query(nextPageSelector);
     assert.equal(nextPage.disabled, false, `${blockId} should allow deliberate progression to its next page`);
@@ -202,7 +208,7 @@ async function lastPage(blockId) {
 }
 async function advanceReaderUntilBlock(blockId) {
   let previousActionId = '';
-  for (let step = 0; step < 20; step += 1) {
+  for (let step = 0; step < 500; step += 1) {
     if (document().querySelector(`[data-block-id="${blockId}"]`)) return;
     const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]');
     assert.ok(action, `reader should expose an action before revealing ${blockId}`);
@@ -783,6 +789,7 @@ async function investigateT07() {
   assert.equal(state().game.phase, 'A3_T00');
   assert.equal(state().modules.act3.stage, 'T00');
   assert.ok(query('.act3-investigation'), 'choosing the ending action enters the third-act site investigation');
+  await assertLocalBackgroundMusic(false);
 
   // 完成后重载：保留玩家已选择的第三幕入口状态。
   await mount(save());
@@ -794,9 +801,11 @@ async function investigateT07() {
 async function investigateAct3() {
   await click('.investigation-shell__exit');
   assert.equal(document().querySelector('.act3-investigation'), null);
+  await assertLocalBackgroundMusic(false);
   await openApp('调查');
   await click('.investigation-hub__continue');
   assert.ok(query('.act3-investigation'), 'continuing from the investigation hub resumes the active third-act site');
+  await assertLocalBackgroundMusic(false);
   assert.equal(state().game.phase, 'A3_T00');
   const stages = [['T00', t00Doc], ['T01', t01Doc], ['T02', t02Doc], ['T03', t03Doc], ['T04', t04Doc], ['T05', t05Doc], ['T06', t06Doc], ['T07', t07Doc]];
   const lensForClue = (doc, clueId) => doc.lenses.find((lens) => lens.hotspots.some((hotspot) => hotspot.clueId === clueId));
@@ -882,6 +891,8 @@ async function investigateAct3() {
   assert.ok(query('[data-action-id="A3_T07_OPEN_NOTEBOOK"]'), 'reload preserves the explicit fourth-act action');
   await click('[data-action-id="A3_T07_OPEN_NOTEBOOK"]');
   assert.equal(state().modules.act4.stage, 'T01');
+  assert.equal(document().querySelector('.act3-investigation, .walk[data-act3-stage]'), null);
+  await assertLocalBackgroundMusic(false);
 }
 
 async function investigateAct4() {
@@ -917,7 +928,7 @@ async function investigateAct4() {
       await click('.a4-private-blog__closing button');
       completed = true;
     } else {
-      for (let step = 0; step < 80; step += 1) {
+      for (let step = 0; step < 500; step += 1) {
         const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]')
           ?? document().querySelector('[data-action-id="A4_T09_CONTINUE_READING"]');
         assert.ok(action, `${stage} should expose its next page or a narrative action`);

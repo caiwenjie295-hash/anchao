@@ -1,6 +1,6 @@
 import { act3FirstLensId, act3LensById, act3RequiredClueIds, ACT3_STAGE_COMPLETION_FLAG, ACT3_STAGE_GATE_FLAG, ACT3_STAGE_NEXT } from '../../data/act3Data';
 import type { Act3State, WalkRoom, AppState, GamePhase } from '../types';
-import { getAct3RouteAvailability } from '../../story/investigation/act3RoutePolicy';
+import { getAct3RouteAvailability, reachableWalkLenses } from '../../story/investigation/act3RoutePolicy';
 import { addNotepadAutoEntry, setFlag } from './applications';
 import { domainChange, noDomainChange, type DomainTransition } from './transitions';
 import { domainPlan, type DomainPlan } from './plans';
@@ -63,7 +63,11 @@ export function travelAct3(state: AppState, room: WalkRoom): DomainTransition<bo
 export function focusWalkLens(state: AppState, id: string): DomainTransition<boolean> {
   const progress = state.modules.act3;
   const { stage, inspectedClueIds } = progress;
-  if ((stage !== 'T02' && stage !== 'T07') || state.game.flags.FLAG_A3_SITE_EXITED) return noDomainChange(state, false);
+  if (stage === 'inactive' || state.game.flags.FLAG_A3_SITE_EXITED) return noDomainChange(state, false);
+  if (stage !== 'T02' && stage !== 'T07') {
+    return reachableWalkLenses(stage, inspectedClueIds).has(id)
+      ? recordLens(state, id) : noDomainChange(state, false);
+  }
   const lens = act3LensById(stage, id);
   if (!lens || walkRoom(progress) !== walkRoom({ stage, currentLensId: id })) return noDomainChange(state, false);
   if (stage === 'T07') {

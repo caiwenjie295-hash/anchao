@@ -1,3 +1,4 @@
+import { readCurrentPage } from './cinema/readCurrentPage.testHelper';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -156,7 +157,7 @@ describe('Act4 reading experience', () => {
       const archivePages = act4ReaderTextPages('T08', archiveBlock.id, archiveBlock.paragraphs, true).filter((item) => item.role === 'page' || item.role === 'whole');
       const archiveTargetPage = archivePages.findIndex((page) => archiveParagraphIndex >= page.from && archiveParagraphIndex < page.to) + 1;
       await selectPage(host, 'T08_ARCHIVE', archiveTargetPage);
-      expect(paragraphsInBlock(host, 'T08_ARCHIVE').join('')).toContain(archiveTarget);
+      expect((await readCurrentPage(host, 'T08_ARCHIVE')).join('')).toContain(archiveTarget);
       await selectLastPage(host, 'T08_ARCHIVE');
       await advanceReaderUntilBlock(host, 'T08_KITCHEN_ESCAPE');
       const kitchenBlock = act4NarrativeSections.find((section) => section.stage === 'T08')!.blocks.find((block) => block.id === 'T08_KITCHEN_ESCAPE')!;
@@ -335,7 +336,7 @@ describe('Act4 reading experience', () => {
       expect(pageCount).toBeGreaterThan(5);
       for (let page = 1; page <= pageCount; page += 1) {
         await selectPage(host, 'T05_ORIGINAL', page);
-        allPages.push(...paragraphsInBlock(host, 'T05_ORIGINAL'));
+        allPages.push(...await readCurrentPage(host, 'T05_ORIGINAL'));
       }
       expect(allPages).toEqual(block.paragraphs);
     } finally {
@@ -387,6 +388,7 @@ describe('Act4 reading experience', () => {
       await selectPage(host, 'T05_ORIGINAL', birthdayPage, false);
       expect(host.querySelector('.a4-reader__inline-art')?.getAttribute('data-illustration-id')).toBe('IMG_A4_T05_003');
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const birthdayRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(birthdayRecap.open).toBe(false);
       expect(birthdayRecap.querySelector('summary')?.textContent).toBe('当前阅读页回顾');
@@ -399,6 +401,7 @@ describe('Act4 reading experience', () => {
       await selectPage(host, 'T05_ORIGINAL', dinnerPage, false);
       expect(host.querySelector('.a4-reader__inline-art')?.getAttribute('data-illustration-id')).toBe('IMG_A4_T05_005');
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const dinnerRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(dinnerRecap.querySelector('summary')?.textContent).toBe('当前阅读页回顾');
       expect(dinnerRecap.textContent).toContain('晚饭中父亲又恢复原来的态度');
@@ -410,6 +413,7 @@ describe('Act4 reading experience', () => {
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
       const finalTakenPage = t05Pages.map((item) => item.sceneIndex).lastIndexOf(4) + 1;
       await selectPage(host, 'T05_ORIGINAL', finalTakenPage);
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const takenRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(takenRecap.querySelector('summary')?.textContent).toBe('被带走以前');
       expect(takenRecap.textContent).toContain('父母仍让来人把他带走');
@@ -584,6 +588,7 @@ describe('Act4 reading experience', () => {
     const { host, root } = await renderExperience(<Act4LaterExperience manager={manager} onExit={() => {}} />);
     try {
       await selectPage(host, 'T10_AFTERMATH', 2);
+      await readCurrentPage(host, 'T10_AFTERMATH');
       const wordlists = host.querySelector<HTMLElement>('.a4-reader__wordlists')!;
       expect(wordlists.getAttribute('aria-label')).toBe('两组广播词表');
       expect(wordlists.querySelector('article:first-child')?.textContent).toContain('VVaKe · 睡前广播');

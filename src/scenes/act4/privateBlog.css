@@ -113,3 +113,74 @@
 @media (prefers-reduced-motion: reduce) {
   .a4-private-blog * { scroll-behavior: auto !important; }
 }
+
+/* A private homepage, archived in April 2020. */
+.a4-desk .a4-private-blog-gateway {
+  min-height: calc(100dvh - 112px); justify-items: start; color: white;
+  border: none; border-radius: 0; text-align: left;
+  background: linear-gradient(90deg,#14191ce6,#14242985 54%,#15222508), #324140 url("../../assets/compressed/ux-rhythm/IMG_A4_BLOG_WINDOW_001.webp?url&no-inline") center / cover;
+}
+.a4-desk .a4-private-blog-gateway__card {
+  margin: 0; padding: 0; border: none; background: none; box-shadow: none; text-shadow: 0 2px 5px #172122;
+}
+.a4-desk .a4-private-blog-gateway__source, .a4-desk .a4-private-blog-gateway__card > p {
+  color: #ffefd2; letter-spacing: .06em;
+}
+.a4-desk .a4-private-blog-gateway__card h3 {
+  color: #fff; font: 500 clamp(2rem, 4vw, 3.6rem)/1.6 var(--font-reader, serif);
+}
+.a4-desk .a4-private-blog {
+  max-width: 1200px; background: linear-gradient(#b6cfd7,#e6eceb 520px); color: #344145;
+}
+.a4-desk .a4-private-blog__masthead {
+  min-height: 44px; background: linear-gradient(#426574,#294c59);
+  border-top: 3px solid #daa257; box-shadow: 0 2px 4px #15293438;
+}
+.a4-desk .a4-private-blog__masthead p, .a4-desk .a4-private-blog__wordmark { color: #f9f4e5; }
+.a4-desk .a4-private-blog__wordmark > span { background: #f5e0af; color: #2a4a58; border-radius: 3px; }
+.a4-desk .a4-private-blog__wordmark strong { font: 600 1.17rem/1.5 var(--font-reader,serif); letter-spacing: .14em; }
+.a4-desk .a4-private-blog__layout { gap: 12px; padding: clamp(8px, 1.5vw, 20px); }
+.a4-desk :is(.a4-private-blog__profile,.a4-private-blog__feed,.a4-private-blog__date-index) {
+  background: #fffefa; border: 1px solid #95afb8; border-radius: 3px;
+  box-shadow: 0 2px 4px #3859621f;
+}
+.a4-desk .a4-private-blog__feed-heading {
+  background: linear-gradient(#fbfcfb,#e4edef); border-bottom: 1px solid #b7cdd4;
+  padding: 14px 20px;
+}
+.a4-desk .a4-private-blog__source-context { margin: 0; color: #425e69; }
+.a4-desk .a4-private-blog__eyebrow { color: #466a7a; font-family: Georgia,serif; font-size: .95rem; }
+.a4-desk .a4-private-blog__feed-heading h2 { color: #254955; font-size: 1.15rem; }
+.a4-desk .a4-private-blog__posts > li { border-bottom: 1px dashed #bdcbc9; }
+.a4-desk .a4-private-blog__post:focus { background: #fff8e9; outline: 2px solid #a76f32; }
+.a4-desk .a4-private-blog__post-heading strong { color: #2a6077; }
+.a4-desk .a4-private-blog__post-heading time { color: #54676f; }
+.a4-desk .a4-private-blog__post-avatar, .a4-desk .a4-private-blog__avatar { border-radius: 4px; }
+.a4-desk .a4-private-blog__date-index { padding: 8px; max-height: max(168px, calc(100dvh - 175px)); }
+.a4-desk .a4-private-blog__date-index h2 {
+  margin: -8px -8px 5px; color: #365461; padding: 10px 12px;
+  background: linear-gradient(#fff,#e1edef); border-bottom: 1px solid #c2d4da;
+}
+.a4-desk .a4-private-blog__date-index button {
+  display: flex; align-items: center; justify-content: space-between; gap: 3px; min-height: 36px;
+  color: #33596a; font-size: .82rem; border-radius: 0; border-bottom: 1px dotted #ccdadf;
+}
+.a4-desk .a4-private-blog__date-index button:is(:hover,[aria-current="location"]) {
+  background: #e2eef2; box-shadow: inset 3px 0 #386b80;
+}
+.a4-desk .a4-private-blog__saved { color: #9c5c17; display: inline-flex; }
+.a4-desk .a4-private-blog__post-actions button[aria-pressed="true"] { color: #874e17; border-color: #c4a274; background: #fff5de; }
+.a4-desk .a4-private-blog__closing { background: #253d45; }
+.a4-desk .a4-private-blog__closing p:nth-child(n) { color: #fcf4df; }
+.a4-desk .a4-private-blog__closing button { background: #e1c48d; color: #182b30; border-color: transparent; }
+.a4-desk .a4-private-blog__closing button:hover { background: #f9dfa9; }
+@media (max-width: 1050px) {
+  .a4-desk .a4-private-blog__date-index { position: sticky; top: 0; z-index: 1; max-height: none; }
+  .a4-desk .a4-private-blog__date-index button { min-height: 44px; }
+  .a4-desk .a4-private-blog__post { scroll-margin-top: 115px; }
+  .a4-desk .a4-private-blog__profile { top: 115px; }
+}
+@media (max-width: 700px) {
+  .a4-desk .a4-private-blog__profile { top: auto; }
+  .a4-desk .a4-private-blog-gateway { background-position: 40% center; }
+}

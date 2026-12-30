@@ -45,10 +45,15 @@ describe('wide third-act investigation', () => {
     state.modules.act3.inspectedClueIds = inspected;
     manager = new StateManager(new EventBus(), state);
     await act(async () => { root.render(<Act3Investigation manager={manager} />); });
-    if (stage === 'T02') {
-      expect(get('.walk').dataset.room).toBe('classroom');
-      await act(async () => { get('.walk-back').dispatchEvent(new Event('error')); });
-    }
+    const expectedRooms: Record<string, string> = {
+      T00_001: 'ride', T00_005: 'trail', T00_006: 'shelter',
+      T02_003: 'classroom', T02_005: 'classroom', T05_005: 'studio',
+    };
+    expect(get('.walk').dataset.room).toBe(expectedRooms[stage + '_' + number]);
+    expect(get('.walk').dataset.act3Stage).toBe(stage);
+    expect(get('.walk-world').dataset.car).toBe(String(stage === 'T00' && number === '001'));
+    expect(container.querySelector('.walk-actor')).toBeNull();
+    await act(async () => { get('.walk-back').dispatchEvent(new Event('error')); });
     const image = get('.photo-viewport__plane img');
     Object.defineProperties(image, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
     await act(async () => { image.dispatchEvent(new Event('load')); });

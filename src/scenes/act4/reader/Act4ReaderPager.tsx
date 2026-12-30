@@ -6,11 +6,15 @@ export function Act4ReaderPager({
   pageIndex,
   highWaterPageIndex,
   onSelectPage,
+  beatIndex = 0,
+  beatCount = 0,
 }: {
   blockId: string;
   pages: readonly Act4TextSegment[];
   pageIndex: number;
   highWaterPageIndex: number;
+  beatIndex?: number;
+  beatCount?: number;
   onSelectPage: (index: number) => void;
 }) {
   const pageLabel = (item: Act4TextSegment, index: number) => {
@@ -21,7 +25,8 @@ export function Act4ReaderPager({
   const safeHighWaterPageIndex = Math.max(-1, Math.min(pages.length - 1, highWaterPageIndex));
 
   return <nav className="a4-reader__pager" data-page-block={blockId} aria-label="阅读翻页">
-      <button type="button" className="a4-reader__previous-page" disabled={pageIndex === 0} onClick={() => onSelectPage(pageIndex - 1)}>上一页</button>
+      <button type="button" className="a4-reader__previous-page" disabled={pageIndex === 0 && !beatIndex} onClick={() => onSelectPage(beatIndex ? -1 : pageIndex - 1)}>上一页</button>
+      {beatCount > 1 && <span className="a4-beat-progress" aria-label={`本页第 ${beatIndex + 1} 段，共 ${beatCount} 段`}>{beatIndex + 1} · {beatCount}</span>}
       <details className="a4-reader__page-directory">
         <summary aria-label={`打开页码目录，当前第 ${pageIndex + 1} 页，共 ${pages.length} 页`}>{pageIndex + 1} / {pages.length}</summary>
         <div className="a4-reader__page-choices" role="group" aria-label="已读页码">

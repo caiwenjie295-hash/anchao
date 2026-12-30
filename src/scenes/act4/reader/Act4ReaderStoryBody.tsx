@@ -30,6 +30,9 @@ export function Act4ReaderStoryBody({
   pageIndex,
   pageCount,
   headingTitle,
+  beatLines,
+  beatIndex = 0,
+  beatCount = 0,
   focusCurrentPage = true,
   onAdvanceBroadcast,
 }: {
@@ -41,14 +44,18 @@ export function Act4ReaderStoryBody({
   pageIndex: number;
   pageCount: number;
   headingTitle: string;
+  beatLines?: readonly import('../cinema/readingBeats').BeatLine[];
+  beatIndex?: number;
+  beatCount?: number;
   focusCurrentPage?: boolean;
   onAdvanceBroadcast?: () => void;
 }) {
-  return <div className="a4-reader__segment-pages" data-active-segment-id={currentPage?.id} data-active-page={pageIndex + 1} data-page-count={pageCount}>
+  return <div className="a4-reader__segment-pages" data-active-segment-id={currentPage?.id} data-active-page={pageIndex + 1} data-page-count={pageCount + (beatIndex + 1 < beatCount && pageIndex === pageCount - 1 ? 1 : 0)}
+    data-beat-index={beatIndex} data-beat-count={beatCount}>
     {visibleSegments.map((contentSegment) => {
       const isSelectedPage = contentSegment.id === currentPage?.id;
       const isActivePage = focusCurrentPage && isSelectedPage;
-      const segmentParagraphs = paragraphs.slice(contentSegment.from, contentSegment.to);
+      const segmentParagraphs = isActivePage && beatLines ? beatLines.map((line) => line.text) : paragraphs.slice(contentSegment.from, contentSegment.to);
       const dateHeading = stage === 'T03' && blockId === 'T03_ORIGINAL' && isSelectedPage
         ? act4DateTimeValue(segmentParagraphs[0] ?? '')
         : undefined;
@@ -69,7 +76,7 @@ export function Act4ReaderStoryBody({
         data-reader-active={isActivePage ? 'true' : undefined}
         aria-label={isActivePage && pageHeading ? pageHeading : undefined}
         tabIndex={isActivePage ? -1 : undefined}
-        key={contentSegment.id}
+        key={contentSegment.id + ':' + beatIndex}
       >
         {showSegmentHeading && <h4>{pageHeading}</h4>}
         {dateHeading && <h4 className="a4-reader__social-date"><time dateTime={dateHeading}>{segmentParagraphs[0]}</time></h4>}
@@ -78,7 +85,7 @@ export function Act4ReaderStoryBody({
           : stage === 'T09' && blockId === 'T09_BROADCAST'
           ? <Act4LastConsciousness paragraphs={paragraphs} onAdvance={onAdvanceBroadcast} />
           : <div className="a4-reader__paragraphs">{segmentParagraphs.map((paragraph, localIndex) => {
-          const index = contentSegment.from + localIndex;
+          const index = contentSegment.from + (isActivePage ? beatLines?.[localIndex]?.offset ?? localIndex : localIndex);
           if (firstParagraphIsDate && localIndex === 0) return null;
           const kind = act4ParagraphKind(stage, blockId, index, paragraph);
           const dateTime = kind === 'social-date' ? act4DateTimeValue(paragraph) : undefined;
@@ -89,9 +96,9 @@ export function Act4ReaderStoryBody({
             : <span key={`${blockId}-${index}-${runIndex}`}>{run.text}</span>);
           return dateTime
             ? <time className={paragraphClass} dateTime={dateTime} key={`${blockId}-${index}`}>{text}</time>
-            : <p className={paragraphClass} key={`${blockId}-${index}`}>{text}</p>;
+            : <p data-source-paragraph={index} className={paragraphClass} key={`${blockId}-${index}`}>{text}</p>;
         })}</div>}
-        {stage === 'T10' && blockId === 'T10_AFTERMATH' && contentSegment.id === 'T10_WORDS' && <section className="a4-reader__wordlists" aria-label="两组广播词表">
+        {stage === 'T10' && blockId === 'T10_AFTERMATH' && contentSegment.id === 'T10_WORDS' && beatIndex + 1 >= beatCount && <section className="a4-reader__wordlists" aria-label="两组广播词表">
           <article>
             <h5>VVaKe · 睡前广播</h5>
             <ul>{wakeWords.map((word) => <li key={word}>{word}</li>)}</ul>

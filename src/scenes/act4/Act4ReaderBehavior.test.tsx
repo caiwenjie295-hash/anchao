@@ -1,3 +1,4 @@
+import { readCurrentPage } from './cinema/readCurrentPage.testHelper';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +55,7 @@ describe('Act 4 reader behavior', () => {
       const pageControl = host.querySelector<HTMLElement>('[data-block-id="T08_RETURN"] .a4-reader__segment-pages')!;
       expect(pageControl.getAttribute('data-active-page')).toBe(String(savedPageIndex + 1));
       expect(pageControl.getAttribute('data-page-count')).toBe(String(oldPages.length));
-      expect(pageControl.textContent).toContain('应该只是撞伤吧');
+      expect((await readCurrentPage(host, 'T08_RETURN')).join('')).toContain('应该只是撞伤吧');
       expect(window.localStorage.getItem('anchao.a4-reader-layout')).toBe('3');
 
       await act(async () => root.unmount());
@@ -109,7 +110,7 @@ describe('Act 4 reader behavior', () => {
       expect(newActivePage).toBe(legacyPageIndex);
       expect(mappedPage.from).toBe(legacyPage.from);
       expect(mappedPage.to).toBe(legacyPage.to);
-      expect(archiveView.textContent).toContain(archive.paragraphs[legacyPage.from]);
+      expect(await readCurrentPage(host, archive.id)).toEqual(archive.paragraphs.slice(legacyPage.from, legacyPage.to));
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
       const persisted = JSON.parse(window.localStorage.getItem('anchao.ui.v1') ?? '{}');
       expect(persisted.act4Reading['T08:current'].pageIndexByBlock.T08_ARCHIVE).toBe(newActivePage);
@@ -153,6 +154,7 @@ describe('Act 4 reader behavior', () => {
     try {
       expect(host.querySelector('[data-block-id="T10_AFTERMATH"] .a4-reader__segment-pages')?.getAttribute('data-active-page'))
         .toBe(String(aftermathPages.length));
+      await readCurrentPage(host, aftermath.id);
       const openMail = host.querySelector<HTMLButtonElement>('.a4-reader__interaction[aria-label="打开最后一封邮件"] button')!;
       await act(async () => { openMail.click(); });
 
