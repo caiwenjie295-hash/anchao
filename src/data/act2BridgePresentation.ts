@@ -19,17 +19,14 @@ const rectFromPixels = (x: number, y: number, right: number, bottom: number): Br
 });
 
 /**
- * Bounds were traced from the four visible people in IMG_A2_T02_001.jpg:
- * black coat at left, burgundy coat behind him, checkered coat in front,
- * and the cap-wearing man on the right. The left pair's real silhouettes
- * overlap in the photo; the text choices below the image remain an exact,
- * non-overlapping way to select either person.
+ * Target each person's distinct head and upper body in IMG_A2_T02_001.jpg.
+ * The gaps keep the click targets separate where their silhouettes overlap.
  */
 export const ACT2_BRIDGE_ELDER_TARGETS: readonly BridgeElderTarget[] = [
-  { elderId: 'ELDER_A2_T02_001', rect: rectFromPixels(252, 498, 570, 947) },
-  { elderId: 'ELDER_A2_T02_002', rect: rectFromPixels(402, 499, 574, 764) },
-  { elderId: 'ELDER_A2_T02_003', rect: rectFromPixels(535, 558, 776, 960) },
-  { elderId: 'ELDER_A2_T02_004', rect: rectFromPixels(741, 476, 1008, 860) },
+  { elderId: 'ELDER_A2_T02_001', rect: rectFromPixels(244, 490, 418, 800) },
+  { elderId: 'ELDER_A2_T02_002', rect: rectFromPixels(425, 492, 575, 688) },
+  { elderId: 'ELDER_A2_T02_003', rect: rectFromPixels(583, 558, 758, 914) },
+  { elderId: 'ELDER_A2_T02_004', rect: rectFromPixels(775, 468, 994, 753) },
 ];
 
 export const bridgeRectToPercentStyle = (rect: BridgeImageRect) => {
@@ -46,12 +43,17 @@ export function validateBridgeElderTargets(targets: readonly BridgeElderTarget[]
   if (targets.length !== 4 || new Set(targets.map(({ elderId }) => elderId)).size !== 4) {
     throw new Error('桥头人物热点必须各自对应四位老人。');
   }
-  for (const { elderId, rect } of targets) {
+  for (const [index, { elderId, rect }] of targets.entries()) {
     if (!elderId.startsWith('ELDER_A2_T02_')) throw new Error(`桥头人物热点 ID 无效：${elderId}`);
     const { x, y, width, height } = rect;
     if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > 1 || y + height > 1) {
       throw new Error(`桥头人物热点超出完整图像平面：${elderId}`);
     }
+    const overlap = targets.slice(0, index).find(({ rect: other }) => (
+      x < other.x + other.width && other.x < x + width
+      && y < other.y + other.height && other.y < y + height
+    ));
+    if (overlap) throw new Error(`桥头人物热点不得重叠：${elderId}、${overlap.elderId}`);
   }
 }
 

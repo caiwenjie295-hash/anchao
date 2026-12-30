@@ -38,10 +38,12 @@
 }
 .app-window--wechat .wechat-chat__header h3 { color: #1f3037; font-family: var(--font-reader); font-size: 18px; font-weight: 500; }
 .app-window--wechat .wechat-chat__messages {
-  gap: 14px;
-  padding: 24px clamp(18px, 5vw, 56px);
-  background: radial-gradient(ellipse at 50% 0%, #fbfaf5 0%, #f3f1e9 72%);
+  gap: 12px;
+  padding: 14px clamp(12px, 3vw, 38px);
+  overflow-anchor: none;
+  background: #f5f4f0;
 }
+.app-window--wechat .wechat-message { flex: 0 0 auto; }
 .app-window--wechat .wechat-message__body {
   border: 1px solid #e0ddd3;
   border-radius: 2px;
@@ -53,7 +55,7 @@
 .app-window--wechat .wechat-message--system .wechat-message__body { border: 0; color: #6c7472; background: transparent; box-shadow: none; }
 .app-window--wechat .wechat-message--image .wechat-message__body { border-color: #c5bda8; background: #e6e0d2; }
 .app-window--wechat .wechat-message--file .wechat-message__body { border-left: 3px solid #9b7a43; }
-.app-window--wechat .wechat-chat__composer { flex-basis: 78px; padding: 14px 24px; border-top-color: #d5d2c7; color: #778080; background: #ebe9e1; }
+.app-window--wechat .wechat-chat__composer { flex: 0 0 42px; padding: 8px 16px; border-top-color: #d5d2c7; color: #626966; background: #eeede8; }
 
 /* Mail: one paper inbox, restrained folder rail, and a clear reading column. */
 .app-window--mail .mail-app { color: #29383d; background: #fbfaf5; }
@@ -141,7 +143,6 @@
 .app-window--browser .browser-listing h2, .app-window--browser .browser-cases h2 { font-family: var(--font-reader); font-weight: 500; }
 .app-window--browser .browser-history { border-color: #bcb5a3; border-radius: 2px; background: #fbfaf5; box-shadow: 0 16px 36px #0b192026; }
 .app-window--browser .browser-history button { min-height: 44px; border-bottom: 1px solid #e0dccf; border-radius: 0; }
-.app-window--browser .browser-next-investigation { border: 0; border-top: 2px solid #9c804d; border-radius: 0; background: #f3f0e7; box-shadow: 0 14px 28px #101b201c; }
 
 /* Notes: an open working page with a quiet ruled writing surface. */
 .app-window--notepad .notepad-app { color: #29373d; background: #f7f5ed; font-family: var(--font-ui); }

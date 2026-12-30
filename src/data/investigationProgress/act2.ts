@@ -20,6 +20,10 @@ export const ACT2_STAGES: readonly { id: Act2Stage; label: string; flag?: string
 
 export const ACT2_PHASES = ['A2_T01', 'A2_T02', 'A2_T03', 'A2_T04', 'A2_T05', 'A2_T06', 'A2_T07'] as const;
 
+export function canDepartForBridge(state: AppState): boolean {
+  return state.modules.act2Research.stage === 'search' && hasFlag(state, 'FLAG_A2_OFFLINE_RESEARCH_NEEDED');
+}
+
 export function act2Stage(state: AppState): { location: string; objective: string; nextAction: string; appId?: AppId } {
   const stage = state.modules.act2Research.stage;
   if (stage === 'qiming') {
@@ -80,26 +84,20 @@ export function act2Stage(state: AppState): { location: string; objective: strin
     };
   }
 
-  if (stage === 'search' && hasFlag(state, 'FLAG_A2_OFFLINE_RESEARCH_NEEDED')) return {
-    location: '网上搜索',
-    objective: '搜索结果没有回答疑问；可以把问题带到桥头继续调查。',
-    nextAction: '在浏览器当前搜索结果页点击“去桥头问问当地人”。',
-    appId: 'browser',
-  };
-  if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_HEIBUMU_NAME_SOLVED')) return {
-    location: '县城桥头',
-    objective: '桥头对话和照片已支持这处地名的辨认。',
-    nextAction: '在桥头调查底部点击“去县图书馆查地方志”。',
+  if (canDepartForBridge(state)) return {
+    location: '准备去桥头',
+    objective: '带着破庙和石碑的照片，看看当地人认不认得。',
+    nextAction: '网上没查到记号的来历。县城石桥边常有人谈山里的旧事。',
   };
   if (stage === 'bridge' && hasFlag(state, 'FLAG_A2_COUNTY_RECORD_HINT_KNOWN')) return {
     location: '县城桥头',
-    objective: '当地人提到这里曾留下过相关记录。',
-    nextAction: '继续在桥头核对三字地名；确认后，底部会出现前往县图书馆的按钮。',
+    objective: '老人记得读音，也提到了县志。',
+    nextAction: '去县图书馆翻地方志，找这个称呼的写法。',
   };
   if (stage === 'library' && hasFlag(state, 'FLAG_A2_BUMU_RULE_BASIC_KNOWN')) return {
     location: '县图书馆地方志',
-    objective: '目标页已读并摘录；可以继续对照卷末旧录。',
-    nextAction: '在页面底部选择“继续对照三篇志异”。',
+    objective: '《补母志》已核对名称写法，同卷还收着几则旧闻。',
+    nextAction: '用书页上的“卷末三篇志异”夹签打开索引。',
   };
   if (stage === 'tales' && hasFlag(state, 'FLAG_A2_TRANSFER_RULE_INFERRED')) return {
     location: '县图书馆卷末旧录',
@@ -109,7 +107,7 @@ export function act2Stage(state: AppState): { location: string; objective: strin
   if (stage === 'school' && hasFlag(state, 'FLAG_A2_SS_MATCH_CONFIRMED')) return {
     location: '高中旧资料',
     objective: '新旧记号已经并排核对；可以在浏览器查看启明公开资料。',
-    nextAction: '选择“前往浏览器核查启明”继续。',
+    nextAction: '和小月聊聊想追问的事，把检索词带到浏览器。',
     appId: 'browser',
   };
 

@@ -24,6 +24,10 @@ export const taleCards = act2Tales.cards;
 export const taleCardById = new Map(taleCards.map((card) => [card.id, card]));
 export const taleColumns: TaleColumn[] = ['人物', '缺失', '进食', '获得与异变'];
 
+export function hasReadAllTales(readTaleIds: readonly string[]): boolean {
+  return tales.every((tale) => readTaleIds.includes(tale.id));
+}
+
 export function validateAct2TalesData(): void {
   if (act2Tales.record.act !== 2 || act2Tales.record.phase !== 'A2_T04') throw new Error('T04 可追溯记录无效。');
   if (tales.length !== 3 || taleNoiseRecords.length < 5) throw new Error('T04 必须含三篇志异与至少五条噪音索引。');

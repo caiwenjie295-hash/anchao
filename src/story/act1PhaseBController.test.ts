@@ -11,6 +11,40 @@ describe('Act1PhaseBController', () => {
     vi.useFakeTimers();
   });
 
+  it('delivers a single unread message after 35 seconds on the desktop, even if WeChat opens just before it', () => {
+    const bus = new EventBus();
+    const manager = new StateManager(bus, createDefaultState());
+    const controller = new Act1PhaseBController(manager, bus);
+    controller.start();
+    const phases: string[] = [];
+    bus.on('phase:changed', ({ phase }) => phases.push(phase));
+    vi.advanceTimersByTime(40_000);
+    controller.setExploring(true);
+    vi.advanceTimersByTime(34_999);
+    manager.openApp('wechat');
+    expect(manager.getState().game.flags[MOM_TRIGGERED_FLAG]).not.toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(manager.getState().game.flags[MOM_TRIGGERED_FLAG]).toBe(true);
+    vi.advanceTimersByTime(35_000);
+    expect(manager.getState().game.flags[MOM_READ_FLAG]).not.toBe(true);
+    expect(manager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).not.toBe(true);
+    expect(phases).toEqual(['B']);
+    controller.dispose();
+  });
+
+  it('does not deliver pending events into a different act', () => {
+    const bus = new EventBus();
+    const manager = new StateManager(bus, createDefaultState());
+    const controller = new Act1PhaseBController(manager, bus);
+    controller.start();
+    controller.setExploring(true);
+    manager.openApp('wechat');
+    manager.getState().game.act = 2;
+    vi.advanceTimersByTime(40_000);
+    expect(manager.getState().game.flags[MOM_TRIGGERED_FLAG]).not.toBe(true);
+    controller.dispose();
+  });
+
   it('waits exactly 1200ms after the first WeChat open and only triggers once', () => {
     const bus = new EventBus();
     const manager = new StateManager(bus, createDefaultState());

@@ -61,6 +61,7 @@ export function T07ArchiveComparison({ frame, timestamp, screenshot, matched, me
   onMatch: (crops: readonly [EvidenceCrop, EvidenceCrop]) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
+  const textTrigger = useRef<HTMLButtonElement>(null);
   const [marks, setMarks] = useState<Points>({});
   const [miss, setMiss] = useState<Miss | null>(null);
   const [misses, setMisses] = useState(0);
@@ -89,6 +90,10 @@ export function T07ArchiveComparison({ frame, timestamp, screenshot, matched, me
     const timer = window.setTimeout(() => setMiss(null), 1020);
     return () => window.clearTimeout(timer);
   }, [miss]);
+
+  useEffect(() => {
+    if (textOpen && ready) panel.current?.querySelector<HTMLButtonElement>('[data-feature]')?.focus();
+  }, [textOpen, ready]);
 
   const finish = (positions: Record<Side, PhotoPoint>) => {
     const crops = sides.map((side) => {
@@ -131,11 +136,18 @@ export function T07ArchiveComparison({ frame, timestamp, screenshot, matched, me
     }
   };
 
-  return <section className="t07-compare" aria-label="外景对照" tabIndex={-1}>
+  return <section className="t07-compare" aria-label="外景对照" tabIndex={-1}
+    onKeyDown={(event) => {
+      if (textOpen && event.key === 'Escape') {
+        event.stopPropagation();
+        setTextOpen(false);
+        textTrigger.current?.focus();
+      }
+    }}>
     <header className="t07-desk__bar">
       <button type="button" data-view-focus className="t07-compare__back" onClick={onBack} disabled={merging}>← 返回视频</button>
       <h2>外景对照</h2><time>{stamp}</time>
-      {!locked && !matched && <button type="button" className="t07-compare__text-button" aria-expanded={textOpen}
+      {!locked && !matched && <button type="button" ref={textTrigger} className="t07-compare__text-button" aria-expanded={textOpen}
         aria-controls="t07-text-match" onClick={() => setTextOpen((open) => !open)}>文字核对</button>}
     </header>
     <div ref={panel} className="t07-finale__compare-grid" data-marking={active}>

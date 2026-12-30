@@ -21,6 +21,9 @@ const isHotspot = (value: unknown): value is Act3Hotspot => {
   return typeof record.clueId === 'string' && typeof record.label === 'string';
 };
 
+const readClueIds = (value: unknown): string[] | undefined =>
+  Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && item.length > 0) : undefined;
+
 const toLens = (value: unknown): Act3Lens => {
   const record = (value ?? {}) as Record<string, unknown>;
   const stance = typeof record.stance === 'string' && ['look', 'approach', 'crouch', 'enter'].includes(record.stance)
@@ -33,7 +36,10 @@ const toLens = (value: unknown): Act3Lens => {
     const item = route as Record<string, unknown>;
     if (typeof item.actionId !== 'string' || typeof item.target !== 'string' || typeof item.label !== 'string') return [];
     if (item.kind !== 'move' && item.kind !== 'return') return [];
-    return [{ actionId: item.actionId, kind: item.kind, target: item.target, label: item.label }];
+    return [{
+      actionId: item.actionId, kind: item.kind, target: item.target, label: item.label,
+      requiresClueIds: readClueIds(item.requiresClueIds),
+    }];
   });
   const legacyLinks = Array.isArray(record.links) ? record.links.filter((item): item is string => typeof item === 'string' && item.length > 0) : [];
   if (routes.length === 0) {
@@ -55,7 +61,7 @@ const toLens = (value: unknown): Act3Lens => {
     })),
     routes,
     links: routes.map((route) => route.target),
-    requiresClueIds: Array.isArray(record.requiresClueIds) ? record.requiresClueIds.filter((item): item is string => typeof item === 'string' && item.length > 0) : undefined,
+    requiresClueIds: readClueIds(record.requiresClueIds),
   };
 };
 

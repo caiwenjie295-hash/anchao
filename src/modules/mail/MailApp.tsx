@@ -78,9 +78,6 @@ function MailDetail({ mail, starred, onBack, onToggleStar, searchClues, onSearch
         <time dateTime={mail.sentAt}>{fullDateLabel(mail.sentAt)}</time>
       </div>
       <div className="mail-detail__body">{mail.body}</div>
-      {searchClues && <aside className="mail-detail__investigation-step" aria-label="当前调查的下一步">
-        <button type="button" onClick={() => onSearch(searchClues.seed)}>带上「{searchClues.seed}」打开浏览器</button>
-      </aside>}
       {mail.attachmentIds.length > 0 && (
         <section className="mail-attachments" aria-label="附件">
           <h3>附件</h3>
@@ -94,6 +91,9 @@ function MailDetail({ mail, starred, onBack, onToggleStar, searchClues, onSearch
           })}</div>
         </section>
       )}
+      {searchClues && <aside className="mail-detail__investigation-step" aria-label="邮件地点线索">
+        <button type="button" onClick={() => onSearch(searchClues.seed)}>带上「{searchClues.seed}」打开浏览器</button>
+      </aside>}
     </article>
   );
 }

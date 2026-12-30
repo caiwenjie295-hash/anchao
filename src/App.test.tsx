@@ -64,7 +64,7 @@ describe('App Act 4 reader integration', () => {
     const root = createRoot(host);
     const buttonByText = (text: string) => Array.from(host.querySelectorAll<HTMLButtonElement>('button'))
       .find((button) => button.textContent?.trim() === text);
-    const visiblePage = () => host.querySelector('.a4-reader__pager span[aria-live="polite"]')?.textContent;
+    const visiblePage = () => host.querySelector('.a4-reader__page-directory > summary')?.textContent;
     try {
       await act(async () => { root.render(createElement(App)); });
       expect(host.querySelector('.a4-reader')).not.toBeNull();

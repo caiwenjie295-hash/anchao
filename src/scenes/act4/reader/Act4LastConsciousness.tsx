@@ -1,4 +1,5 @@
 import { useState, type CSSProperties } from 'react';
+import { useFadingSteps } from '../escape/useFadingSteps';
 import { assetLoader } from '../../../core/assetLoader';
 import { act4ParagraphKind } from '../../../data/narrative/act4Presentation';
 import './Act4LastConsciousness.css';
@@ -52,9 +53,11 @@ function frameForParagraph(paragraphs: readonly string[], paragraphIndex: number
 export function Act4LastConsciousness({
   paragraphs,
   onCompleteChange,
+  onAdvance,
 }: {
   paragraphs: readonly string[];
   onCompleteChange?: (complete: boolean) => void;
+  onAdvance?: () => void;
 }) {
   const [paragraphIndex, setParagraphIndex] = useState(0);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
@@ -68,9 +71,16 @@ export function Act4LastConsciousness({
   const currentKind = act4ParagraphKind('T09', 'T09_BROADCAST', paragraphIndex, currentParagraph);
   const currentClass = currentKind ? `a4-last-consciousness__live-text a4-last-consciousness__live-text--${currentKind}` : 'a4-last-consciousness__live-text';
 
+  const step = useFadingSteps();
+  const fallen = frame.assetId === 'IMG_A4_FINALE_SURROUND_001';
+  const nextLabel = currentKind === 'broadcast-word'
+    ? paragraphs[paragraphIndex + 1]?.startsWith('我倒在地上') ? '再迈一步' : '往前走'
+    : '继续听';
+
   const revealNextParagraph = () => {
     if (complete || paragraphs.length === 0) return;
     const nextIndex = paragraphIndex + 1;
+    if (currentKind === 'broadcast-word') step(paragraphIndex);
     setParagraphIndex(nextIndex);
     if (nextIndex >= lastParagraphIndex) onCompleteChange?.(true);
   };
@@ -97,6 +107,8 @@ export function Act4LastConsciousness({
   return <section
     className="a4-last-consciousness"
     aria-label="门外广播逐句回忆"
+    data-fallen={fallen}
+    style={{ '--vision-loss': Math.min(.88, paragraphIndex / Math.max(1, lastParagraphIndex)) } as CSSProperties}
     data-last-consciousness-index={paragraphIndex}
     data-last-consciousness-complete={complete}
   >
@@ -122,8 +134,13 @@ export function Act4LastConsciousness({
     <div className="a4-last-consciousness__controls" role="group" aria-label="广播阅读控制">
       <button type="button" onClick={returnToPreviousParagraph} disabled={paragraphIndex === 0}>上一步</button>
       <button type="button" onClick={replay} disabled={paragraphIndex === 0 && !transcriptOpen}>从头重看</button>
-      <button type="button" onClick={revealNextParagraph} disabled={complete || paragraphs.length === 0}>
-        {complete ? '这一段已读完' : `继续听（${paragraphIndex}/${lastParagraphIndex}）`}
+      <button type="button" className="a4-last-consciousness__next"
+        data-action-id={complete && onAdvance ? 'A4_T09_CONTINUE_READING' : undefined}
+        data-action-state={complete && onAdvance ? 'ready' : undefined}
+        onKeyDown={event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); }}
+        onClick={complete ? onAdvance : revealNextParagraph}
+        disabled={paragraphs.length === 0 || (complete && !onAdvance)}>
+        {complete ? onAdvance ? '读完这一段，继续' : '这一段已读完' : `${nextLabel}（${paragraphIndex}/${lastParagraphIndex}）`}
       </button>
     </div>
 

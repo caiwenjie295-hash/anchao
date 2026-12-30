@@ -70,8 +70,9 @@ describe('act2 bridge data', () => {
     expect(bridgePuzzle.lockedHint).not.toBe('');
   });
 
-  it('resolves into the formal entry with county-record hint flags and note ids', () => {
-    expect(bridgeResolution.entryTitle).toBe('黑补母');
+  it('records the pronunciation and county source without supplying a spelling', () => {
+    expect(bridgeResolution.entryBody).toContain('hei bu mu');
+    expect(JSON.stringify(bridgeResolution)).not.toContain('黑补母');
     expect(bridgeResolution.elderRemark).toContain('县志');
     expect(bridgeResolution.flagId).toBe('FLAG_A2_COUNTY_RECORD_HINT_KNOWN');
     expect(bridgeResolution.noteId).toBe('NOTE_A2_T02_002');

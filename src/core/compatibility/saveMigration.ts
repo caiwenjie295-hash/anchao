@@ -3,7 +3,7 @@ import { createDefaultAct2ResearchState, createDefaultAct3State, createDefaultAc
 import { birthdayScenes, timeline } from '../../data/act4/content';
 import { laterSceneById, laterScenesByStage } from '../../data/act4/laterContent';
 import { sceneById } from '../../data/sceneData';
-import { taleById, taleCardById, taleCards, taleEvidenceById } from '../../data/act2TalesData';
+import { hasReadAllTales, taleById, taleCardById, taleCards, taleEvidenceById } from '../../data/act2TalesData';
 import { browserPageById, findSearchQuery, isAct2T06Record, ACT2_T06_PAGE_IDS } from '../../data/browserData';
 import { isStoryTransitionReached, storyTransitions, storyTransitionIds } from '../../data/storyTransitionData';
 import { act3LensById } from '../../data/act3Data';
@@ -82,6 +82,7 @@ const safeAct2Research = (candidate: unknown): Act2ResearchState => {
       : [];
   }).filter((review, index, all) => all.findIndex((candidate) => candidate.caseId === review.caseId) === index);
   const evidenceSourceCount = new Set(supportingEvidenceIds.map((id) => taleEvidenceById.get(id)?.taleId).filter(Boolean)).size;
+  const hasCompletedTaleReading = selectedInferenceId === 'accompanied-change' && hasReadAllTales(readTaleIds);
   return {
     stage: validAct2Stages.includes(candidate.stage as Act2Stage) ? candidate.stage as Act2Stage : fallback.stage,
     bridge: {
@@ -107,7 +108,7 @@ const safeAct2Research = (candidate: unknown): Act2ResearchState => {
       collectedTaleIds,
       placedCardIds,
       sorted,
-      inferenceAcknowledged: tales?.inferenceAcknowledged === true && (sorted || evidenceSourceCount >= 2),
+      inferenceAcknowledged: tales?.inferenceAcknowledged === true && (sorted || evidenceSourceCount >= 2 || hasCompletedTaleReading),
       supportingEvidenceIds,
       selectedInferenceId,
     },
@@ -147,7 +148,8 @@ const safeAct3 = (candidate: unknown): Act3State => {
   const expectedFirstLensId = stage === 'inactive' ? null : `LENS_A3_${stage}_001`;
   const requestedCurrentId = typeof candidate.currentLensId === 'string' && candidate.currentLensId.length > 0 ? candidate.currentLensId : expectedFirstLensId;
   const currentLensId = stage === 'inactive' ? null : (requestedCurrentId && visitedLensIds.includes(requestedCurrentId) && act3LensById(stage, requestedCurrentId) ? requestedCurrentId : expectedFirstLensId);
-  return { stage, currentLensId, visitedLensIds, inspectedClueIds, confirmedFlagIds };
+  const returningClassroom = stage === 'T07' && currentLensId === 'LENS_A3_T07_001' && candidate.returningClassroom === true;
+  return { stage, currentLensId, visitedLensIds, inspectedClueIds, confirmedFlagIds, ...(returningClassroom ? { returningClassroom } : {}) };
 };
 
 const safeAct4 = (candidate: unknown, flags: AppState['game']['flags'], sourceSchemaVersion = 11): Act4State => {

@@ -1,0 +1,327 @@
+/* The T00 curtain also appears before the scene component mounts. */
+@media (min-width: 960px) and (min-height: 630px) {
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] {
+    display: grid; place-items: center start; padding: 6vh 9vw;
+    color: #faf4e7;
+    background:
+      linear-gradient(90deg, #0b1011ed, #101517b3 38%, #0e15153d 83%),
+      linear-gradient(0deg, #070c0ec7, transparent 56%),
+      url('../assets/ux-photo-full-20261115/IMG_A3_T00_001.webp') center / cover;
+  }
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] .story-transition__content {
+    width: min(49vw, 32em); margin: 0; padding: 0; text-align: left;
+    border: none; background: none; box-shadow: none; text-shadow: 0 2px 12px #0008;
+    font-family: "Songti SC", "STSong", SimSun, serif;
+  }
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] .story-transition__eyebrow {
+    display: flex; align-items: center; gap: 16px;
+    letter-spacing: .3em; color: #e6c38a; font-size: 15px;
+  }
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] .story-transition__eyebrow::before {
+    content: ""; width: 55px; height: 1px; background: currentColor;
+  }
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] h1 {
+    margin: .38em 0 .55em; color: inherit;
+    font: 500 clamp(46px, 5vw, 92px)/1.2 "Songti SC", "STSong", SimSun, serif; letter-spacing: .18em;
+  }
+  .story-transition[data-story-transition="TRANSITION_A3_T00"] .story-transition__copy p {
+    text-wrap: balance;
+    margin: .6em 0; color: #ede8da; font-size: clamp(17px, 1.35vw, 26px); line-height: 1.9;
+  }
+  .story-transition.scene-polish-curtain[data-story-transition="TRANSITION_A3_T00"] .story-transition__content > button:not(:disabled) {
+    justify-self: start; margin-top: clamp(24px, 5vh, 72px); padding: 8px 0;
+    color: #f3d19a !important; font-size: 17px; letter-spacing: .16em;
+    border: 0 !important; border-bottom: 1px solid #efc98f99 !important; border-radius: 0 !important;
+    background: none !important; box-shadow: none !important;
+  }
+  .story-transition.scene-polish-curtain[data-story-transition="TRANSITION_A3_T00"] .story-transition__content > button::after { content: "⟶"; margin-left: 32px; }
+  .story-transition.scene-polish-curtain[data-story-transition="TRANSITION_A3_T00"] .story-transition__content > button:not(:disabled):hover { color: #fff !important; border-color: currentColor !important; }
+}
+
+/* Mounted only at the shared wide investigation breakpoint. */
+.investigation-shell.act3-investigation.field-cinema {
+  --trail-height: clamp(72px, 10.3vh, 114px);
+  --trail-size: clamp(14px, .95vw, 18px);
+  --wash: #151a1af7;
+  --elevation: 0 16px 55px #0007;
+  width: 100%; height: 100dvh;
+}
+.act3-investigation.field-cinema.scene-chrome .investigation-shell__place > p {
+  color: var(--brass); font-size: 13px; margin-bottom: 5px; letter-spacing: .18em;
+}
+.act3-investigation.field-cinema.scene-chrome .investigation-shell__place h1 {
+  color: var(--ink); font-size: clamp(23px, 2.1vw, 40px); line-height: 1.3;
+}
+.act3-investigation.field-cinema.scene-chrome .investigation-shell__place > span { display: none; }
+.field-cinema .act3-investigation__lens,
+.field-cinema .act3-investigation__lens > .photo-viewport,
+.field-cinema .photo-viewport__scene, .field-cinema .photo-viewport__frame {
+  width: 100%; height: 100%; min-height: 0; background: none;
+}
+.field-cinema .act3-investigation__lens { isolation: isolate; overflow: hidden; background: #090e10; }
+.field-cinema .field-ambient {
+  position: absolute; inset: -44px; z-index: -1; background: center / cover;
+  opacity: .32; filter: blur(32px); pointer-events: none;
+}
+.field-cinema .act3-investigation__lens[data-field-framing="low"] { --photo-floor: max(0px, 184px - 18vh); }
+.field-cinema .act3-investigation__lens[data-field-framing="floor"] { --photo-floor: clamp(90px, 242px - 14vh, 158px); }
+.field-cinema .act3-investigation__lens[data-field-framing] > .photo-viewport {
+  flex: none; height: calc(100% - var(--photo-floor));
+}
+.field-cinema .act3-investigation__lens[data-field-framing] .photo-viewport__frame::after {
+  background: linear-gradient(180deg, #070b0dec, transparent 36%),
+    linear-gradient(0deg, #090e10, transparent 26%);
+}
+.field-cinema .act3-investigation__lens[data-field-framing]::after {
+  content: ""; position: absolute; inset: auto 0 0; height: var(--photo-floor); background: #090e10; pointer-events: none;
+}
+.field-cinema [data-asset-id="IMG_A3_T04_001"] .photo-viewport .photo-viewport__controls {
+  left: var(--gutter); right: auto; top: calc(var(--head) + 85px);
+}
+/* Show the lettering through the sign's original hit area. */
+.field-cinema [data-asset-id="IMG_A3_T04_001"] .photo-viewport__marker.photo-viewport__marker--region::before,
+.field-cinema [data-asset-id="IMG_A3_T04_001"] .photo-viewport__marker.photo-viewport__marker--region::after {
+  left: 16%;
+}
+.field-cinema .act3-investigation__lens[data-field-framing] .photo-viewport__marker--region .photo-viewport__marker-label {
+  top: auto; bottom: calc(50% + 22px); transform-origin: bottom center;
+}
+.field-cinema .photo-viewport__frame::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background:
+    linear-gradient(180deg, #070b0de8, #0c10124f 15%, transparent 32%),
+    linear-gradient(0deg, #090e10fa, #0a1012bd 15%, transparent 37%);
+}
+.field-cinema .photo-viewport .photo-viewport__controls {
+  border: none;
+  top: calc(var(--head) + 52px); right: var(--gutter); gap: 0;
+  background: #10161590; padding: 0 4px; border-radius: 2px; opacity: 1;
+  backdrop-filter: blur(12px);
+}
+.field-cinema .photo-viewport__controls button:not(:disabled) {
+  min-width: 36px; padding: 3px 10px !important;
+  border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  color: var(--ink) !important; box-shadow: none !important; font: 400 13px/1.2 var(--control-font);
+}
+.field-cinema .photo-viewport__controls button:not(:disabled):is(:hover, [aria-pressed="true"]) {
+  color: var(--brass) !important; background: #ffffff14 !important;
+}
+.field-cinema .photo-viewport__controls span { font-variant-numeric: tabular-nums; }
+.field-cinema .photo-viewport__controls button[aria-label^="放大"]:not(:disabled) { font-size: 0; }
+.field-cinema .photo-viewport__controls button[aria-label^="放大"]::after { content: "+"; font-size: 19px; }
+.field-cinema .photo-viewport__controls button[aria-label="缩小"]:not(:disabled) { font-size: 19px; }
+
+/* Keep the real hit area in photo coordinates. Only the reticle stays screen-sized. */
+.field-cinema .photo-viewport .photo-viewport__marker.photo-viewport__marker--focus-box {
+  border: 0 !important; background: none !important; box-shadow: none !important;
+  cursor: pointer; opacity: 1;
+  /* The global reduced-motion reset clears button transforms, including positioning. */
+  transform: translate(-50%, -50%) scale(var(--marker-scale, 1)) !important;
+}
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box:focus-visible {
+  outline: none !important;
+}
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box:focus-visible::before {
+  outline: 2px solid #fff; outline-offset: 4px;
+}
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box::before,
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) scale(var(--marker-label-scale, 1));
+  transform-origin: center; border-radius: 50%; opacity: 1; pointer-events: none;
+}
+.field-cinema .photo-viewport .photo-viewport__marker.photo-viewport__marker--focus-box::before {
+  opacity: 1;
+  width: 24px; height: 24px; border: 1.5px solid #ffe3a7; background: #17150870;
+  box-shadow: 0 0 0 1px #1712075c, 0 2px 10px #080600a1, 0 0 0 6px #eab15a26;
+}
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box::after {
+  width: 6px; height: 6px; background: #fff1cc; box-shadow: 0 0 8px #ffda85;
+}
+.field-cinema .photo-viewport .photo-viewport__marker.photo-viewport__marker--active::before {
+  background: #101815b3; border-color: #eee9d9b0; box-shadow: 0 1px 6px #0005; width: 20px; height: 20px;
+}
+.field-cinema .photo-viewport .photo-viewport__marker.photo-viewport__marker--active::after {
+  border: 0; transform: translate(-50%, -50%) scale(var(--marker-label-scale, 1));
+  content: "✓"; width: auto; height: auto; color: #f7eed3; font: normal 12px/1 system-ui;
+  background: none; box-shadow: none;
+}
+.field-cinema .photo-viewport .photo-viewport__marker.photo-viewport__marker--focus-box:is(:hover, :focus-visible, .photo-viewport__marker--hinted)::before {
+  background: #342612a1; border: 2px solid #fff2c3; box-shadow: 0 0 0 6px #ffd58466, 0 0 18px #ffd07e;
+}
+.field-cinema .photo-viewport .photo-viewport__marker--focus-box .photo-viewport__marker-label {
+  background: #141916ef; color: var(--ink); padding: 6px 12px; border-radius: 2px;
+  font: 14px/1.4 var(--control-font); max-width: 200px; box-shadow: 0 4px 20px #0004;
+}
+
+/* A photo number, the path taken, then the full line of narration. */
+.field-cinema .act3-investigation__scene-caption {
+  position: absolute; inset: auto var(--gutter) calc(var(--trail-height) + 3vh);
+  display: grid; gap: 9px; z-index: 5; pointer-events: none;
+  color: var(--ink); text-shadow: 0 2px 8px #000, 0 1px 3px #0008;
+}
+.field-caption__index { display: flex; align-items: center; gap: 10px; color: var(--brass); font: 14px/1.4 var(--control-font); font-variant-numeric: tabular-nums; }
+.field-caption__index div { width: clamp(96px, 10vw, 210px); display: flex; gap: 3px; }
+.field-caption__index i { flex: 1; height: 2px; background: #ffffff52; }
+.field-caption__index i[data-visited="true"] { background: #d9bd8d; }
+.field-caption__index i[data-current="true"] { flex: 2; background: #ffdb9d; box-shadow: 0 0 6px #ffc76059; }
+.field-caption__index span:nth-last-child(2) { color: var(--secondary); }
+.field-caption__index span:last-child { margin-left: 10px; letter-spacing: .14em; }
+.field-cinema .act3-investigation__scene-caption .film-subtitle,
+.field-cinema .act3-investigation__scene-caption .film-subtitle span {
+  position: static; display: block; margin: 0; padding: 0; width: auto; max-width: min(75vw, 56em);
+  height: auto; max-height: none; transform: none; overflow: visible;
+  color: inherit; font: 500 clamp(18px, 1.46vw, 27px)/1.7 var(--story-font);
+  text-align: left; letter-spacing: .045em; background: none; box-shadow: none;
+  text-shadow: inherit; pointer-events: none;
+}
+.field-cinema .act3-investigation__scene-caption .act3-investigation__hint-button {
+  position: absolute; inset: auto 0 0 auto; pointer-events: auto;
+}
+
+.investigation-shell.field-cinema > .investigation-shell__operations {
+  position: absolute; inset: auto var(--gutter) 0; z-index: 9;
+  display: block; margin: 0; padding: 0; background: none; border: 0;
+}
+.field-cinema .field-trail {
+  position: relative; height: var(--trail-height); border-top: 1px solid var(--hairline);
+  display: flex; align-items: center; justify-content: space-between;
+  font: 500 var(--trail-size)/1.5 var(--control-font); color: var(--ink);
+}
+.field-trail__actions, .field-trail .act3-investigation__photo-overlay {
+  display: flex; width: auto; height: auto; flex-flow: row nowrap; align-items: center;
+  gap: clamp(18px, 2.4vw, 50px); position: static; pointer-events: auto;
+}
+.field-trail .act3-investigation__photo-overlay > details { position: static; }
+.field-cinema .field-trail .act3-investigation__photo-overlay > details > summary,
+.field-cinema .field-trail .field-routes > summary,
+.field-cinema .field-trail .field-action > button,
+.field-cinema .act3-investigation__scene-caption button:not(:disabled) {
+  display: inline-flex; gap: .7em; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0; border: none; border-radius: 0; background: none;
+  color: var(--ink); font: 500 var(--trail-size)/1.5 var(--control-font); cursor: pointer;
+  white-space: nowrap; box-shadow: none; list-style: none; backdrop-filter: none;
+}
+.field-trail summary::-webkit-details-marker { display: none; }
+.field-trail summary svg { width: 19px; height: 19px; color: var(--brass); }
+.field-trail .field-notes__count { color: var(--brass); font-variant-numeric: tabular-nums; }
+.field-trail .field-routes > summary::after {
+  content: ""; width: 6px; height: 6px; border: solid var(--brass);
+  border-width: 1px 1px 0 0; transform: translateY(2px) rotate(-45deg);
+}
+.field-trail .field-routes[open] > summary::after { transform: translateY(-2px) rotate(135deg); }
+.field-cinema .field-trail details[open] > summary:first-child,
+.field-cinema .field-trail details > summary:first-child:hover,
+.field-cinema .field-trail .field-action button:not(:disabled):hover,
+.field-cinema .act3-investigation__scene-caption button:not(:disabled):hover { color: var(--brass); }
+.field-cinema .field-action--back span { color: var(--brass); }
+.field-cinema .field-trail .field-action--forward > button[data-action-state="ready"] {
+  color: #241e17; padding: 0 clamp(20px, 1.8vw, 36px); min-width: 155px;
+  height: clamp(44px, 5.4vh, 58px); font-weight: 600; letter-spacing: .055em;
+  border-radius: 2px; background: #e2c28e; text-shadow: none; gap: 1.3em;
+}
+.field-cinema .field-trail .field-action--forward > button[data-action-state="ready"]:hover {
+  background: #f3d7a7; color: #15120e;
+}
+.field-trail .field-action--forward span { font-size: 1.2em; }
+.field-trail .field-action small { color: var(--brass); font-size: .9em; }
+.field-cinema .field-trail :is(.act3-investigation__comparison-record-content, .act3-investigation__paper-compare-content, .act3-investigation__narration-panel, .act3-investigation__field-record-panel, .field-routes__panel, .field-action--forward .field-reason) {
+  position: absolute; inset: auto auto 100% 0; margin: 0; z-index: 10;
+  padding: 22px 26px; width: min(55vw, 620px); max-height: calc(100dvh - var(--trail-height) - 118px);
+  overflow: auto; overscroll-behavior: contain; color: var(--ink);
+  border: 0; border-radius: 0; border-top: 1px solid var(--brass); background: var(--wash); box-shadow: var(--elevation);
+  font: 400 var(--trail-size)/1.75 var(--control-font); scrollbar-color: #70614d transparent;
+}
+.field-cinema .field-trail :is(.field-routes__panel, .field-action--forward .field-reason) {
+  left: auto; right: 0; width: min(40vw, 435px);
+}
+.field-trail .field-routes__panel > p, .field-trail .field-reason p { margin: 0 0 12px; color: var(--secondary); }
+.field-trail .field-action--menu { border-top: 1px solid var(--hairline); padding: 5px 0; }
+.field-cinema .field-trail .field-action--menu > button { width: 100%; white-space: normal; text-align: left; justify-content: space-between; }
+.field-cinema .field-trail .field-action--menu > button[data-action-state="blocked"] { color: var(--secondary); }
+.field-trail .field-action--menu small { flex-shrink: 0; }
+.field-cinema .field-trail :is(.field-reason, .act3-investigation__comparison-record-content, .act3-investigation__field-record-panel) button:not(:disabled) {
+  display: block; min-height: 34px; padding: 4px 0; font: 500 14px/1.5 var(--control-font); color: var(--brass);
+  border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left;
+}
+.field-cinema .field-trail :is(.field-reason, .act3-investigation__comparison-record-content, .act3-investigation__field-record-panel) button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px; }
+.field-trail .act3-investigation__narration-panel h2 { color: var(--brass); font: 500 22px/1.5 var(--story-font); }
+.field-trail .act3-investigation__narration-panel p { margin: 12px 0 0; }
+.field-trail .act3-investigation__field-record-panel .act3-investigation__photo-status { grid-template-columns: 1fr; }
+.field-trail .act3-investigation__field-record-panel .act3-investigation__photo-status li { display: flex; align-items: center; font-size: var(--trail-size); }
+.field-trail .act3-investigation__field-record-panel .act3-investigation__observation-role { margin-right: auto; font-size: 13px; }
+.field-trail .act3-investigation__field-record-panel .act3-investigation__progress-counts span { color: var(--brass); }
+.field-trail .act3-investigation__field-record-panel .act3-investigation__missing-required small { font-size: 13px; }
+.field-cinema .field-trail :is(button,summary):focus-visible, .field-cinema .photo-viewport__controls button:focus-visible {
+  outline: 2px solid var(--brass); outline-offset: 3px;
+}
+
+/* The contextual comparisons open directly from the trail, alongside the notes. */
+.field-cinema .field-trail .act3-investigation__paper-compare {
+  display: block; margin: 0; padding: 0; border: 0; background: none; color: var(--ink);
+}
+.field-cinema .field-trail .act3-investigation__paper-compare-content,
+.field-cinema .field-trail .act3-investigation__temple-compare {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 15px 24px;
+}
+.field-trail .act3-investigation__paper-compare-content article,
+.field-trail .act3-investigation__temple-compare { background: transparent; padding: 0; border: 0; color: var(--ink); }
+.field-trail .act3-investigation__paper-compare-content article + article { padding-left: 18px; border-left: 1px solid var(--hairline); }
+.field-trail .act3-investigation__paper-compare-content h2 { color: var(--brass); }
+.field-trail .act3-investigation__paper-compare-content > p,
+.field-trail .act3-investigation__temple-compare .act3-investigation__compare-note {
+  grid-column: 1 / -1; margin: 0; color: var(--secondary);
+}
+.field-trail .act3-investigation__comparison-record-content details > summary {
+  gap: 12px; padding: 0; min-height: 36px; background: none;
+  color: var(--brass); font-size: 14px; border: 0; box-shadow: none;
+}
+.field-trail .act3-investigation__comparison-record-content details > summary::after { content: "+"; }
+.field-trail .act3-investigation__comparison-record-content details[open] > summary::after { content: "−"; }
+.field-trail .act3-investigation__comparison-record-content .act3-investigation__exterior-photo { margin: 0; padding: 0; }
+.field-trail .act3-investigation__comparison-record-content .act3-investigation__temple-compare figure img {
+  background: #0a0e0d; border: none; height: clamp(148px, 26vh, 280px);
+}
+.field-trail .act3-investigation__comparison-record-content figcaption { color: var(--ink); }
+.field-cinema .act3-investigation__scene-caption .act3-investigation__departure-note {
+  inset: auto 0 calc(100% + 1vh) auto; border-radius: 0; background: #121818dc;
+  color: var(--ink); border: 0; border-top: 1px solid var(--brass); font-size: 14px; padding: 12px;
+}
+.field-cinema:has(.field-trail details[name="act3-scene-notes"][open], .field-reason) .act3-investigation__scene-caption { visibility: hidden; }
+
+/* The desktop reuses the scene rail width so windows still fit beside it. */
+.desktop-task-card.desktop-task-card--field {
+  background: #171b1afa; color: #f6f3eb; border: 0; border-top: 1px solid #e6c38a;
+  border-radius: 0; box-shadow: 0 10px 36px #0004; padding: 6px 20px 18px;
+}
+.desktop-task-card--field .desktop-task-card__heading { justify-content: space-between; padding: 0; }
+.desktop-task-card--field .desktop-task-card__heading strong { color: #e6c38a; font-size: 13px; font-weight: 500; letter-spacing: .13em; }
+.desktop-task-card--field .desktop-task-card__progress {
+  font-size: 13px; padding: 0; border: 0; color: #dbdad4; background: none; box-shadow: none;
+}
+.desktop-task-card--field .desktop-task-card__progress:hover { background: none; color: #e6c38a; }
+.desktop-task-card--field p { margin: 4px 0 18px; text-wrap: balance; font: 400 17px/1.65 "Songti SC", "STSong", SimSun, serif; }
+.desktop-task-card--field .desktop-task-card__resume {
+  margin: 0; padding: 0 16px; width: 100%; display: flex; align-items: center; justify-content: space-between;
+  color: #241e17; background: #e2c28e; font-size: 14px; border: 0; border-radius: 2px; box-shadow: none;
+}
+.desktop-task-card--field .desktop-task-card__resume:hover { background: #f3d7a7; }
+.desktop-task-card--field button:focus-visible { outline: 2px solid #e6c38a; outline-offset: 3px; }
+
+/* A failed photo must not put its text alternatives underneath the trail. */
+.field-cinema .photo-viewport:has(.photo-viewport__fallback) { position: relative; }
+.field-cinema .photo-viewport:has(.photo-viewport__fallback) .photo-viewport__controls { display: none; }
+.field-cinema .photo-viewport :is(.photo-viewport__load-state, .photo-viewport__missing) {
+  background: radial-gradient(ellipse at center, #2c3432, #101615);
+  color: var(--ink); font: 400 18px/1.65 var(--story-font);
+}
+.field-cinema .photo-viewport .photo-viewport__fallback {
+  position: absolute; top: calc(50% + 36px); inset-inline: var(--gutter); z-index: 6;
+  padding: 0; gap: 12px; justify-content: center;
+}
+.field-cinema .photo-viewport__fallback button:not(:disabled) {
+  border: 1px solid var(--brass); border-radius: 2px; background: var(--brass); box-shadow: none;
+  min-height: 42px; padding: 6px 18px; font: 500 15px/1.5 var(--control-font); color: #241e17;
+}
+.field-cinema .photo-viewport__fallback .photo-viewport__retry:not(:disabled) { background: transparent; color: var(--ink); }
+.field-cinema .photo-viewport__fallback button:is(:focus, :hover) { outline: 2px solid var(--brass); outline-offset: 4px; }

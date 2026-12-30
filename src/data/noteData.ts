@@ -17,9 +17,9 @@ export const ACT2_NOTE_IDS = ['NOTE_A2_T01_001', 'NOTE_A2_T01_002', 'NOTE_A2_T02
 const act2NoteRequiredText: Record<string, string[]> = {
   NOTE_A2_T01_001: ['这次搜索没有找到能回答问题的资料', '当地人才知道'],
   NOTE_A2_T01_002: ['这个词太普通了'],
-  NOTE_A2_T02_001: ['hei bu mu', '黑', '捕', '补', '埔', '木', '母', '墓'],
-  NOTE_A2_T02_002: ['黑补母', '吃什么补什么', '县志'],
-  NOTE_A2_T03_001: ['补缺', '以有余补不足'],
+  NOTE_A2_T02_001: ['hei bu mu', '石碑', '补'],
+  NOTE_A2_T02_002: ['吃什么补什么', '县志'],
+  NOTE_A2_T03_001: ['黑补母', '补缺', '以有余补不足'],
   NOTE_A2_T04_001: ['周三', '山鸡'],
   NOTE_A2_T04_002: ['六儿', '沈'],
   NOTE_A2_T04_003: ['哑女', '画眉'],
@@ -34,7 +34,11 @@ const act2NoteRequiredText: Record<string, string[]> = {
   NOTE_A2_T06_004: ['黄子山家属多年未能联系上', '钟子月离家后没有确切消息', '现有材料没有说明原因'],
 };
 /** T04 才揭示的结论不得提前出现在第二幕摘录里。 */
-const act2NoteForbiddenText: Record<string, string[]> = { NOTE_A2_T03_001: ['记忆', '身份'] };
+const act2NoteForbiddenText: Record<string, string[]> = {
+  NOTE_A2_T02_001: ['黑补母'],
+  NOTE_A2_T02_002: ['黑补母'],
+  NOTE_A2_T03_001: ['记忆', '身份'],
+};
 
 export function validateNoteData(): void {
   if (noteEntries.length < 2) throw new Error('记事本缺少阶段E-F条目。');

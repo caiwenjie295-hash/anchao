@@ -21,7 +21,8 @@
           "actionId": "A3_ROUTE_T01_001_002",
           "kind": "move",
           "target": "LENS_A3_T01_002",
-          "label": "前往右柱近景"
+          "label": "前往右柱近景",
+          "requiresClueIds": ["CLUE_A3_T01_GATE_VIEW"]
         }
       ]
     },
@@ -71,7 +72,14 @@
           "actionId": "A3_ROUTE_T01_003_004",
           "kind": "move",
           "target": "LENS_A3_T01_004",
-          "label": "前往门缝内视角"
+          "label": "前往门缝内视角",
+          "requiresClueIds": ["CLUE_A3_T01_SIGN_REVEALED"]
+        },
+        {
+          "actionId": "A3_ROUTE_T01_003_002",
+          "kind": "return",
+          "target": "LENS_A3_T01_002",
+          "label": "返回右柱近景"
         }
       ]
     },
@@ -94,6 +102,12 @@
           "kind": "move",
           "target": "LENS_A3_T01_005",
           "label": "前往第二层围栏"
+        },
+        {
+          "actionId": "A3_ROUTE_T01_004_003",
+          "kind": "return",
+          "target": "LENS_A3_T01_003",
+          "label": "返回外门标牌"
         }
       ]
     },
@@ -116,6 +130,12 @@
           "kind": "move",
           "target": "LENS_A3_T01_006",
           "label": "前往操场配电箱"
+        },
+        {
+          "actionId": "A3_ROUTE_T01_005_004",
+          "kind": "return",
+          "target": "LENS_A3_T01_004",
+          "label": "返回门缝内视角"
         }
       ]
     },
@@ -137,7 +157,14 @@
           "observation": "主楼三层，窗户全用报纸糊死。二楼有几扇玻璃是新的，糊法和别处不一样。"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "actionId": "A3_ROUTE_T01_006_005",
+          "kind": "return",
+          "target": "LENS_A3_T01_005",
+          "label": "返回第二层围栏"
+        }
+      ]
     }
   ]
 }

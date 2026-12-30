@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 const introKey = 'anchao.browser-search-intro.v1';
 
@@ -43,6 +43,21 @@ export function BrowserSearchBox({ value, suggestions, onChange, onSearch, intro
   const [seenIntro, setSeenIntro] = useState(hasSeenIntro);
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  // A school search can mount behind the outgoing scene while the desktop is inert.
+  // Hand focus over once, as soon as that scene has let go of the keyboard.
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!autoOpen || !field) return;
+    const blocked = field.closest('[inert]');
+    if (!blocked) return;
+    const observer = new MutationObserver(() => {
+      if (field.closest('[inert]')) return;
+      observer.disconnect();
+      if (document.activeElement === document.body) field.focus({ preventScroll: true });
+    });
+    observer.observe(blocked, { attributes: true, attributeFilter: ['inert'] });
+    return () => observer.disconnect();
+  }, [autoOpen]);
   const listOpen = (open || (autoOpen && !intentionalFocus)) && suggestions.length > 0;
   const highlighted = listOpen && active >= 0 ? suggestions[active] : undefined;
   const dismissIntro = () => {

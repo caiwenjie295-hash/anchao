@@ -1,16 +1,7 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { assetLoader } from '../../../core/assetLoader';
 import { act2School, schoolHotspotById } from '../../../data/act2SchoolData';
-import { messageById, SELF_CONTACT_ID } from '../../../data/wechatData';
-
-const memoryMessages = ['CHAT_A2_T05_003', 'CHAT_A2_T05_012', 'CHAT_A2_T05_013', 'CHAT_A2_T05_015']
-  .map((id) => messageById.get(id))
-  .filter((message): message is NonNullable<typeof message> => Boolean(message));
-const memoryPhotos = ['CHAT_A2_T05_004', 'CHAT_A2_T05_007']
-  .map((id) => messageById.get(id))
-  .filter((message): message is NonNullable<typeof message> => Boolean(message && message.kind === 'image' && message.assetId));
-
-function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: string; alt: string; label: string }) {
+export function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: string; alt: string; label: string }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const [failed, setFailed] = useState(false);
@@ -44,76 +35,70 @@ function OriginalPhoto({ assetId, src, alt, label }: { assetId: string; src?: st
   </div>;
 }
 
-export function SchoolMemoryMaterial() {
-  return <div className="school-journey__memory">
-    <section className="school-journey__memory-records" aria-label="小月和我的原始聊天">
-      <div className="school-journey__chat-photo-list">
-        {memoryPhotos.map((message) => {
-          const photo = assetLoader.get(message.assetId!)?.src;
-          return <figure className="school-journey__memory-photo" data-message-id={message.id} key={message.id}>
-            {photo ? <img src={photo} alt={message.title} /> : <div role="img" aria-label={message.title}>{message.content}</div>}
-            <figcaption><strong>{message.title}</strong><span>{message.content}</span></figcaption>
-          </figure>;
-        })}
-      </div>
-      <div className="school-journey__memory-chat">
-        {memoryMessages.map((message) => <blockquote data-message-id={message.id} key={message.id}>
-          <span>{message.senderId === SELF_CONTACT_ID ? '我' : '小月'}</span>
-          <p>{message.content}</p>
-        </blockquote>)}
-      </div>
-    </section>
-    <aside className="school-journey__memory-note">
-      <span>当时的印象</span>
-      <p>照片与聊天里留着运动会和开学时的样子。下一步，可以听听老师记得的那段休学和返校。</p>
-    </aside>
-  </div>;
-}
-
-export function SchoolTeacherMaterial() {
+export function SchoolTeacherMaterial({ sawRanks }: { sawRanks: boolean }) {
   const teacher = schoolHotspotById.get('HOTSPOT_A2_T05_TEACHER')!;
   return <article className="school-journey__teacher-material" data-evidence-id="teacher-account" aria-label="班主任的回忆">
-    <div className="school-journey__teacher-seal" aria-hidden="true">校<br />史</div>
     <div>
-      <p className="school-journey__source-line">班主任 · 办公室回忆</p>
+      <p className="school-journey__source-line">班主任</p>
+      <p className="walk-question">{sawRanks ? '“老师，我看到光荣榜上他的名次升得很快。那阵子他在班里是什么样？”' : '“老师，您记得王澳从什么时候开始不太和大家来往吗？”'}</p>
       <blockquote>{teacher.content}</blockquote>
       <p className="school-journey__source-footnote">这是对时间顺序与返校表现的回忆，没有说明休学的原因。</p>
     </div>
   </article>;
 }
 
-export function SchoolResultsMaterial({ ranks }: { ranks: number[] }) {
+// The same ordered values drive both the ink line and the accessible transcription.
+function RankTrend({ ranks }: { ranks: number[] }) {
+  const best = Math.min(...ranks);
+  const range = Math.max(1, Math.max(...ranks) - best);
+  const points = ranks.map((rank, index) => [index * 100 + 50, 10 + 80 * (rank - best) / range]);
+  return <svg className="rank-trend" aria-hidden="true" viewBox={`0 0 ${ranks.length * 100} 100`} preserveAspectRatio="none">
+    {points.map(([x, y]) => <line key={x} x1={x} x2={x} y1={y} y2="100" strokeDasharray="2 3" opacity=".5" />)}
+    <polyline points={points.map(point => point.join(',')).join(' ')} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+    {points.map(([x, y]) => <circle key={x} cx={x} cy={y} r="4" />)}
+  </svg>;
+}
+
+export function SchoolResultsMaterial({ ranks, thanksRead, readThanks }: { ranks: number[]; thanksRead: boolean; readThanks: () => void }) {
+  const thanksRef = useRef<HTMLElement>(null);
+  const wasRead = useRef(thanksRead);
+  useLayoutEffect(() => {
+    if (thanksRead && !wasRead.current) {
+      thanksRef.current?.scrollIntoView?.({ block: 'center' });
+      thanksRef.current?.focus({ preventScroll: true });
+    }
+    wasRead.current = thanksRead;
+  }, [thanksRead]);
+
   const rankRecord = assetLoader.get('IMG_A2_SCHOOL_RANK_RECORD_001')?.src;
   const qimingThanks = assetLoader.get('IMG_A2_SCHOOL_QIMING_THANKS_001')?.src;
   const rankAlt = '手写高三年级阶段成绩记录，姓名王澳，七次名次依次为600、400、300、130、88、53、20。';
   const thanksText = schoolHotspotById.get('HOTSPOT_A2_T05_QIMING_TEXT')!.content!;
   return <article className="school-journey__results-document" aria-label="成绩表的名次记录与页下落款">
-    <header className="school-journey__document-head">
-      <div><span>光荣榜 · 原始材料</span><h3>历次成绩记录与页下致谢</h3></div>
-      <span className="school-journey__document-mark">T05 / 记录页</span>
-    </header>
     <section className="school-journey__results-ranks" aria-label="名次记录">
+      <figure className="school-journey__results-original">
+        <OriginalPhoto assetId="IMG_A2_SCHOOL_RANK_RECORD_001" src={rankRecord} alt={rankAlt} label="高三年级阶段成绩记录" />
+        <figcaption>手写成绩单</figcaption>
+      </figure>
       <div className="school-journey__results-copy">
         <p className="school-journey__source-line">高三年级阶段成绩记录 · 王澳</p>
         <div data-school-ranks aria-label="七次名次转录">
+          <RankTrend ranks={ranks} />
           <ol>{ranks.map((rank, index) => <li key={`${rank}-${index}`}><span>第 {index + 1} 次</span><strong>{rank}</strong></li>)}</ol>
         </div>
         <p className="school-journey__source-footnote">数字越小，名次越靠前。原件与转录按记录顺序并列。</p>
       </div>
-      <figure className="school-journey__results-original">
-        <OriginalPhoto assetId="IMG_A2_SCHOOL_RANK_RECORD_001" src={rankRecord} alt={rankAlt} label="高三年级阶段成绩记录" />
-        <figcaption>原件一 · 名次记录</figcaption>
-      </figure>
     </section>
+    {!thanksRead ? <button className="walk-paper-fold" data-school-action="thanks" onClick={readThanks}>往下看，页脚还有一行手写字 ↓</button> : <>
     <div className="school-journey__document-divider"><span>同份材料的页下文字</span></div>
-    <section className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
+    <section ref={thanksRef} tabIndex={-1} className="school-journey__results-thanks" data-evidence-id="qiming-thankyou" aria-label="成绩表下方的感谢文字">
       <figure className="school-journey__thanks-original">
         <OriginalPhoto assetId="IMG_A2_SCHOOL_QIMING_THANKS_001" src={qimingThanks} alt={`手写感谢文字：${thanksText}`} label="成绩表下方的感谢文字" />
-        <figcaption>原件二 · 页下落款</figcaption>
+        <figcaption>页下落款</figcaption>
       </figure>
       <blockquote>{thanksText}</blockquote>
     </section>
-    <p className="school-journey__document-caveat">记录写下了名次变化和感谢对象；这页没有说明休学的具体原因，也没有证明变化由谁造成。</p>
+    <p className="school-journey__document-caveat">记录写下了名次变化和感谢对象；这页没有说明休学的具体原因，也没有证明变化由谁造成。</p></>}
   </article>;
 }
 

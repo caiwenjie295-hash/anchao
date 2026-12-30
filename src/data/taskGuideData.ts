@@ -2,9 +2,9 @@ import taskGuidesDocument from '../../data/task_guides.json';
 import flagsDocument from '../../data/flags.json';
 import { APP_IDS, type AppId, type AppState } from '../core/types';
 import { isSymbolVisible } from './photoData';
-import { taleEvidenceById } from './act2TalesData';
+import { hasReadAllTales } from './act2TalesData';
 
-type CompletionKind = 'cave-photo-opened' | 'cave-symbol-visible' | 'tales-read' | 'tales-two-sources' | 'qiming-case-reviewed';
+type CompletionKind = 'cave-photo-opened' | 'cave-symbol-visible' | 'tales-read' | 'qiming-case-reviewed';
 
 type TaskGuideStepDefinition = {
   label: string;
@@ -72,8 +72,7 @@ const isStepComplete = (step: TaskGuideStepDefinition, state: AppState): boolean
     const adjustment = state.modules.photos.adjustments[CAVE_PHOTO_ID];
     return adjustment !== undefined && isSymbolVisible(adjustment);
   }
-  if (step.completionKind === 'tales-read') return state.modules.act2Research.tales.readTaleIds.length >= 2;
-  if (step.completionKind === 'tales-two-sources') return new Set(state.modules.act2Research.tales.supportingEvidenceIds.map((id) => taleEvidenceById.get(id)?.taleId).filter(Boolean)).size >= 2;
+  if (step.completionKind === 'tales-read') return hasReadAllTales(state.modules.act2Research.tales.readTaleIds);
   if (step.completionKind === 'qiming-case-reviewed' && step.caseId) {
     return state.modules.act2Research.t06.reviewedCases.some((review) => review.caseId === step.caseId)
       || state.modules.act2Research.t06.legacyCompletionMigrated;

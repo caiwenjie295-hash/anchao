@@ -73,7 +73,8 @@ export function InvestigationNavigation({ actions, label = '可前往地点与�
   if (!visibleActions.length) return null;
 
   if (presentation === 'photo-stage') {
-    const primaryAction = visibleActions.find((action) => action.state === 'ready' && action.kind === 'story')
+    const primaryAction = visibleActions.find((action) => action.state === 'ready' && action.kind === 'observe')
+      ?? visibleActions.find((action) => action.state === 'ready' && action.kind === 'story')
       ?? visibleActions.find((action) => action.state === 'ready' && action.kind === 'memory')
       ?? visibleActions.find((action) => action.state === 'ready' && action.kind === 'move')
       ?? visibleActions.find((action) => action.kind === 'story' || action.kind === 'memory' || action.kind === 'move');

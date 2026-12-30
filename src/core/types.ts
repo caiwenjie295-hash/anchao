@@ -187,7 +187,10 @@ export interface Act2ResearchState {
 }
 
 /** 第三幕镜头调查通用状态。currentLensId 由 T00 写入为 'LENS_A3_T00_001'。 */
+export type WalkRoom = 'hall' | 'classroom' | 'corner';
+
 export interface Act3State {
+  returningClassroom?: boolean;
   stage: Act3Stage;
   /** 当前镜头 ID；切换只在确认进入 T 时重置。 */
   currentLensId: string | null;
@@ -225,6 +228,7 @@ export interface Act3Route {
   kind: 'move' | 'return';
   target: string;
   label: string;
+  requiresClueIds?: string[];
 }
 
 export interface Act3Hotspot {

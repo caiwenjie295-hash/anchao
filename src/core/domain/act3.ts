@@ -1,6 +1,6 @@
 import { act3FirstLensId, act3LensById, act3RequiredClueIds, ACT3_STAGE_COMPLETION_FLAG, ACT3_STAGE_GATE_FLAG, ACT3_STAGE_NEXT } from '../../data/act3Data';
-import type { AppState, GamePhase } from '../types';
-import { getAct3RouteAvailability } from '../../story/investigation/act3RoutePolicy';
+import type { Act3State, WalkRoom, AppState, GamePhase } from '../types';
+import { getAct3RouteAvailability, reachableWalkLenses } from '../../story/investigation/act3RoutePolicy';
 import { addNotepadAutoEntry, setFlag } from './applications';
 import { domainChange, noDomainChange, type DomainTransition } from './transitions';
 import { domainPlan, type DomainPlan } from './plans';
@@ -21,8 +21,62 @@ export function enterAct3Lens(state: AppState, lensId: string): DomainTransition
   const stage = state.modules.act3.stage;
   if (stage === 'inactive' || !id || !act3LensById(stage, id)) return noDomainChange(state, false);
   if (getAct3RouteAvailability(stage, state.modules.act3.currentLensId, id, state.modules.act3.inspectedClueIds).state !== 'ready') return noDomainChange(state, false);
+  return recordLens(state, id);
+}
+
+function recordLens(state: AppState, id: string, returningClassroom = false) {
   const visitedLensIds = state.modules.act3.visitedLensIds.includes(id) ? state.modules.act3.visitedLensIds : [...state.modules.act3.visitedLensIds, id];
-  return domainChange(state, { ...state, modules: { ...state.modules, act3: { ...state.modules.act3, currentLensId: id, visitedLensIds } } }, [{ type: 'act3:lens-entered', payload: { lensId: id } }], true);
+  const progress = { ...state.modules.act3, currentLensId: id, visitedLensIds };
+  if (returningClassroom) progress.returningClassroom = true;
+  else delete progress.returningClassroom;
+  return domainChange(state, { ...state, modules: { ...state.modules, act3: progress } }, [{ type: 'act3:lens-entered', payload: { lensId: id } }], true);
+}
+
+// Spatial travel is independent from the legacy next-photo graph. Use a
+// real lens as the resume anchor so old clients still have a valid view.
+export function walkRoom(progress: Pick<Act3State, 'stage' | 'currentLensId' | 'returningClassroom'>): WalkRoom {
+  const id = progress.currentLensId;
+  if (progress.stage === 'T07') {
+    if (id && id !== 'LENS_A3_T07_001') return 'corner';
+    return progress.returningClassroom ? 'classroom' : 'hall';
+  }
+  if (id === 'LENS_A3_T02_006') return 'corner';
+  return id && /^LENS_A3_T02_00[345]$/.test(id) ? 'classroom' : 'hall';
+}
+
+const anchors = {
+  T02: { hall: '001', classroom: '003', corner: '006' },
+  T07: { hall: '001', classroom: '001', corner: '002' },
+};
+
+export function travelAct3(state: AppState, room: WalkRoom): DomainTransition<boolean> {
+  const progress = state.modules.act3;
+  const { stage } = progress;
+  const from = walkRoom(progress);
+  if ((stage !== 'T02' && stage !== 'T07') || state.game.flags.FLAG_A3_SITE_EXITED ||
+      from === room || (from !== 'hall' && room !== 'hall') || !Object.prototype.hasOwnProperty.call(anchors[stage], room)) {
+    return noDomainChange(state, false);
+  }
+  return recordLens(state, 'LENS_A3_' + stage + '_' + anchors[stage][room], stage === 'T07' && room === 'classroom');
+}
+
+export function focusWalkLens(state: AppState, id: string): DomainTransition<boolean> {
+  const progress = state.modules.act3;
+  const { stage, inspectedClueIds } = progress;
+  if (stage === 'inactive' || state.game.flags.FLAG_A3_SITE_EXITED) return noDomainChange(state, false);
+  if (stage !== 'T02' && stage !== 'T07') {
+    return reachableWalkLenses(stage, inspectedClueIds).has(id)
+      ? recordLens(state, id) : noDomainChange(state, false);
+  }
+  const lens = act3LensById(stage, id);
+  if (!lens || walkRoom(progress) !== walkRoom({ stage, currentLensId: id })) return noDomainChange(state, false);
+  if (stage === 'T07') {
+    // Guard the whole chain even when a legacy save is missing an earlier clue.
+    const order = act3RequiredClueIds(stage);
+    const before = id === 'LENS_A3_T07_008' ? order.length : order.findIndex(clue => lens.hotspots.some(h => h.clueId === clue));
+    if (before > 0 && order.slice(0, before).some(clue => !inspectedClueIds.includes(clue))) return noDomainChange(state, false);
+  }
+  return recordLens(state, id);
 }
 
 export function inspectAct3Clue(state: AppState, clueId: string): DomainPlan {

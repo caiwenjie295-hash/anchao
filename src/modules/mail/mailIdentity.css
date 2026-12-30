@@ -34,8 +34,8 @@
   display: grid;
   place-items: center;
 }
-.mail-detail__investigation-step{display:grid;justify-items:start;gap:.5rem;margin:1rem 0;padding:.85rem 1rem;border-left:3px solid #426a53;border-radius:6px;background:#edf2ec;color:#263a31}
-.mail-detail__investigation-step p{margin:0;line-height:1.6}
-.mail-detail__investigation-step button{min-height:44px;border:1px solid #315b45;border-radius:7px;padding:.55rem .85rem;background:#315b45;color:#fff;font:inherit;font-weight:650;cursor:pointer}
-.mail-detail__investigation-step button:hover{background:#254b37}
+.mail-detail:has(> .mail-detail__investigation-step){padding-bottom:0}
+.mail-detail__investigation-step{position:sticky;z-index:1;bottom:0;display:flex;flex:0 0 auto;padding:4px 0;column-gap:8px;border-top:1px solid #d8d4c9;background:#fbfaf5;color:#234833}
+.mail-detail__investigation-step button{min-height:44px;padding:5px 8px;border:0;background:transparent;color:inherit;font:inherit;font-size:.85rem;font-weight:650;text-align:left;cursor:pointer}
+.mail-detail__investigation-step button:hover{text-decoration:underline;background:#e9efe9}
 .mail-detail__investigation-step button:focus-visible{outline:3px solid #285c83;outline-offset:2px}

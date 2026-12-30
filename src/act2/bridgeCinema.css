@@ -1,0 +1,247 @@
+/* Stone bridge. One photograph plane, a small row of tools, subtitles and loose prints. */
+.bridge-cinema { --foot: clamp(72px, 9.6vh, 112px); }
+.bridge-cinema .act2-bridge__scene-record figcaption { display: none; }
+.investigation-shell.bridge-cinema button:not(:disabled) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 40px;
+  font: 500 14px/1.45 var(--control-font);
+  color: inherit;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  transition: color .2s ease, transform .2s ease;
+  cursor: pointer;
+}
+.investigation-shell.bridge-cinema button:not(:disabled):hover,
+.bridge-cinema summary:hover { color: var(--brass); }
+
+/* Size and crop the original 4:3 photograph together with its image-space targets. */
+.bridge-cinema .act2-bridge__fieldbook-index,
+.bridge-cinema .act2-bridge__scene-record {
+  position: absolute; inset: 0; overflow: hidden; margin: 0; padding: 0; background: transparent;
+}
+.bridge-cinema .act2-bridge__stage {
+  position: absolute; left: 50%; top: 73%; transform: translate(-50%, -73%);
+  width: max(100%, 133.334vh); aspect-ratio: 4 / 3;
+}
+.bridge-cinema .act2-bridge__scene-image {
+  display: block; width: 100%; height: 100%; filter: sepia(.19) saturate(1.08) contrast(1.07);
+}
+.bridge-cinema .act2-bridge__scene-record::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(180deg, #0c1116d9, #10131882 12%, transparent 30%),
+    linear-gradient(0deg, #0c0e10 0%, #101214fa 8%, #101214df 21%, #121518a8 33%, transparent 53%),
+    radial-gradient(ellipse at 72% 27%, #ffcc8221, #2820180a 44%, #0d151a55 100%);
+}
+.bridge-cinema .act2-bridge__scene-fallback {
+  position: absolute; top: 48%; text-align: center; width: 100%; color: var(--secondary);
+}
+.bridge-cinema .act2-bridge__scene-fallback > span { display: none; }
+
+/* The compact markers sit above the heads. Their hit areas still span each figure. */
+.investigation-shell.bridge-cinema .act2-bridge__stage button.act2-bridge__elder {
+  position: absolute; min-height: 0; z-index: 1; overflow: visible;
+}
+.bridge-cinema .bridge-cue {
+  position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%);
+  display: grid; width: 31px; height: 31px; place-items: center;
+  border: 1px solid #faf4e4ad; border-radius: 50%; box-shadow: 0 3px 8px #18141045;
+  color: var(--ink); background: #161b1dd9; font: 500 13px/1 ui-monospace, monospace;
+  transition: background .2s, color .2s;
+}
+/* Anchor the marker above each face, keeping the broad torso targets unchanged. */
+.bridge-cinema [data-elder-id="ELDER_A2_T02_001"] .bridge-cue { left: 76%; }
+.bridge-cinema [data-elder-id="ELDER_A2_T02_002"] .bridge-cue { left: 23%; }
+.bridge-cinema [data-elder-id="ELDER_A2_T02_003"] .bridge-cue { left: 39%; }
+.bridge-cinema [data-elder-id="ELDER_A2_T02_004"] .bridge-cue { left: 61%; }
+.bridge-cinema .act2-bridge__elder:is([data-preview],:focus-visible) .bridge-cue::before {
+  content: attr(data-name); position: absolute; bottom: calc(100% + 7px);
+  color: var(--ink); background: #121619ec; padding: 5px 11px;
+  font: 14px/1.5 var(--control-font); white-space: nowrap; pointer-events: none;
+}
+.bridge-cinema .bridge-cue::after {
+  content: ""; position: absolute; top: 100%; height: 12px; width: 1px; background: #f9f3e5c9;
+}
+.bridge-cinema .bridge-cue[data-asked] { border-color: var(--brass); color: var(--brass); }
+.bridge-cinema .act2-bridge__elder:is(:focus-visible,[data-preview],[aria-pressed=true]) .bridge-cue {
+  background: var(--brass); border-color: var(--brass); color: #191a19;
+}
+
+/* Live transcript and material shelf are siblings. Never block a click between them. */
+.bridge-cinema .act2-bridge__fieldbook-page {
+  position: absolute; bottom: calc(var(--foot) + clamp(18px, 3.3vh, 36px)); z-index: 2;
+  inset-inline: var(--gutter); display: grid; align-items: end;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 530px); gap: clamp(32px, 5vw, 96px);
+  pointer-events: none; text-shadow: 0 1px 5px #070808b0;
+}
+.bridge-cinema :is(.act2-bridge__fieldbook-page, .act2-bridge__reply, .act2-bridge__phrase):focus { outline: 0; }
+.bridge-cinema .act2-bridge__fieldbook-page :is(button,summary,dialog) { pointer-events: auto; }
+.bridge-cinema .act2-bridge__dialogue {
+  font: 500 clamp(17px, 1.38vw, 24px)/1.72 var(--story-font); letter-spacing: .045em;
+  max-width: 44em; text-wrap: pretty; pointer-events: auto;
+}
+.bridge-cinema .act2-bridge__dialogue-heading, .bridge-cinema .bridge-history header {
+  display: flex; align-items: center; gap: 24px;
+}
+.bridge-cinema .act2-bridge__dialogue h2 {
+  display: flex; align-items: center; gap: 12px; margin: 0;
+  color: var(--brass); font: 600 clamp(16px, 1.2vw, 22px)/1.5 var(--control-font); letter-spacing: .12em;
+}
+.bridge-cinema .act2-bridge__dialogue h2::before {
+  content: ""; width: 20px; height: 1px; background: currentColor;
+}
+.bridge-cinema .act2-bridge__dialogue p { margin: 0; }
+.bridge-cinema :is(.act2-bridge__chat-lines,.act2-bridge__reply,.act2-bridge__oral,.act2-bridge__dialogue--empty > p) {
+  margin-top: 8px;
+}
+.bridge-cinema .act2-bridge__dialogue--empty > p { text-wrap: balance; }
+.bridge-cinema .act2-bridge__dialogue .act2-bridge__prompt {
+  color: var(--secondary); font: 400 14px/1.5 var(--control-font); margin-top: 18px;
+}
+.investigation-shell.bridge-cinema .act2-bridge__dialogue :is(.act2-bridge__ask,.act2-bridge__change) {
+  display: inline-flex; gap: 16px; align-items: center; color: var(--brass);
+  margin-top: 12px; border-bottom: 1px solid #e6c38a88; font-size: 16px; letter-spacing: .08em;
+}
+.bridge-cinema :is(.act2-bridge__ask,.act2-bridge__change,.investigation-navigation__action)::after {
+  content: "⟶"; font: 20px/1 system-ui; transition: transform .2s;
+}
+.bridge-cinema :is(.act2-bridge__ask,.act2-bridge__change,.investigation-navigation__action):hover::after {
+  transform: translateX(4px);
+}
+.investigation-shell.bridge-cinema :is(.bridge-history-link,.act2-bridge__replay):not(:disabled) {
+  color: var(--secondary); font-size: 13px; text-decoration: underline; text-underline-offset: 4px;
+}
+.bridge-cinema .act2-bridge__oral .act2-bridge__phrase {
+  font-size: 1.55em; color: var(--brass); letter-spacing: .12em; margin: 4px 0;
+}
+.bridge-cinema .act2-bridge__evidence-lead { color: var(--secondary); font: 14px/1.6 var(--control-font); }
+
+/* Direct keyboard and mouse route to every speaker, including when the asset fails. */
+.bridge-cinema .act2-bridge__elder-list {
+  position: absolute; z-index: 2; inset: auto var(--gutter) 0; height: var(--foot);
+  display: flex; align-items: center; gap: clamp(18px, 3vw, 72px); border-top: 1px solid var(--hairline);
+}
+.investigation-shell.bridge-cinema .act2-bridge__elder-list button {
+  display: flex; align-items: center; gap: 10px; font-size: clamp(13px, 1.12vw, 18px);
+  color: var(--secondary); white-space: nowrap;
+}
+.bridge-cinema .act2-bridge__index { color: var(--brass); font: 13px/1 ui-monospace, monospace; }
+.investigation-shell.bridge-cinema .act2-bridge__elder-list button:is(.is-active,[data-preview],:hover) {
+  color: var(--brass);
+}
+.bridge-cinema .act2-bridge__elder-list .is-active > span:last-child {
+  text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px;
+}
+
+/* A small fan of prints opens into a row of photographs when the elder asks. */
+.bridge-cinema .act2-bridge__prints {
+  display: flex; justify-content: end; align-items: end;
+  padding-bottom: 30px; position: relative;
+}
+.bridge-cinema .act2-bridge__prints h3 {
+  position: absolute; bottom: 0; right: 0; margin: 0; letter-spacing: .08em;
+  display: flex; align-items: center; gap: 12px; font: 500 14px/1.4 var(--control-font);
+}
+.bridge-cinema .act2-bridge__prints h3 span { color: var(--secondary); font-size: 12px; }
+.bridge-cinema .act2-bridge__prints figure {
+  margin: 0; position: relative; width: 32%; transform-origin: center bottom;
+  transition: transform .2s;
+}
+.bridge-cinema .act2-bridge__prints figure + figure { margin-left: -10%; }
+.bridge-cinema .act2-bridge__prints figure:first-of-type { transform: rotate(-11deg); }
+.bridge-cinema .act2-bridge__prints figure:nth-of-type(2) { transform: translateY(-9px) rotate(-3deg); }
+.bridge-cinema .act2-bridge__prints figure:last-of-type { transform: rotate(7deg); }
+.bridge-cinema .act2-bridge__prints figure:is(:hover,:focus-within) {
+  z-index: 1; transform: translateY(-14px);
+}
+.bridge-cinema .act2-bridge__prints figcaption { display: none; }
+.bridge-cinema .act2-bridge__prints figure:is(:hover,:focus-within) figcaption {
+  display: block; position: absolute; bottom: 100%; width: 100%; padding-bottom: 6px;
+  text-align: center; font-size: 13px; color: var(--ink);
+}
+.investigation-shell.bridge-cinema .bridge-materials button.evidence-thumbnail {
+  width: 100%; aspect-ratio: 1.44; display: block; background: #e7decd;
+  padding: 4px 4px 8px; box-shadow: 0 4px 10px #0008; cursor: zoom-in;
+}
+.bridge-cinema .bridge-materials .evidence-thumbnail img {
+  width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 0; image-rendering: auto;
+}
+.bridge-cinema .act2-bridge__evidence-slot {
+  display: grid; place-items: center; min-height: 66px; background: #2b2d2d; font-size: 13px;
+}
+.bridge-cinema .act2-bridge__evidence summary {
+  color: var(--brass); font-size: 16px; cursor: pointer; padding: 9px 0;
+}
+.bridge-cinema .act2-bridge__evidence p { color: var(--secondary); margin: 0 0 12px; font-size: 13px; }
+.bridge-cinema .act2-bridge__evidence ul {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; padding: 0; list-style: none; margin: 0;
+}
+.bridge-cinema .act2-bridge__evidence-item {
+  display: grid; grid-template-rows: auto auto auto; gap: 4px; text-align: center;
+}
+.bridge-cinema .act2-bridge__evidence-actions { display: contents; }
+.bridge-cinema .act2-bridge__evidence-copy { grid-row: 2; font-size: 13px; }
+.bridge-cinema .act2-bridge__evidence-copy strong { font-weight: 400; }
+.bridge-cinema .act2-bridge__evidence-copy span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+.investigation-shell.bridge-cinema .bridge-materials button.act2-bridge__show {
+  grid-row: 3; color: var(--brass); border-top: 1px solid var(--hairline); letter-spacing: .12em;
+}
+.investigation-shell.bridge-cinema .bridge-materials button.act2-bridge__show:hover {
+  background: var(--brass); color: #161719;
+}
+.bridge-cinema .act2-bridge__evidence[open] + .act2-bridge__resolution { display: none; }
+.bridge-cinema .act2-bridge__resolution { padding-left: 20px; border-left: 1px solid var(--brass); }
+.bridge-cinema .act2-bridge__resolution h2 { font: 500 18px/1.6 var(--story-font); color: var(--brass); margin: 0; }
+.bridge-cinema .act2-bridge__resolution p { font-size: 15px; line-height: 1.7; margin: 8px 0 0; }
+.bridge-cinema .act2-bridge__entry-related { color: var(--secondary); }
+.investigation-shell.bridge-cinema .investigation-shell__operations {
+  position: absolute; z-index: 3; bottom: 0; right: var(--gutter);
+  display: grid; align-items: center; height: var(--foot); padding: 0; background: none; border: 0;
+}
+.bridge-cinema .investigation-navigation__title { display: none; }
+.investigation-shell.bridge-cinema .investigation-navigation button.investigation-navigation__action:not(:disabled) {
+  font-size: 16px; gap: 16px; padding: 0 5px;
+  text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 1px;
+}
+
+.bridge-cinema .bridge-history, .bridge-cinema .evidence-lightbox {
+  color: var(--ink); background: #191b1d; border: 1px solid var(--hairline); border-radius: 0;
+  padding: 24px; box-shadow: 0 32px 120px #0007; max-height: 84vh; max-width: 82vw;
+}
+.bridge-cinema .evidence-lightbox > img { max-height: calc(84dvh - 124px); }
+.bridge-cinema .bridge-history::backdrop, .bridge-cinema .evidence-lightbox::backdrop {
+  background: #101214c9;
+}
+.bridge-cinema .bridge-history { width: 34em; }
+.bridge-cinema .bridge-history p { margin: 12px 0; font: 18px/1.8 var(--story-font); }
+.bridge-cinema .bridge-history header, .bridge-cinema .evidence-lightbox header {
+  background: none; color: var(--ink); padding: 0 0 12px; border-bottom: 1px solid var(--hairline);
+  justify-content: space-between;
+}
+.bridge-cinema .bridge-history h3 { font: 500 15px/1.7 var(--control-font); margin: 22px 0 0; color: var(--brass); }
+@media (max-width: 1130px) {
+  .bridge-cinema .act2-bridge__fieldbook-page { gap: 24px; }
+  .bridge-cinema .act2-bridge__dialogue { font-size: 16px; }
+  .bridge-cinema .act2-bridge__elder-list { gap: 14px; }
+  .investigation-shell.bridge-cinema .act2-bridge__elder-list button { gap: 6px; }
+  .bridge-cinema .act2-bridge__evidence-copy { font-size: 12px; }
+}
+@media (max-height: 760px) {
+  .bridge-cinema .act2-bridge__fieldbook-page:has(.act2-bridge__oral) {
+    bottom: calc(var(--foot) + 12px);
+  }
+  .bridge-cinema .act2-bridge__oral { font-size: 16px; line-height: 1.55; }
+  .bridge-cinema .act2-bridge__oral .act2-bridge__phrase { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .investigation-shell.bridge-cinema *, .investigation-shell.bridge-cinema *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

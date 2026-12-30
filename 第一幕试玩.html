@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>暗潮 · 第一幕试玩（刷新重开，不写入正式存档）</title>
+  <link rel="stylesheet" href="./暗潮离线/assets/app.css">
+</head>
+<body>
+  <div id="root"><p>正在准备试玩，刷新会重新开始。</p></div>
+  <script>
+    // Shadow storage before loading the unchanged offline bundle. Never fall back to a real save.
+    (() => {
+      const root = document.getElementById('root');
+      const values = new Map();
+      const memory = {
+        get length() { return values.size; },
+        key(index) { return [...values.keys()][index] ?? null; },
+        getItem(key) { return values.get(String(key)) ?? null; },
+        setItem(key, value) { values.set(String(key), String(value)); },
+        removeItem(key) { values.delete(String(key)); },
+        clear() { values.clear(); }
+      };
+      try {
+        Object.defineProperty(window, 'localStorage', { value: memory });
+        if (window.localStorage !== memory) throw new Error('storage');
+      } catch {
+        root.textContent = '浏览器无法隔离存档，试玩已停止。请用 Chrome 打开本页。';
+        return;
+      }
+      const game = document.createElement('script');
+      game.src = './暗潮离线/assets/app.js';
+      game.onerror = () => { root.textContent = '找不到游戏文件。请保留旁边的「暗潮离线」文件夹。'; };
+      document.body.appendChild(game);
+    })();
+  </script>
+</body>
+</html>

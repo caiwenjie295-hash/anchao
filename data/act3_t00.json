@@ -44,6 +44,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_003",
           "label": "前往山脚重入"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_002_001",
+          "kind": "return",
+          "target": "LENS_A3_T00_001",
+          "label": "回到出发点"
         }
       ]
     },
@@ -66,6 +72,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_004",
           "label": "前往山坡电缆"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_003_002",
+          "kind": "return",
+          "target": "LENS_A3_T00_002",
+          "label": "返回县城补给"
         }
       ]
     },
@@ -115,7 +127,16 @@
           "actionId": "A3_ROUTE_T00_005_006",
           "kind": "move",
           "target": "LENS_A3_T00_006",
-          "label": "前往回到洞口"
+          "label": "前往回到洞口",
+          "requiresClueIds": [
+            "CLUE_A3_T00_CABLE_BREAK"
+          ]
+        },
+        {
+          "actionId": "A3_ROUTE_T00_005_004",
+          "kind": "return",
+          "target": "LENS_A3_T00_004",
+          "label": "返回山坡电缆"
         }
       ]
     },
@@ -144,6 +165,12 @@
           "kind": "return",
           "target": "LENS_A3_T00_003",
           "label": "返回山脚重入"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_006_005",
+          "kind": "return",
+          "target": "LENS_A3_T00_005",
+          "label": "返回电缆断点"
         }
       ]
     },
@@ -166,6 +193,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_008",
           "label": "前往再访石庙"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_007_006",
+          "kind": "return",
+          "target": "LENS_A3_T00_006",
+          "label": "返回洞口"
         }
       ]
     },
@@ -188,6 +221,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_009",
           "label": "前往山下水痕"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_008_007",
+          "kind": "return",
+          "target": "LENS_A3_T00_007",
+          "label": "返回洞内谈话"
         }
       ]
     },
@@ -210,6 +249,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_010",
           "label": "前往拨泥见沟"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_009_008",
+          "kind": "return",
+          "target": "LENS_A3_T00_008",
+          "label": "返回再访石庙"
         }
       ]
     },
@@ -231,7 +276,16 @@
           "actionId": "A3_ROUTE_T00_010_011",
           "kind": "move",
           "target": "LENS_A3_T00_011",
-          "label": "前往沿沟上行"
+          "label": "前往沿沟上行",
+          "requiresClueIds": [
+            "CLUE_A3_T00_DRAIN_DISCOVERED"
+          ]
+        },
+        {
+          "actionId": "A3_ROUTE_T00_010_009",
+          "kind": "return",
+          "target": "LENS_A3_T00_009",
+          "label": "返回山下水痕"
         }
       ]
     },
@@ -254,6 +308,12 @@
           "kind": "move",
           "target": "LENS_A3_T00_012",
           "label": "前往外墙锈门"
+        },
+        {
+          "actionId": "A3_ROUTE_T00_011_010",
+          "kind": "return",
+          "target": "LENS_A3_T00_010",
+          "label": "返回拨泥见沟"
         }
       ]
     },
@@ -270,7 +330,14 @@
           "observation": "红砖外墙和一道锈死的铁门从藤蔓里露出来。有人曾刻意把这里封起来。"
         }
       ],
-      "routes": []
+      "routes": [
+        {
+          "actionId": "A3_ROUTE_T00_012_011",
+          "kind": "return",
+          "target": "LENS_A3_T00_011",
+          "label": "返回沿沟上行"
+        }
+      ]
     }
   ]
 }

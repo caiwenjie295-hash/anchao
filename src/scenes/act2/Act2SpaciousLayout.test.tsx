@@ -7,7 +7,6 @@ import { StateManager } from '../../core/stateManager';
 import {
   bridgeClueElder,
   bridgeEvidence,
-  bridgePuzzle,
   bridgeResolution,
 } from '../../data/act2BridgeData';
 import { BridgeInvestigation } from './BridgeInvestigation';
@@ -85,7 +84,7 @@ describe('Act2 spacious scene layout interactions', () => {
     expect(manager.getState().game.flags.FLAG_A2_ELDER_PHOTO_SHOWN).toBe(true);
     expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_AUDIO_HEARD).toBe(true);
     expect(container.querySelector('.act2-bridge__phrase')?.textContent).toContain('黑捕木');
-    expect(container.querySelector('.act2-bridge__phrase-after')?.textContent).toContain('就叫这个');
+    expect(container.querySelector('.act2-bridge__phrase-after')?.textContent).toContain('说不准');
     expect(manager.getState().modules.notepad.autoEntryIds).toContain('NOTE_A2_T02_001');
 
     const replay = container.querySelector<HTMLButtonElement>('.act2-bridge__replay');
@@ -96,12 +95,8 @@ describe('Act2 spacious scene layout interactions', () => {
     expect(manager.getState().modules.act2Research.bridge.heardPhrase).toBe(true);
     expect(manager.getState().modules.act2Research.bridge.shownEvidenceAssetIds).toEqual([bridgeEvidence[1].assetId]);
     expect(manager.getState().modules.act2Research.stage).toBe('bridge');
-    for (const part of ['first', 'middle', 'last'] as const) {
-      const choice = bridgePuzzle.correct[part];
-      await click(container.querySelector<HTMLInputElement>(`input[name="act2-bridge-${part}"][value="${choice}"]`), `${part} character option`);
-    }
-    await clickTextButton(container, bridgePuzzle.confirmLabel);
-    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBe(true);
+    expect(manager.getState().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
+    expect(manager.getState().game.flags.FLAG_A2_COUNTY_RECORD_HINT_KNOWN).toBe(true);
     expect(container.textContent).toContain(bridgeResolution.entryTitle);
     await clickTextButton(container, bridgeResolution.continueLabel);
     expect(manager.getState().modules.act2Research.stage).toBe('library');

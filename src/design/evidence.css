@@ -36,19 +36,21 @@
   background: #0d1b24;
 }
 
-/* The photo remains the largest, darkest layer; its controls read as a brass
-   instrument strip rather than a second blue application frame. */
+/* Scene controls sit on a neutral surface so photo clues can carry the gold accent. */
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__header {
   min-height: 50px;
   align-items: center;
   gap: 14px;
   padding: 5px clamp(14px, 2vw, 26px);
-  border-bottom: 1px solid #89754f;
-  color: #f0ede4;
-  background: linear-gradient(100deg, #1b303a 0%, #10232d 72%, #172b34 100%);
-  box-shadow: 0 3px 14px #07101866;
+  border-bottom: 1px solid #404b50;
+  color: #eff2f2;
+  background: #1d262b;
 }
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__place > p { color: #c4a76b; }
+@media (max-width: 600px) {
+  .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration { background: #12191d; }
+  .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__header { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 5px 12px; }
+}
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__place > p { color: #b8c4c4; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__place h1 { color: #f1eee5; font-family: var(--font-reader); font-weight: 500; letter-spacing: .04em; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__place > span { color: #b8c4c3; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__header .investigation-shell__exit,
@@ -71,14 +73,13 @@
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__goal span { color: #384449; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage.investigation-shell--exploration .investigation-shell__scene,
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .act3-investigation__lens,
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__frame { background: #09151d; }
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__frame { background: #12191d; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls {
   gap: 4px;
   padding: 5px;
-  border: 1px solid #b29963;
-  border-radius: 2px;
-  background: rgb(11 24 31 / 92%);
-  box-shadow: 0 8px 22px #0006;
+  border: 1px solid #59676a;
+  border-radius: 4px;
+  background: rgb(23 32 36 / 92%);
   backdrop-filter: blur(8px);
 }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button {
@@ -89,17 +90,16 @@
   background: #253d45 !important;
   transition: transform 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease !important;
 }
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:hover:not(:disabled) { border-color: #b69a60 !important; background: #38515a !important; }
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:hover:not(:disabled) { border-color: #9eadae !important; background: #394a50 !important; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:active:not(:disabled) { transform: translateY(1px); }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button:disabled { opacity: .52; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls .photo-viewport__zoom-in {
   min-width: 58px !important;
-  border-color: #d1b677 !important;
-  color: #19262c !important;
-  background: #d4bc83 !important;
-  font-weight: 750;
+  border-color: #77868a !important;
+  color: #f2f5f4 !important;
+  background: #2b3a40 !important;
 }
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls .photo-viewport__zoom-in:hover:not(:disabled) { background: #e1cc9c !important; }
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls .photo-viewport__zoom-in:hover:not(:disabled) { background: #394a50 !important; }
 
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-shell__photo-help > summary,
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-shell__photo-tools > summary {
@@ -130,12 +130,11 @@
 }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-shell__photo-tools-panel button:hover:not(:disabled) { border-color: #70582d; background: #ddd0b1; }
 
-/* Navigation is a true footer rail, with one warm primary and quiet secondary
-   actions. The blue in-photo target remains untouched as an observation cue. */
+/* The footer shares the photograph tools’ neutral palette. */
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-shell__operations {
   padding: 6px max(12px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom));
-  border-top: 1px solid #8f7a50;
-  background: #122630;
+  border-top: 1px solid #404b50;
+  background: #1a2327;
 }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__title { color: #bfad83; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__photo-pair .investigation-navigation__action,
@@ -157,8 +156,8 @@
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__photo-pair .investigation-navigation__action[data-action-emphasis="secondary"]:hover:not(:disabled) { border-color: #a69160; color: #f3eee1; background: #2b434b; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__photo-pair .investigation-navigation__action:disabled,
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__photo-empty { border-color: #53676b; color: #9ba8a5; background: #1a2e37; box-shadow: none; }
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary { border-color: #9d8758; color: #efe8d8; background: #203943; }
-.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary > span:last-child { color: #17252b; background: #c6ad76; }
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary { border-color: #657477; color: #ecf0f0; background: #242f34; }
+.investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__other-actions > summary > span:last-child { color: #eff3f3; background: #445357; }
 .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-navigation__other-actions[open] > .investigation-navigation__actions {
   border-color: #c0ab78;
   border-radius: 2px;
@@ -238,16 +237,10 @@
 .investigation-shell.investigation-shell--act2-field-notes .investigation-navigation__action--ready:hover:not(:disabled) { background: #927848; }
 .investigation-shell.investigation-shell--act2-field-notes .investigation-navigation__action--blocked { border-color: #60747a; color: #d8e0dc; background: #243b44; }
 .investigation-shell.investigation-shell--act2-field-notes .investigation-shell__status { border-color: #d4ccb9; color: #475b4a; background: #e8ece3; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__intro,
 .investigation-shell.investigation-shell--act2-field-notes .act2-bridge__dialogue,
 .investigation-shell.investigation-shell--act2-field-notes .act2-bridge__puzzle,
 .investigation-shell.investigation-shell--act2-field-notes .act2-bridge__resolution { border-radius: 0; box-shadow: none; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__fieldbook-page { border: 0; border-left: 2px solid #9c7d4c; background: #fbfaf5; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__elder-list button { min-height: 56px; border-radius: 0; background: #f6f3ea; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__elder-list button:hover { background: #eee7d7; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__elder-list button.is-active { border-color: #896d40; background: #e9e0ce; box-shadow: inset 3px 0 #9d7d48; }
 .investigation-shell.investigation-shell--act2-field-notes .act2-bridge__dialogue-heading { border-bottom-color: #d7d0c1; }
-.investigation-shell.investigation-shell--act2-field-notes .act2-bridge__reply { background: #eee7d7; }
 .investigation-shell.investigation-shell--act2-field-notes .act2-bridge__part { border-radius: 0; background: #f7f4ec; }
 
 .investigation-shell.investigation-shell--reading:has(.act2-library) .investigation-shell__header,
@@ -310,7 +303,6 @@
   background: transparent;
 }
 .a4-reader__index summary { min-height: 46px; color: #6f5932; font-weight: 650; }
-.a4-reader__index-chapter-progress { color: #68706c; }
 .a4-reader__index nav { gap: 5px; padding: 0 0 10px; }
 .a4-reader__index button, .a4-reader__previous button, .a4-reader__return-current {
   min-height: 44px;
@@ -320,7 +312,6 @@
   background: #f9f7f0;
 }
 .a4-reader__index button[aria-current="page"] { border-color: #9c7d48; color: #382d1b; background: #ece4d2; }
-.a4-reader__next-step { border-left-color: #a5844b; color: #3c4547; background: #eee7d7; }
 .a4-reader__block-stack { margin: 18px 0 26px; }
 .a4-reader__block { border-bottom-color: #d6cfbf; }
 .a4-reader__block h3, .a4-reader__interaction h3 { color: #455359; font-family: var(--font-reader); font-weight: 500; }
@@ -351,8 +342,7 @@
   background: #eee9dd;
 }
 .a4-reader__interaction button, .a4-reader__art button, .a4-reader__inline-art button,
-.a4-reader__cover-art > button, .a4-reader__pager button, .a4-reader__page-directory button,
-.a4-reader__page-index button, .a4-reader__notebook-pager button, .a4-reader__zoom button {
+.a4-reader__cover-art > button, .a4-reader__zoom button {
   min-height: 44px;
   border: 1px solid #9b8453;
   border-radius: 2px;
@@ -362,21 +352,9 @@
 }
 .a4-reader__interaction button:hover:not(:disabled), .a4-reader__art button:hover:not(:disabled),
 .a4-reader__inline-art button:hover:not(:disabled), .a4-reader__cover-art > button:hover:not(:disabled),
-.a4-reader__pager button:hover:not(:disabled), .a4-reader__page-directory button:hover:not(:disabled),
-.a4-reader__page-index button:hover:not(:disabled), .a4-reader__notebook-pager button:hover:not(:disabled),
 .a4-reader__zoom button:hover:not(:disabled) { border-color: #70582e; background: #e1d3b2; }
-.a4-reader__interaction button:disabled, .a4-reader__pager button:disabled, .a4-reader__notebook-pager button:disabled { border-color: #d0cbbc; color: #84877f; background: #e9e6de; box-shadow: none; }
-.a4-reader__pager button:last-child:not(:disabled), .a4-reader__notebook-pager button:last-child:not(:disabled) {
-  border-color: #7b6034;
-  color: #fffaf0;
-  background: #80663a;
-  box-shadow: 0 2px 0 #564326;
-}
-.a4-reader__pager button:last-child:hover:not(:disabled), .a4-reader__notebook-pager button:last-child:hover:not(:disabled) { background: #927848; }
-.a4-reader__pager button:active:not(:disabled), .a4-reader__notebook-pager button:active:not(:disabled), .a4-reader__interaction button:active:not(:disabled) { transform: translateY(1px); }
-.a4-reader__pager-status, .a4-reader__displayed-progress { color: #69716e; }
-.a4-reader__page-directory { color: #626b67; }
-.a4-reader__page-directory button[aria-current="page"], .a4-reader__page-index button[aria-current="page"] { border-color: #a1844e; background: #e9e0ce; }
+.a4-reader__interaction button:disabled { border-color: #d0cbbc; color: #84877f; background: #e9e6de; box-shadow: none; }
+.a4-reader__interaction button:active:not(:disabled) { transform: translateY(1px); }
 .a4-reader__cover { gap: 14px; padding: clamp(12px, 2vw, 20px); border: 0; border-top: 2px solid #a1844e; border-bottom: 1px solid #d4cbb7; border-radius: 0; background: #f7f4eb; }
 .a4-reader__cover-art { background: #0d1c25; }
 .a4-reader__cover-art img { background: #0d1c25; }
@@ -409,14 +387,6 @@
 .a4-reader__story { grid-column: 1; grid-row: 1; }
 .a4-reader__heading { margin: 0 0 12px; padding-bottom: 10px; }
 .a4-reader__index { margin-bottom: 0; }
-.a4-reader__pager {
-  position: sticky;
-  top: 8px;
-  z-index: 4;
-  padding: 8px 10px;
-  border-block: 1px solid #d2caba;
-  background: #f3f0e7f2;
-}
 .a4-reader--first-person .a4-reader__desk-tools,
 .a4-reader--private-blog-open .a4-reader__desk-tools { grid-column: 1; grid-row: 1; position: static; max-height: none; overflow: visible; }
 .a4-reader--first-person .a4-reader__story,
@@ -478,28 +448,6 @@
 }
 
 /* A4's ready action and footer keep the dark archive strip used by its paper. */
-.investigation-shell.investigation-shell--reading:has(.a4-reader) .investigation-shell__operations {
-  border-top-color: #283e47;
-  background: #172c36;
-}
-.investigation-shell.investigation-shell--reading:has(.a4-reader) .investigation-navigation__title { color: #c6c8bd; }
-.investigation-shell.investigation-shell--reading:has(.a4-reader) .investigation-navigation__action--ready {
-  border-color: #a88a54;
-  color: #fffaf0;
-  background: #80663a;
-  box-shadow: 0 2px 0 #564326;
-}
-.investigation-shell.investigation-shell--reading:has(.a4-reader) .investigation-navigation__action--ready:hover:not(:disabled) { background: #927848; }
-
-/* The reader scrolls its own scene directly, so keep page controls in normal flow. */
-@media (min-width: 901px) {
-  .a4-reader__pager {
-    position: static;
-    top: auto;
-    z-index: auto;
-  }
-}
-
 @media (max-width: 900px) {
   .a4-reader { grid-template-columns: minmax(0, 1fr); }
   .a4-reader__desk-tools { grid-column: 1; grid-row: 1; position: static; max-height: none; overflow: visible; }
@@ -515,8 +463,7 @@
   .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .investigation-detail,
   .investigation-shell.act3-investigation.investigation-shell--act3-photo-stage .photo-viewport__controls button,
   .a4-reader__interaction button, .a4-reader__art button, .a4-reader__inline-art button,
-  .a4-reader__cover-art > button, .a4-reader__pager button, .a4-reader__page-directory button,
-  .a4-reader__page-index button, .a4-reader__notebook-pager button, .a4-reader__zoom button {
+  .a4-reader__cover-art > button, .a4-reader__zoom button {
     animation: none !important;
     transition: none !important;
     transform: none !important;

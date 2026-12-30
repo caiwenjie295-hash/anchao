@@ -1,0 +1,208 @@
+/* The hotel and notebook share the scroll surface with the story controls. */
+.a4-desk { position: relative; isolation: isolate; min-width: 0; overflow-wrap: anywhere; }
+.a4-desk:not([data-desk-block="T10_AFTERMATH"]) .a4-reader__block-stack { margin: 0; min-width: 0; }
+.a4-desk:not([data-desk-block="T10_AFTERMATH"]) .a4-reader__block { border: 0; padding: 0; background: transparent; }
+.a4-desk[data-desk-stage="T01"] {
+  --hand: "Kaiti SC", "STKaiti", "KaiTi", "FangSong", var(--font-reader, serif);
+  padding: clamp(14px, 3vw, 40px);
+  min-height: calc(100dvh - 112px);
+  background: #21160f;
+  color: #fff1d6;
+}
+.a4-desk__lamp {
+  position: absolute; inset: 0; z-index: -1;
+  background-size: cover; background-position: 30% center;
+  box-shadow: inset 0 0 120px 28px #0c0505c4;
+}
+.a4-desk[data-desk-stage="T01"] .a4-reader__block {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr);
+  width: min(100%, 1050px); gap: 28px; margin: auto; align-items: start;
+}
+.a4-desk[data-desk-stage="T01"] .a4-reader__background-note {
+  grid-column: 1 / -1; width: min(100%, 760px); justify-self: center;
+  margin: 0; color: #fff3da; background: #20140de6; border: 1px solid #c0a06d77; border-radius: 2px;
+}
+.a4-desk .a4-reader__background-note summary { padding: 10px 16px; color: inherit; cursor: pointer; }
+.a4-desk .a4-reader__background-note .a4-reader__segment-pages { padding: 0 18px 8px; }
+.a4-desk .a4-reader__background-note .a4-reader__paragraph { color: #f4e2c2; }
+.a4-desk .a4-reader__cover {
+  grid-column: 1 / -1; width: min(100%, 880px); padding: 0; margin: auto;
+  display: grid; grid-template-areas: "scene"; border: 0; border-radius: 0; background: #2c2119;
+  box-shadow: 0 15px 40px #090502aa;
+}
+.a4-desk .a4-reader__cover-art, .a4-desk .a4-reader__cover-copy { grid-area: scene; }
+.a4-desk .a4-reader__cover-art { background: #2b2118; min-height: 260px; }
+.a4-desk .a4-reader__cover-art img { width: 100%; height: 100%; max-height: 65dvh; object-fit: cover; object-position: center bottom; }
+.a4-desk .a4-reader__cover-art button { position: absolute; right: 5px; bottom: 5px; color: #fff6dc; background: #1a120bcc; border: 1px solid #e2cd9b91; }
+.a4-desk .a4-reader__cover-copy {
+  align-self: start; position: relative; pointer-events: none; color: #ffecca;
+  text-align: left; width: 100%; padding: clamp(16px, 4vw, 46px); background: linear-gradient(#110c09d9,transparent);
+}
+.a4-desk .a4-reader__cover-copy p { color: inherit; font-size: .85rem; letter-spacing: .18em; }
+.a4-desk .a4-reader__cover-copy h3 { color: inherit; font: 500 clamp(1.65rem, 4vw, 3rem)/1.5 var(--hand); }
+.a4-desk__folio { position: absolute; right: 4%; bottom: 2px; color: #dfcdb1; font: 14px/2 monospace; }
+.a4-desk:has(.a4-reader__cover) .a4-desk__folio { display: none; }
+.a4-desk[data-desk-stage="T01"] .a4-reader__inline-art {
+  grid-column: 1; grid-row: 2; align-self: end; margin: 10px auto 24px;
+  float: none; width: 92%; transform: rotate(-6deg); background: #ece2cf;
+  padding: 8px 8px 24px; box-shadow: 2px 7px 15px #120b079e;
+}
+.a4-desk[data-desk-stage="T01"] .a4-reader__inline-art img { width: 100%; max-height: none; }
+.a4-desk[data-desk-stage="T01"] .a4-reader__block > .a4-reader__segment-pages { grid-column: 2; grid-row: 2; min-width: 0; }
+.a4-desk .a4-reader__segment[data-segment-id^="T01_NOTE_"] {
+  --rule: calc(var(--a4-reader-font-size, 18px) * 2.1);
+  position: relative; margin: 0 0 18px; min-height: clamp(310px, 54dvh, 600px);
+  padding: 48px 8% 38px 12%; color: #362b22; border-radius: 7px 2px 5px 3px;
+  background: linear-gradient(90deg,#5b39295e,#fff0c311 6%,transparent 90%,#633f231a),
+    radial-gradient(ellipse at 18% 14%,#fff4d0,#ecdbb7 70%,#d1ba90);
+  box-shadow: -4px 0 0 #e8d3a5,-7px 0 0 #6a462f,2px 3px 0 #b7a078,4px 5px 0 #ead9b7,7px 8px 0 #69412d,5px 18px 42px #0b0705c9;
+  transform-origin: left center; animation: a4-leaf-in 480ms ease-out both;
+}
+.a4-desk [data-segment-id^="T01_NOTE_"]::before {
+  content: ""; position: absolute; inset: 3% auto 3% 8%; border-left: 1px solid #97432869;
+}
+.a4-desk [data-segment-id^="T01_NOTE_"]::after {
+  content: attr(aria-label); position: absolute; right: 7%; bottom: 12px;
+  font: 14px var(--hand); color: #725435; letter-spacing: .12em;
+}
+.a4-desk [data-segment-id^="T01_NOTE_"] .a4-reader__paragraphs {
+  font-family: var(--hand); font-size: calc(var(--a4-reader-font-size, 18px) * 1.12);
+  line-height: var(--rule); letter-spacing: .04em;
+  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px),#68574742 calc(var(--rule) - 1px) var(--rule));
+  min-height: calc(var(--rule) * 6);
+}
+.a4-desk [data-segment-id^="T01_NOTE_"] .a4-reader__paragraph { color: #30241c; margin: 0; font: inherit; }
+.a4-desk:is([data-leaf="6"],[data-leaf="7"],[data-leaf="8"]) .a4-reader__segment--page p {
+  transform: rotate(-1.2deg); letter-spacing: .1em; text-shadow: 1px 1px #69462730;
+}
+.a4-desk [data-segment-id="T01_NOTE_9"] p:nth-child(n+3):nth-child(-n+4) { text-decoration: underline #68482e91; text-underline-offset: 4px; }
+.a4-desk [data-segment-id="T01_NOTE_9"]:has(+ [data-segment-id="T01_AFTER_NOTE"]) .a4-reader__paragraphs::after {
+  content: ""; position: absolute; inset: 60% 18% auto auto; width: 54px; height: 58px;
+  pointer-events: none; border-radius: 48% 45% 52% 42%;
+  background: radial-gradient(#976d3838,#65492035 63%,transparent 70%); animation: a4-ink-bloom 1.8s ease-out both;
+}
+.a4-desk [data-segment-id="T01_AFTER_NOTE"] { padding: 18px; background: #21150ee8; }
+.a4-desk [data-segment-id="T01_AFTER_NOTE"] p { color: #fff4de; }
+@keyframes a4-leaf-in { from { transform: perspective(1100px) rotateY(40deg); filter: brightness(.73); } }
+@keyframes a4-ink-bloom { from { opacity: 0; transform: scale(.15); } }
+@media (max-width: 800px) {
+  .a4-desk[data-desk-stage="T01"] .a4-reader__block { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .a4-desk[data-desk-stage="T01"] .a4-reader__inline-art { order: 3; width: min(65%, 250px); margin: 0 auto 18px; }
+  .a4-desk__folio { display: none; }
+}
+
+/* Two computers at the hotel. Only the authenticated message panes are light. */
+.a4-desk:is([data-desk-stage="T02"], [data-desk-stage="T04"]) {
+  padding: clamp(12px, 3vw, 42px); color: #ebe4d6;
+  background: radial-gradient(ellipse at 70% 0%,#374554,#17202a 66%,#101419);
+  min-height: calc(100dvh - 112px);
+  display: grid; align-content: center; justify-items: center;
+}
+.a4-desk:is([data-desk-stage="T02"], [data-desk-stage="T04"]) > .a4-reader__block-stack {
+  width: min(100%, 720px); padding: 12px;
+}
+.a4-desk:is([data-desk-stage="T02"], [data-desk-stage="T04"]) > .a4-reader__block-stack .a4-reader__paragraph {
+  color: #f2e9d9; line-height: 2;
+}
+.a4-desk:is([data-desk-stage="T02"], [data-desk-stage="T04"]) .a4-desk__lamp {
+  opacity: .24; filter: saturate(.58);
+}
+.a4-desk[data-desk-block="T02_PASSWORD_REVEAL"] .a4-reader__paragraph { text-align: center; }
+.a4-desk[data-desk-block="T02_PASSWORD_REVEAL"] .a4-reader__paragraph:last-child {
+  font-size: clamp(1.6rem, 4vw, 3.2rem); letter-spacing: .12em; font-variant-numeric: tabular-nums;
+}
+.a4-desk .a4-desk__window, .a4-desk .a4-desk__notification {
+  width: min(100%, 880px); min-width: 0; border: 1px solid #d6e1eb;
+  border-radius: 9px; background: #fff; color: #213243; box-shadow: 0 18px 72px #02071550;
+  font-family: var(--font-ui, sans-serif); text-align: left;
+}
+.a4-desk__bar, .a4-desk__sender {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-weight: 600;
+}
+.a4-desk .a4-desk__bar {
+  padding: 7px 14px; border-radius: 8px 8px 0 0; color: #203a57; font-size: .91rem;
+  background: linear-gradient(#f7fbff,#d8e5ee); border-bottom: 1px solid #b7c9d9;
+}
+.a4-desk .a4-desk__bar .app-icon { width: 26px; height: 26px; }
+.a4-desk .a4-desk__window .a4-reader__block { padding: 12px clamp(14px, 3vw, 32px); color: #233043; }
+.a4-desk .a4-desk__window .a4-reader__segment { background: transparent; padding: 0; margin: 8px 0; border: none; }
+.a4-desk .a4-desk__window .a4-reader__segment > h4 { color: #26496a; font-size: 1.12rem; margin: 0 0 10px; }
+.a4-desk .a4-desk__window .a4-reader__paragraphs { line-height: 1.75; max-width: none; }
+.a4-desk .a4-desk__window .a4-reader__paragraph { color: #253446; margin: .35em 0; }
+.a4-desk .a4-desk__window .a4-reader__paragraph--mail-field {
+  border: 0; padding: 2px 0; color: #385574; font-size: .89em; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.a4-desk .a4-desk__window .a4-reader__paragraph--mail-field + .a4-reader__paragraph--mail-body {
+  border-top: 1px solid #d7e0e8; margin-top: 10px; padding-top: 12px;
+}
+.a4-desk[data-desk-stage="T04"] .a4-reader__paragraph--mail-body { letter-spacing: .22em; }
+.a4-desk .a4-desk__window .a4-reader__segment--ending { padding-block: 10px; border-top: 1px dashed #a6b5c2; }
+.a4-desk .a4-reader__interaction.a4-desk__login {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start;
+  background: #eef4fa; border: 0; border-top: 1px solid #c6d3e1; border-radius: 0 0 8px 8px;
+  padding: 0; margin: 0; color: #243547;
+}
+.a4-desk .a4-desk__login .a4-reader__mail-list { margin: 0; display: block; }
+.a4-desk .a4-desk__login .a4-reader__mail {
+  display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 0 8px;
+  padding: 12px 16px; background: #f9fcff; border: 0; border-bottom: 1px solid #d5e0e9; border-radius: 0;
+}
+.a4-desk .a4-desk__login .a4-reader__mail :is(h4,p,time) { margin: 0; color: #2a4764; font-size: .9rem; }
+.a4-desk .a4-desk__login .a4-reader__mail time { grid-column: 1; font-variant-numeric: tabular-nums; font-size: .85rem; }
+.a4-desk .a4-desk__login .a4-reader__mail button { grid-area: 1 / 2 / 4 / 3; margin: 0; }
+.a4-desk .a4-desk__login .a4-reader__mail:has(button:disabled) time { background: #f4e8b6; width: fit-content; }
+.a4-desk .a4-desk__credentials { padding: 14px 20px; min-width: 0; }
+.a4-desk .a4-desk__credentials h3 { color: #213951; margin: 0; }
+.a4-desk__accounts { display: flex; gap: 0 12px; flex-wrap: wrap; font-size: .84rem; color: #3e6080; margin: 4px 0 10px; }
+.a4-desk .a4-desk__credentials label { font-size: .9rem; font-weight: 500; }
+.a4-desk .a4-desk__credentials [role="alert"] { color: #902925; margin-top: 6px; }
+.a4-desk .a4-desk__credentials input { flex: 1 1 146px; min-width: 0; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.a4-desk .a4-desk__credentials input::placeholder { font-size: .83rem; color: #576576; }
+.a4-desk :is(.a4-desk__inbox,.a4-desk__login) button {
+  background: #235d91; color: #fff; border: 1px solid #194b78;
+  border-radius: 4px; padding: 7px 12px; min-height: 42px; font: 500 .9rem/1.6 var(--font-ui, sans-serif);
+}
+.a4-desk :is(.a4-desk__inbox,.a4-desk__login) button:enabled:hover { background: #15426b; }
+.a4-desk .a4-desk__login button:disabled { color: #45617b; background: #e5eef6; border-color: #c8d6e2; }
+.a4-desk .a4-desk__login button.a4-desk__hint { background: transparent; border: none; color: #285981; padding-inline: 0; font-size: .85rem; }
+.a4-desk .a4-desk__login button.a4-desk__hint:hover { color: #123357; background: transparent; text-decoration: underline; }
+.a4-desk .a4-reader__interaction.a4-desk__inbox {
+  display: grid; place-items: center; min-width: 0; max-width: none; margin: 26px auto 0;
+  padding: 0; border: none; background: transparent; border-radius: 0;
+}
+.a4-desk .a4-desk__notification { width: min(100%, 490px); padding-bottom: 20px; }
+.a4-desk .a4-desk__sender { margin: 20px 20px 8px; color: #305776; }
+.a4-desk__sender time { margin-left: auto; font-size: .86rem; font-weight: 400; }
+.a4-desk .a4-desk__notification p { color: #1a2933; margin: 0 20px 20px; font-size: 1.18rem; }
+.a4-desk .a4-desk__notification button { margin: 0 20px; width: calc(100% - 40px); }
+.a4-desk .a4-desk__desktop {
+  position: relative; display: grid; align-items: center; justify-items: center;
+  width: 100%; min-height: calc(100dvh - 112px); background: #50729d center / cover no-repeat;
+  padding: 28px clamp(12px, 5vw, 76px) 85px;
+}
+.a4-desk .a4-desk__dock {
+  position: absolute; bottom: 10px; display: flex; justify-content: center; align-items: center;
+  gap: clamp(6px, 1.4vw, 20px); padding: 8px 14px; border-radius: 14px; background: #f6fbffdb;
+  box-shadow: 0 4px 10px #10264238; max-width: 95%; pointer-events: none;
+}
+.a4-desk__dock .app-icon { width: clamp(20px, 4vw, 34px); height: auto; aspect-ratio: 1; }
+.a4-desk .a4-desk__desktop .a4-reader__mail-arrival { color: #385169; }
+.a4-desk .a4-desk__desktop .a4-reader__mail-letter { border: none; border-top: 1px solid #d4dce2; background: white; padding: 16px 0 4px; }
+.a4-desk .a4-desk__desktop .a4-reader__mail-letter h3 { color: #1a354e; }
+.a4-desk .a4-desk__inbox:has(.a4-desk__desktop) { background: #000; }
+.a4-desk__blackout:not(:focus-within) .a4-desk__desktop { opacity: 0; }
+.a4-desk__arrival:not(:focus-within) .a4-desk__desktop { animation: a4-boot 1.7s ease-out both; }
+.a4-desk__arrival:not(:focus-within) .a4-desk__notification { animation: a4-mail-in .45s 1.35s ease-out both; }
+@keyframes a4-boot { 0%, 38% { opacity: 0; } }
+@keyframes a4-mail-in { from { opacity: 0; transform: translateY(18px); } }
+@media (max-width: 930px) {
+  .a4-desk .a4-reader__interaction.a4-desk__login { grid-template-columns: 1fr; }
+}
+@media (max-width: 450px) {
+  .a4-desk .a4-desk__login .a4-reader__mail { grid-template-columns: 1fr; }
+  .a4-desk .a4-desk__login .a4-reader__mail button { grid-area: auto; margin-top: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a4-desk .a4-reader__segment[data-segment-id^="T01_NOTE_"], .a4-desk [data-segment-id="T01_NOTE_9"]:has(+ [data-segment-id="T01_AFTER_NOTE"]) .a4-reader__paragraphs::after,
+  .a4-desk .a4-reader__interaction .a4-desk__desktop, .a4-desk .a4-reader__interaction .a4-desk__notification { animation: none; opacity: 1; }
+}

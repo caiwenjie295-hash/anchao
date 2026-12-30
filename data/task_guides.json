@@ -146,7 +146,7 @@
       "completionFlags": [
         "FLAG_A2_OFFLINE_RESEARCH_NEEDED"
       ],
-      "summary": "打开浏览器，搜索一次与鸡公岭旧址有关的词；可直接搜索“鸡公岭 补”，也可搜索第一幕照片里已发现的“双S 十字”。结果没有回答问题后，点击“去桥头问问当地人”继续",
+      "summary": "打开浏览器，搜索一次与鸡公岭旧址有关的词；可直接搜索“鸡公岭 补”，也可搜索第一幕照片里已发现的“双S 十字”。若查不到记号的来历，可以从桌面调查卡带上照片去桥头。",
       "steps": [
         {
           "label": "在浏览器搜索“鸡公岭 补”，查看地点与现场记号是否能对应",
@@ -167,7 +167,7 @@
       "completionFlags": [
         "FLAG_A2_COUNTY_RECORD_HINT_KNOWN"
       ],
-      "summary": "在桥头选择老人交谈，追问鸡公岭、出示现场照片，并根据对话确认地名后询问当地记录",
+      "summary": "在桥头出示现场照片，听老人记得的称呼和县志出处。",
       "steps": [
         {
           "label": "在桥头选择老人交谈；向回应鸡公岭问题的老人出示现场照片",
@@ -178,11 +178,7 @@
           "completionFlag": "FLAG_A2_HEIBUMU_AUDIO_HEARD"
         },
         {
-          "label": "按对话提示选择三个字，再确认地名拼写",
-          "completionFlag": "FLAG_A2_HEIBUMU_NAME_SOLVED"
-        },
-        {
-          "label": "向线索老人继续询问当地过去是否有相关记载",
+          "label": "记下老人提到的县志出处",
           "completionFlag": "FLAG_A2_COUNTY_RECORD_HINT_KNOWN"
         }
       ]
@@ -198,7 +194,7 @@
       "completionFlags": [
         "FLAG_A2_BUMU_RULE_BASIC_KNOWN"
       ],
-      "summary": "在县图书馆打开地方志目录，筛选相关门类并从书架开卷，逐页读到目标页后摘录关键词",
+      "summary": "到县图书馆翻地方志，在原文里核对老人口述的称呼。",
       "steps": [
         {
           "label": "进入县图书馆的地方志阅览室",
@@ -214,7 +210,7 @@
           "completionFlag": "FLAG_A2_BUMUZHI_FOUND"
         },
         {
-          "label": "标记目标页关键词，并把摘录保存到调查记录",
+          "label": "根据县志原文核对名称写法与当地传说",
           "completionFlag": "FLAG_A2_BUMU_RULE_BASIC_KNOWN"
         }
       ]
@@ -230,18 +226,14 @@
       "completionFlags": [
         "FLAG_A2_TRANSFER_RULE_INFERRED"
       ],
-      "summary": "在县图书馆打开卷末旧录，读至少两篇并分别选取支持片段，再确认有证据支持的暂定判断",
+      "summary": "翻到卷末读三篇志异，对照人物的变化，再记下暂定判断。",
       "steps": [
         {
-          "label": "阅读至少两篇夹在卷末的志异",
+          "label": "从卷末索引读完三篇志异",
           "completionKind": "tales-read"
         },
         {
-          "label": "从不同旧录中选取支持片段",
-          "completionKind": "tales-two-sources"
-        },
-        {
-          "label": "确认一项有证据支持的暂定判断",
+          "label": "比较三篇里获得的能力和随之出现的变化",
           "completionFlag": "FLAG_A2_TRANSFER_RULE_INFERRED"
         }
       ]
@@ -259,7 +251,7 @@
         "FLAG_A2_SS_MATCH_CONFIRMED",
         "FLAG_A2_QIMING_OFFICIAL_FOUND"
       ],
-      "summary": "打开微信查看小月的回忆，再回到高中核对班主任回忆、成绩记录、感谢文字和旧学习笔记；选两种来源记录暂定时间线",
+      "summary": "和小月回母校，找找王澳从什么时候开始变了。班主任和光荣榜都可以先去。",
       "steps": [
         {
           "label": "打开微信，阅读小月发来的高中回忆，并使用消息里的入口回到学校",

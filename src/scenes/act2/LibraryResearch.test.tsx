@@ -6,7 +6,7 @@ import { EventBus } from '../../core/eventBus';
 import { StateManager } from '../../core/stateManager';
 import { libraryPagesByVolumeId, librarySections, libraryTargetPageId, libraryVolumes } from '../../data/act2LibraryData';
 import { getPendingStoryTransition } from '../../data/storyTransitionData';
-import { isLibraryVolumePullable, LIBRARY_MOTION_MS, LibraryResearch } from './LibraryResearch';
+import { isLibraryVolumePullable, LibraryResearch } from './LibraryResearch';
 
 const CORRECT_SECTION = 'SECTION_A2_T03_009';
 const WRONG_SECTION = 'SECTION_A2_T03_001';
@@ -92,6 +92,21 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(libraryState().visitedSectionIds).toEqual([]);
   });
 
+  it('keeps keyboard navigation inside the current layer, including after closing a volume', async () => {
+    await setup();
+    await enterShelf();
+    expect(document.activeElement).toBe(pick('.act2-library__tab'));
+    await click(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`));
+    expect(document.activeElement).toBe(pick('.act2-library__reader-stage'));
+    const escape = () => act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await escape();
+    expect(document.activeElement).toBe(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    await escape();
+    expect(document.activeElement).toBe(pick('.act2-library__consult'));
+  });
+
   it('zooms from the single consult shelf into a nine-bay shelf and returns on leave', async () => {
     await setup();
     expect(pick('.act2-library__consult')).not.toBeNull();
@@ -99,21 +114,32 @@ describe('LibraryResearch (act2 T03)', () => {
     await enterShelf();
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('shelf');
     expect(container.querySelectorAll('.act2-library__tab')).toHaveLength(librarySections.length);
-    expect(container.querySelectorAll('.act2-library__bay-ledge')).toHaveLength(librarySections.length);
+    expect(container.querySelectorAll('.act2-library__bay-cavity')).toHaveLength(librarySections.length);
     expect(container.querySelectorAll('[data-shelf-entry-id]')).toHaveLength(libraryVolumes.length);
     expect(container.querySelectorAll('.act2-library__bay--empty')).toHaveLength(librarySections.length - libraryVolumes.length);
-    expect(container.querySelectorAll('.act2-library__filler').length).toBeGreaterThan(20);
-    for (const filler of container.querySelectorAll('.act2-library__filler')) {
-      expect(filler.closest('[aria-hidden="true"]')).not.toBeNull();
-      expect(filler.closest('button')).toBeNull();
-      expect(filler.getAttribute('tabindex')).toBeNull();
-    }
+    expect(container.querySelectorAll('.act2-library__filler')).toHaveLength(0);
     expect(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`)?.className).toContain('act2-library__spine--legend');
     expect(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`)?.className).toContain('act2-library__spine--pullable');
     expect(pick(`[data-shelf-entry-id="${GEOGRAPHY_VOLUME}"]`)?.className).not.toContain('act2-library__spine--legend');
     await click(pick('.act2-library__leave'));
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('panorama');
     expect(pick('.act2-library__consult')).not.toBeNull();
+  });
+
+  it('explains empty bays and opens a matching volume only on request', async () => {
+    await setup();
+    await enterShelf();
+    const empty = librarySections.find((section) => !libraryVolumes.some((book) => book.sectionId === section.id))!;
+    await click(pick(`[data-section-id="${empty.id}"]`));
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain(empty.summary);
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain('此架暂无');
+    expect(pick('.act2-library__pull')).toBeNull();
+    await click(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    expect(libraryState().openedVolumeIds).toEqual([]);
+    expect(pick('.act2-library__pull')?.textContent).toContain('桐岫县风土志');
+    await click(pick('.act2-library__pull'));
+    expect(libraryState().openedVolumeIds).toEqual([TARGET_VOLUME]);
+    expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('reader');
   });
 
   it('keeps every catalog tab visually identical and reserves gilt only for the 风土志 spine', async () => {
@@ -162,6 +188,9 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(locked?.textContent).toContain('桐岫县风土志');
     expect(locked?.textContent).not.toContain('补母');
     expect(container.textContent).not.toContain('缺什么，就用某种东西补什么。');
+    await click(pick(`[data-section-id="${CORRECT_SECTION}"]`));
+    expect(pick('.act2-library__catalog-preview')?.textContent).toContain('暂未开放');
+    expect(pick('.act2-library__pull')).toBeNull();
     await click(locked);
     expect(libraryState().openedVolumeIds).toEqual([]);
     expect(libraryState().currentPageId).toBeNull();
@@ -173,27 +202,42 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(openable?.className).not.toContain('act2-library__spine--locked');
   });
 
-  it('flips one paper leaf in each direction and clears its single timer on close', async () => {
+  it('changes the bound book only when the paper crosses the gutter and cancels on close', async () => {
     await setup();
     await reachTargetPage();
-    expect(LIBRARY_MOTION_MS).toBe(400);
-    await new Promise((resolve) => setTimeout(resolve, LIBRARY_MOTION_MS + 20));
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(416);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(450);
 
-    vi.useFakeTimers();
-    await click(pick('[aria-label="翻到下一页（页角）"]'));
-    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).toContain('act2-library__page--turning-next');
-    expect(vi.getTimerCount()).toBe(1);
-    await click(pick('[aria-label="翻到下一页（页角）"]'));
-    expect(vi.getTimerCount()).toBe(1);
-    await click(pick('[aria-label="翻到上一页（页角）"]'));
-    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).toContain('act2-library__page--turning-prev');
-    expect(vi.getTimerCount()).toBe(1);
+    const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
+    const animations: { onfinish: (() => void) | null; cancel: ReturnType<typeof vi.fn> }[] = [];
+    Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, value: () => {
+      const animation = { onfinish: null, cancel: vi.fn() };
+      animations.push(animation);
+      return animation;
+    } });
+    try {
+      await click(pick('[aria-label="翻到下一页（页角）"]'));
+      expect(pick('[data-turn-direction="next"]')).not.toBeNull();
+      expect(pick('.act2-library__turn-layer')?.hasAttribute('inert')).toBe(true);
+      expect(manager.getState().modules.act2Research.stage).toBe('library');
+      await click(pick('[aria-label="翻到下一页（页角）"]'));
+      expect(animations).toHaveLength(1);
+      await act(async () => { animations[0].onfinish?.(); });
+      expect(manager.getState().modules.act2Research.stage).toBe('tales');
+      expect(pick('[data-endmatter-index="0"]')).not.toBeNull();
+      expect(animations).toHaveLength(2);
+      await act(async () => { animations[1].onfinish?.(); });
+      expect(pick('.act2-library__turn-leaf')).toBeNull();
 
-    await click(pick('.act2-library__close-reader'));
-    expect(pick('.act2-library__book:not(.act2-library__measure-book)')).toBeNull();
-    await click(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`));
-    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).not.toMatch(/page--turning-(?:next|prev)/);
-    expect(vi.getTimerCount()).toBe(0);
+      await click(pick('[aria-label="翻到上一页（页角）"]'));
+      expect(pick('[data-turn-direction="prev"]')).not.toBeNull();
+      await click(pick('.act2-library__close-reader'));
+      expect(animations[2].cancel).toHaveBeenCalledOnce();
+      expect(pick('.act2-library__turn-leaf')).toBeNull();
+    } finally {
+      if (originalAnimate) Object.defineProperty(HTMLElement.prototype, 'animate', originalAnimate);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    }
   });
 
   it('skips zoom motion when reduced motion is preferred', async () => {
@@ -216,7 +260,7 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('reader');
     expect(pick('.act2-library')?.className).not.toContain('act2-library--zoom-in');
     await click(pick('[aria-label="翻到下一页（页角）"]'));
-    expect(pick('.act2-library__book:not(.act2-library__measure-book)')?.className).not.toMatch(/page--turning-(?:next|prev)/);
+    expect(pick('.act2-library__turn-leaf')).toBeNull();
     await click(pick('.act2-library__close-reader'));
     await click(pick('.act2-library__leave'));
     expect(pick('.act2-library')?.getAttribute('data-library-view')).toBe('panorama');
@@ -235,8 +279,8 @@ describe('LibraryResearch (act2 T03)', () => {
 
     await click(pick('.act2-library__close-reader'));
     await reachTargetPage();
-    expect(pick('.act2-library__reader-instruction')?.textContent).toContain('当前卷册共 13 页，正在阅读第 3–4 页');
-    expect(pick('.act2-library__reader-instruction')?.textContent).toContain('可翻到卷末乡录残页');
+    expect(pick('.act2-library__page-indicator')?.textContent).toContain('第 3–4 页 / 共 13 页');
+    expect(pick('.act2-library__reader-instruction')?.textContent).toContain('三篇志异可从页边夹签打开');
     expect(pick<HTMLButtonElement>('[aria-label="翻到上一页（页角）"]')?.disabled).toBe(false);
     expect(pick<HTMLButtonElement>('[aria-label="翻到下一页（页角）"]')?.disabled).toBe(false);
   });
@@ -406,7 +450,7 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(onReturnToDesktop).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a gray 先读补母志 note and jumps to 补母志 without writing flags', async () => {
+  it('opens and records the target page when a player follows a premature 卷末 entry', async () => {
     await setup();
     await enterShelf();
     await click(pick(`[data-shelf-entry-id="${TARGET_VOLUME}"]`));
@@ -415,19 +459,20 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(notes).toHaveLength(1);
     expect(notes[0]?.textContent).toBe('圈出三篇，读完补母志后可翻');
     expect(pick('[data-tale-toc="TALE_A2_T04_001"] .act2-library__toc-arrow')).toBeNull();
-    const flagsBefore = { ...flags() };
     await click(pick('[data-tale-toc="TALE_A2_T04_001"]'));
     expect(pick('.act2-library__book')?.textContent).toContain('县西鸡公岭');
-    expect(pick('.act2-library__toc-toast')?.textContent).toBe('先读补母志');
-    expect(libraryState().currentPageId).toBe('PAGE_A2_T03_004');
+    expect(pick('.act2-library__toc-toast')?.textContent).toContain('再从夹签选一篇');
+    expect(libraryState().currentPageId).toBe(libraryTargetPageId);
     expect(manager.getState().modules.act2Research.stage).toBe('library');
     expect(flags().FLAG_A2_TALE_01_READ).not.toBe(true);
-    expect(flags().FLAG_A2_BUMUZHI_FOUND).toBe(flagsBefore.FLAG_A2_BUMUZHI_FOUND);
-    expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).not.toBe(true);
+    expect(flags().FLAG_A2_BUMUZHI_FOUND).toBe(true);
+    expect(flags().FLAG_A2_HEIBUMU_NAME_SOLVED).toBe(true);
     expect(manager.getState().modules.act2Research.tales.readTaleIds).toEqual([]);
+    await click(pick('[data-action-id="A2_T03_OPEN_ENDMATTER"]'));
+    expect(container.querySelectorAll('.act2-library__book-page--endmatter-index [data-tale-toc]')).toHaveLength(3);
   });
 
-  it('jumps from a 志异 TOC row after the rule is known, writes the tale read flag, and offers 回目录', async () => {
+  it('jumps from the main contents and can return to the source without losing the tale position in the index', async () => {
     await setup();
     await reachTargetPage();
     expect(container.querySelector('.act2-library__toc-note')).toBeNull();
@@ -436,9 +481,11 @@ describe('LibraryResearch (act2 T03)', () => {
     expect(container.querySelector('.act2-library__toc-note')).toBeNull();
     await click(pick('[data-tale-toc="TALE_A2_T04_001"]'));
     expect(container.querySelector('[data-tale-id="TALE_A2_T04_001"]')).not.toBeNull();
-    expect(manager.getState().modules.act2Research.tales.readTaleIds).toEqual(['TALE_A2_T04_001']);
-    expect(flags().FLAG_A2_TALE_01_READ).toBe(true);
-    expect(pick('.act2-library__to-catalog')?.textContent).toBe('回目录');
+    expect(flags().FLAG_A2_TALE_01_READ).not.toBe(true);
+    const backToSource = [...container.querySelectorAll('button')].find((button) => button.textContent === '回《补母志》');
+    await click(backToSource ?? null);
+    expect(pick('.act2-library__page')?.getAttribute('data-page-id')).toBe(libraryTargetPageId);
+    expect(manager.getState().modules.act2Research.stage).toBe('tales');
   });
 
   const finishCurrentTaleChunks = async () => {

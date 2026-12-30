@@ -1,0 +1,116 @@
+/* Full-bleed photograph header for the wide Act II scenes. */
+@media (min-width: 960px) and (min-height: 630px) {
+.investigation-shell.scene-chrome {
+  --ink: #f6f3eb;
+  --secondary: #c9c9c4;
+  --brass: #e6c38a;
+  --hairline: rgb(234 230 218 / 24%);
+  --gutter: clamp(32px, 4.4vw, 96px);
+  --head: clamp(22px, 3.4vh, 52px);
+  /* The shared raised-action sheet uses these tokens even for hover and pressed states. */
+  --press-brass: transparent;
+  --press-brass-hover: transparent;
+  --press-brass-edge: transparent;
+  --press-brass-ink: var(--brass);
+  --press-brass-shadow: transparent;
+  --story-font: "Songti SC", "STSong", "SimSun", serif;
+  --control-font: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "place help tools" ". . .";
+  align-items: start;
+  isolation: isolate;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: var(--head) var(--gutter) 0;
+  background: #171b1b;
+  color: var(--ink);
+  font-family: var(--control-font);
+}
+
+/* Keep the header-actions node for the game's chapter navigation portal. */
+.investigation-shell.scene-chrome .investigation-shell__header { display: contents; }
+.scene-chrome .investigation-shell__place,
+.scene-chrome .investigation-shell__header-actions,
+.scene-chrome .investigation-shell__goal--on-demand {
+  position: relative;
+  z-index: 12;
+  color: var(--ink);
+  text-shadow: 0 1px 6px #0009;
+}
+.scene-chrome .investigation-shell__place { grid-area: place; pointer-events: none; }
+.scene-chrome .investigation-shell__place p {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--brass); font-size: 13px; letter-spacing: .18em; margin: 0 0 7px;
+}
+.scene-chrome .investigation-shell__place p::before {
+  content: ""; width: 30px; height: 1px; background: currentColor;
+}
+.scene-chrome .investigation-shell__place h1 {
+  color: var(--ink); font: 500 clamp(23px, 2.1vw, 40px)/1.3 var(--story-font); letter-spacing: .12em;
+}
+.scene-chrome .investigation-shell__place span { display: none; }
+.scene-chrome .investigation-shell__header-actions {
+  grid-area: tools; display: flex; align-items: center; flex-wrap: nowrap; gap: 0;
+}
+.scene-chrome .investigation-shell__header-actions > * {
+  display: flex; align-items: center; white-space: nowrap;
+}
+.scene-chrome .investigation-shell__header-actions > *::before {
+  content: ""; height: 13px; width: 1px; background: var(--hairline); margin: 0 clamp(12px, 1.35vw, 28px);
+}
+.scene-chrome .investigation-shell__header-actions .investigation-shell__exit { order: 1; }
+.investigation-shell.scene-chrome > .investigation-shell__goal.investigation-shell__goal--on-demand {
+  grid-area: help; background: none; border: none; padding: 0; z-index: 13;
+}
+.scene-chrome .investigation-shell__goal-details > summary {
+  min-height: 40px; padding: 0; font: 500 14px/1.45 var(--control-font); color: inherit;
+}
+.investigation-shell.scene-chrome .investigation-shell__goal-details summary::after {
+  content: ""; display: block; width: 6px; height: 6px; margin: 0 2px 4px 4px;
+  border: solid var(--brass); border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+.investigation-shell.scene-chrome .investigation-shell__goal-details[open] summary::after {
+  transform: rotate(225deg); margin-block: 4px 0;
+}
+.scene-chrome .investigation-shell__goal-content {
+  position: fixed; top: calc(var(--head) + 46px); right: var(--gutter);
+  box-sizing: border-box; width: min(29vw, 340px);
+  background: #191c1df5; box-shadow: 0 12px 48px #0006; border-top: 1px solid var(--brass);
+  padding: 20px 24px; line-height: 1.8;
+}
+.scene-chrome .investigation-shell__goal-content p { display: grid; margin: 0; color: var(--ink); }
+.scene-chrome .investigation-shell__goal-content p + p { margin-top: 12px; }
+.scene-chrome .investigation-shell__goal-content span { color: var(--ink); line-height: 1.7; }
+.scene-chrome .investigation-shell__goal-content strong { color: var(--brass); }
+
+/* Only the header shares button styling. Paper, photo and map actions stay local. */
+.investigation-shell.scene-chrome .investigation-shell__header-actions button:not(:disabled) {
+  min-width: 0; min-height: 40px; padding: 0;
+  font: 500 14px/1.45 var(--control-font); color: var(--ink); text-shadow: 0 1px 6px #0009;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.investigation-shell.scene-chrome .investigation-shell__header-actions button:not(:disabled):hover,
+.investigation-shell.scene-chrome .investigation-shell__goal-details > summary:hover { color: var(--brass); }
+.investigation-shell.scene-chrome > .investigation-shell__scene {
+  position: absolute; inset: 0; overflow: hidden; min-height: 0; margin: 0; padding: 0;
+  background: transparent;
+}
+
+/* When examining a document, lay out chapter and place in one line. */
+.investigation-shell.scene-chrome:is(.scene-chrome--desk, :has([data-scene-desk])) {
+  --head: clamp(10px, 2vh, 28px);
+  --gutter: clamp(26px, 3.5vw, 72px);
+}
+.scene-chrome:is(.scene-chrome--desk, :has([data-scene-desk])) .investigation-shell__place {
+  display: flex; align-items: center; gap: 18px; min-height: 40px;
+}
+.scene-chrome:is(.scene-chrome--desk, :has([data-scene-desk])) .investigation-shell__place p { margin: 0; font-size: 12px; }
+.scene-chrome:is(.scene-chrome--desk, :has([data-scene-desk])) .investigation-shell__place h1 { font-size: clamp(18px, 1.45vw, 25px); }
+.scene-chrome .investigation-shell__goal-details > summary { white-space: nowrap; }
+@media (max-width: 1140px) {
+  .scene-chrome:is(.scene-chrome--desk, :has([data-scene-desk])) .investigation-shell__place p::before { display: none; }
+  .scene-chrome .investigation-shell__header-actions > *::before { margin-inline: 9px; }
+}
+}

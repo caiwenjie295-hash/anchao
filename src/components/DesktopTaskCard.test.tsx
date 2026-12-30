@@ -23,6 +23,76 @@ describe('DesktopTaskCard', () => {
     vi.restoreAllMocks();
   });
 
+  it.each([false, true])('resumes the third act from the desktop after leaving the site = %s', async departed => {
+    const state = createDefaultState();
+    state.game.act = 3;
+    state.game.phase = 'A3_T07';
+    state.modules.act3.stage = 'T07';
+    state.modules.act3.currentLensId = 'LENS_A3_T07_008';
+    state.game.flags.FLAG_A3_COMPLETE = departed;
+    state.game.flags.FLAG_A3_SITE_EXITED = departed;
+    const resume = vi.fn();
+    await act(async () => root.render(
+      <InvestigationProgressProvider state={state} onContinueInvestigation={resume}>
+        <DesktopTaskCard state={state} onOpenApp={vi.fn()} />
+      </InvestigationProgressProvider>,
+    ));
+    const button = container.querySelector<HTMLButtonElement>('.desktop-task-card__resume')!;
+    expect(button.textContent).toContain(departed ? '翻开笔记' : '回到现场');
+    expect(container.textContent).not.toContain('按底部');
+    expect(resume).not.toHaveBeenCalled();
+    await act(async () => button.click());
+    expect(resume).toHaveBeenCalledOnce();
+  });
+
+  it('shows names only after reading the shared source and restores a minimized investigation', async () => {
+    const state = createDefaultState();
+    state.game.act = 2;
+    state.game.phase = 'A2_T06';
+    state.modules.act2Research.stage = 'qiming';
+    const onOpenApp = vi.fn();
+    const render = () => act(async () => root.render(<DesktopTaskCard state={state} onOpenApp={onOpenApp} />));
+    await render();
+    expect(container.querySelector('.qiming-notes')?.textContent).toContain('打开共用宣传案例');
+    expect(container.textContent).not.toMatch(/黄子山|钟子月/);
+    expect(container.querySelector('.qiming-notes__source')).toBeNull();
+    await act(async () => container.querySelector<HTMLButtonElement>('.qiming-notes__resume')!.click());
+    expect(onOpenApp).toHaveBeenCalledWith('browser');
+
+    state.desktop.activeAppId = 'browser';
+    state.game.flags.FLAG_A2_QIMING_NAME_FOUND = true;
+    state.modules.browser.visitedPageIds = ['PAGE_A2_T06_004', 'PAGE_A2_T06_009'];
+    const before = JSON.stringify(state);
+    await render();
+    expect(container.querySelector('.qiming-notes__resume')).toBeNull();
+    expect(container.querySelector('.qiming-notes__source')).not.toBeNull();
+    expect(container.querySelector('[data-step="t06-huang"]')?.textContent).toContain('查找黄子山的后续报道');
+    expect(container.querySelector('[data-step="t06-zhong"]')?.textContent).toContain('对照并记录钟子月的材料');
+    expect(JSON.stringify(state)).toBe(before);
+
+    state.modules.act2Research.t06.legacyCompletionMigrated = true;
+    await render();
+    expect(container.querySelector('.qiming-notes h2 small')?.textContent).toBe('2 / 2');
+    expect(container.querySelector('.qiming-notes ol')?.textContent).toBe('与小月继续核对资料');
+  });
+
+  it('limits the school handoff to the active browser after symbol confirmation', async () => {
+    const state = createDefaultState();
+    state.game.act = 2;
+    state.game.phase = 'A2_T05';
+    state.modules.act2Research.stage = 'school';
+    state.desktop.activeAppId = 'browser';
+    const render = () => act(async () => root.render(<DesktopTaskCard state={state} onOpenApp={vi.fn()} />));
+    await render();
+    expect(container.querySelector('.qiming-notes')).toBeNull();
+    state.game.flags.FLAG_A2_SS_MATCH_CONFIRMED = true;
+    await render();
+    expect(container.querySelector('.qiming-notes h2')?.textContent).toBe('查找公开资料');
+    state.desktop.activeAppId = 'wechat';
+    await render();
+    expect(container.querySelector('.qiming-notes')).toBeNull();
+  });
+
   it('shows completed and current steps, and opens the guide application from its CTA', async () => {
     const state = createDefaultState();
     state.game.phase = 'B';

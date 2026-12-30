@@ -15,12 +15,14 @@ export function ChapterNavigation({
   manager = defaultManager,
   blocked = false,
   placement = 'floating',
+  privateDesktop = false,
   onReplay,
   onReset,
   readiness: readinessProp,
 }: {
   manager?: StateManager;
   blocked?: boolean;
+  privateDesktop?: boolean;
   placement?: 'floating' | 'taskbar' | 'header' | 'scene' | 'ending';
   onReplay?: (chapter: ChapterId) => void;
   onReset?: () => boolean;
@@ -196,17 +198,17 @@ export function ChapterNavigation({
         aria-expanded={open}
         aria-controls="chapter-navigation-menu"
         onClick={() => open ? closeMenu() : setOpen(true)}
-      >章节选择</button>
+      >{privateDesktop ? '设置与章节' : '章节选择'}</button>
     </div>
     {open && createPortal(<div className="chapter-navigation__backdrop chapter-navigation__menu-backdrop" inert={confirmation ? true : undefined} aria-hidden={confirmation ? true : undefined} onMouseDown={(event) => { if (event.target === event.currentTarget) closeMenu(); }}>
-      <section ref={menuRef} id="chapter-navigation-menu" className="chapter-navigation__menu chapter-navigation__menu--centered" role="dialog" aria-modal={confirmation ? undefined : true} aria-labelledby="chapter-navigation-menu-title" onKeyDown={onMenuKeyDown}>
-        <div className="chapter-navigation__menu-heading"><h2 id="chapter-navigation-menu-title">从已到达的章节开头重玩</h2><button ref={closeMenuRef} type="button" className="chapter-navigation__close" aria-label="关闭章节选择" onClick={closeMenu}>关闭</button></div>
-        <p>只列出实际进入过的章节。重玩不会收回已经解锁的后续章节。</p>
+      <section ref={menuRef} id="chapter-navigation-menu" className={`chapter-navigation__menu chapter-navigation__menu--centered${privateDesktop ? ' desk-settings' : ''}`} role="dialog" aria-modal={confirmation ? undefined : true} aria-labelledby="chapter-navigation-menu-title" onKeyDown={onMenuKeyDown}>
+        <div className="chapter-navigation__menu-heading"><h2 id="chapter-navigation-menu-title">{privateDesktop ? '设置与章节' : '从已到达的章节开头重玩'}</h2><button ref={closeMenuRef} type="button" className="chapter-navigation__close" aria-label={privateDesktop ? '关闭设置与章节' : '关闭章节选择'} onClick={closeMenu}>{privateDesktop ? '×' : '关闭'}</button></div>
+        {!privateDesktop && <p>只列出实际进入过的章节。重玩不会收回已经解锁的后续章节。</p>}
         <section className="chapter-navigation__music" aria-label="背景音乐" role="group">
           <div className="chapter-navigation__music-heading">
-            <strong>{music.enabled ? '背景音乐已开启' : '背景音乐已关闭'}</strong>
+            <strong>{(privateDesktop ? '音乐与音效' : '背景音乐') + (music.enabled ? '已开启' : '已关闭')}</strong>
             <button type="button" className="chapter-navigation__music-toggle" aria-pressed={music.enabled} onClick={() => { void music.setEnabled(!music.enabled); }}>
-              {music.enabled ? '关闭' : '开启'}
+              {privateDesktop ? (music.enabled ? '静音' : '取消静音') : (music.enabled ? '关闭' : '开启')}
             </button>
           </div>
           <label className="chapter-navigation__music-label" htmlFor="chapter-navigation-music-volume">
@@ -229,6 +231,7 @@ export function ChapterNavigation({
           </p>
           {music.status === 'blocked' && <button type="button" className="chapter-navigation__music-retry" onClick={() => { void music.retry(); }}>重试播放</button>}
         </section>
+        {privateDesktop && <><strong>重玩章节</strong><p>从本幕开头重玩。已解锁的章节会保留。</p></>}
         <div className="chapter-navigation__choices">
           {choices.map((choice) => <button
             key={choice.id}

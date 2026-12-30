@@ -18,7 +18,9 @@ html:has(.act1-scene .act1-scene__more[open]) .chapter-navigation--header .chapt
 .act1-scene__more button{min-height:40px;padding:0 10px;border:0;border-radius:4px;color:#273237;background:transparent;text-align:left;cursor:pointer}
 .act1-scene__more button:hover{background:#e8eceb}
 .act1-scene__more-hint{max-width:30ch;margin:0;padding:8px;color:#4b4539;font-size:12px;line-height:1.5}
-.act1-scene__detail{min-height:0;padding:0;border:0}
+.act1-scene > .act1-scene__detail{display:block;min-height:0;padding:0;border:0}
+.act1-scene > .act1-scene__detail h2{color:#f0f1ea}
+.act1-scene > .act1-scene__detail summary{width:100%;line-height:1.35}
 .act1-scene__detail>div{padding:8px 0}
 .act1-scene__detail-guide{margin:10px 0 0;padding-top:8px;border-top:1px solid rgb(242 245 239 / 20%);font-size:12px;line-height:1.5;opacity:.88}
 .act1-scene__hint-button{min-height:40px;padding:0 14px;border:1px solid #a7834e;border-radius:999px;color:#4b3a20;background:#fff9eb;cursor:pointer}

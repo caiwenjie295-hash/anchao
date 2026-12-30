@@ -6,6 +6,11 @@
 .photo-viewport__scene.is-transitioning .photo-viewport__frame{animation:photo-scene-in var(--scene-transition-ms,260ms) ease-out both;background:transparent}
 .photo-viewport__scene.is-transitioning .photo-viewport__load-state{background:transparent}
 .photo-viewport__frame:focus-visible{outline:3px solid #a6dce7;outline-offset:-3px}
+@media(max-width:600px){
+  .photo-viewport.photo-viewport--mobile-aspect{height:auto}
+  .photo-viewport--mobile-aspect .photo-viewport__scene{flex:0 0 auto;aspect-ratio:var(--photo-aspect,16 / 9);max-height:58dvh;overflow:visible}
+  .photo-viewport--mobile-aspect .photo-viewport__frame{min-height:0}
+}
 .photo-viewport__world{position:absolute;z-index:1;inset:0;transform-origin:center center;will-change:transform}
 .photo-viewport__plane{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:visible}
 .photo-viewport__plane>img{width:100%;height:100%;object-fit:fill;display:block;user-select:none;pointer-events:none}

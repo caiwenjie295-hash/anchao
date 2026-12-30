@@ -103,7 +103,7 @@ const PRESENTATION_BY_STAGE: Record<Stage, Act4PresentationKind> = {
   T10: 'ending',
 };
 
-const CONTINUOUS_BLOCKS = new Set(['T09:T09_BROADCAST']);
+const CONTINUOUS_BLOCKS = new Set(['T09:T09_BROADCAST', 'T10:T10_FINAL_MAIL']);
 
 type SceneArtwork = { assetId: string; alt: string };
 

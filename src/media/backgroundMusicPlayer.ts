@@ -41,6 +41,7 @@ export class BackgroundMusicPlayer {
   private readonly storage: BackgroundMusicPreferenceStorage | undefined;
   private snapshot: BackgroundMusicSnapshot;
   private audio: HTMLAudioElement | null = null;
+  private sceneTrack?: string;
   private mountCount = 0;
   private userInteracted = false;
   private playSequence = 0;
@@ -100,6 +101,17 @@ export class BackgroundMusicPlayer {
     return this.requestPlay();
   }
 
+  setSceneTrack(src?: string) {
+    if (this.sceneTrack === src) return;
+    this.sceneTrack = src;
+    if (!this.audio) return;
+    this.playSequence++;
+    this.playPromise = null;
+    this.audio.pause();
+    this.audio.src = src ?? backgroundMusicConfig.track?.src ?? '';
+    if (this.userInteracted) void this.requestPlay();
+  }
+
   private attach() {
     if (this.audio || typeof document === 'undefined' || !document.body) return;
     const audio = document.createElement('audio');
@@ -110,7 +122,7 @@ export class BackgroundMusicPlayer {
     audio.hidden = true;
     audio.setAttribute('aria-hidden', 'true');
     audio.tabIndex = -1;
-    if (backgroundMusicConfig.track) audio.src = backgroundMusicConfig.track.src;
+    if (backgroundMusicConfig.track) audio.src = this.sceneTrack ?? backgroundMusicConfig.track.src;
     audio.addEventListener('error', this.onAudioError);
     document.body.append(audio);
     document.addEventListener('pointerdown', this.onFirstInteraction, true);

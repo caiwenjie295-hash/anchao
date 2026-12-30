@@ -1,3 +1,4 @@
+import { readCurrentPage } from './cinema/readCurrentPage.testHelper';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -44,10 +45,11 @@ const selectPage = async (host: HTMLElement, blockId: string, targetPage: number
   for (let step = 0; pageNumber(host, blockId) !== targetPage; step += 1) {
     expect(step).toBeLessThan(80);
     await openCurrentCover(host, blockId);
-    const block = host.querySelector<HTMLElement>(`[data-block-id="${blockId}"]`)!;
-    const buttons = block.querySelectorAll<HTMLButtonElement>('.a4-reader__pager button');
-    const button = pageNumber(host, blockId) < targetPage ? buttons[1] : buttons[0];
-    expect(button, `${blockId} should expose a pager to reach page ${targetPage}`).not.toBeUndefined();
+    const selector = pageNumber(host, blockId) < targetPage
+      ? `[data-action-id*="NEXT_PAGE_${blockId}_"]`
+      : `.a4-reader__pager[data-page-block="${blockId}"] .a4-reader__previous-page`;
+    const button = host.querySelector<HTMLButtonElement>(selector);
+    expect(button, `${blockId} should expose a pager to reach page ${targetPage}`).not.toBeNull();
     expect(button!.disabled, `${blockId} should allow paging from ${pageNumber(host, blockId)} to ${targetPage}`).toBe(false);
     await act(async () => { button!.click(); });
   }
@@ -65,7 +67,7 @@ const selectLastPage = async (host: HTMLElement, blockId: string) => {
     const count = Number(pageControl!.getAttribute('data-page-count'));
     expect(count).toBeGreaterThan(0);
     if (activePage >= count) return;
-    const next = block.querySelector<HTMLButtonElement>('.a4-reader__pager button:last-child');
+    const next = host.querySelector<HTMLButtonElement>(`[data-action-id*="NEXT_PAGE_${blockId}_"]`);
     expect(next, `${blockId} should expose its next page`).not.toBeNull();
     expect(next!.disabled).toBe(false);
     await act(async () => { next!.click(); });
@@ -155,7 +157,7 @@ describe('Act4 reading experience', () => {
       const archivePages = act4ReaderTextPages('T08', archiveBlock.id, archiveBlock.paragraphs, true).filter((item) => item.role === 'page' || item.role === 'whole');
       const archiveTargetPage = archivePages.findIndex((page) => archiveParagraphIndex >= page.from && archiveParagraphIndex < page.to) + 1;
       await selectPage(host, 'T08_ARCHIVE', archiveTargetPage);
-      expect(paragraphsInBlock(host, 'T08_ARCHIVE').join('')).toContain(archiveTarget);
+      expect((await readCurrentPage(host, 'T08_ARCHIVE')).join('')).toContain(archiveTarget);
       await selectLastPage(host, 'T08_ARCHIVE');
       await advanceReaderUntilBlock(host, 'T08_KITCHEN_ESCAPE');
       const kitchenBlock = act4NarrativeSections.find((section) => section.stage === 'T08')!.blocks.find((block) => block.id === 'T08_KITCHEN_ESCAPE')!;
@@ -294,14 +296,14 @@ describe('Act4 reading experience', () => {
       const broadcast = host.querySelector<HTMLElement>('[data-block-id="T09_BROADCAST"]')!;
       expect(broadcast.querySelector('.a4-reader__segment[data-reader-active="true"]')?.textContent).toContain('广播传来声音：');
       expect(broadcast.querySelector('.a4-last-consciousness')?.getAttribute('data-last-consciousness-index')).toBe('0');
-      expect(host.querySelector('[data-action-id="A4_T09_CONTINUE_READING"]')?.getAttribute('data-action-state')).toBe('blocked');
+      expect(host.querySelector('[data-action-id="A4_T09_CONTINUE_READING"]')).toBeNull();
       expect(manager.getState().modules.act4.completedNarrativeSectionIds).not.toContain('A4_READ_T09');
       await selectLastPage(host, 'T09_BROADCAST');
       expect(broadcast).not.toBeNull();
       expect(manager.getState().modules.act4.completedNarrativeActionIds).toEqual(expect.arrayContaining(['A4_T09_NOTE_HIDDEN', 'A4_T09_DOOR_EXITED']));
       const source = act4NarrativeSections.find((section) => section.stage === 'T09')!.blocks.find((block) => block.id === 'T09_BROADCAST')!;
       expect(paragraphsInBlock(host, 'T09_BROADCAST')).toEqual(source.paragraphs);
-      expect(host.querySelectorAll('[data-block-id="T09_BROADCAST"] .a4-reader__pager')).toHaveLength(0);
+      expect(host.querySelector('.a4-reader__pager[data-page-block="T09_BROADCAST"]')).toBeNull();
       expect(host.querySelectorAll('[data-block-id="T09_BROADCAST"] .a4-reader__paragraph--broadcast-word')).toHaveLength(6);
       expect([...host.querySelectorAll<HTMLElement>('[data-block-id="T09_BROADCAST"] .a4-reader__paragraph--broadcast-ending')].at(-1)?.textContent).toContain('回收完成');
     } finally {
@@ -327,14 +329,14 @@ describe('Act4 reading experience', () => {
 
       const block = act4NarrativeSections.find((section) => section.stage === 'T05')!.blocks.find((item) => item.id === 'T05_ORIGINAL')!;
       await selectPage(host, 'T05_ORIGINAL', 1);
-      const pageButtons = host.querySelectorAll<HTMLButtonElement>('[data-block-id="T05_ORIGINAL"] .a4-reader__pager button');
-      expect([...pageButtons].map((button) => button.textContent)).toEqual(['上一页', '下一页']);
+      expect(host.querySelector('.a4-reader__pager[data-page-block="T05_ORIGINAL"] .a4-reader__previous-page')?.textContent).toBe('上一页');
+      expect(host.querySelectorAll('[data-action-id*="NEXT_PAGE_T05_ORIGINAL_"]')).toHaveLength(1);
       const allPages: string[] = [];
       const pageCount = Number(host.querySelector('[data-block-id="T05_ORIGINAL"] .a4-reader__segment-pages')?.getAttribute('data-page-count'));
       expect(pageCount).toBeGreaterThan(5);
       for (let page = 1; page <= pageCount; page += 1) {
         await selectPage(host, 'T05_ORIGINAL', page);
-        allPages.push(...paragraphsInBlock(host, 'T05_ORIGINAL'));
+        allPages.push(...await readCurrentPage(host, 'T05_ORIGINAL'));
       }
       expect(allPages).toEqual(block.paragraphs);
     } finally {
@@ -370,7 +372,7 @@ describe('Act4 reading experience', () => {
       expect(t05Source.startAnchor).toBeTruthy();
       expect(t05Source.endAnchor).toBeTruthy();
       await selectPage(host, 'T05_ORIGINAL', 1);
-      const firstDirectory = [...host.querySelectorAll<HTMLButtonElement>('[data-block-id="T05_ORIGINAL"] .a4-reader__page-directory button')];
+      const firstDirectory = [...host.querySelectorAll<HTMLButtonElement>('.a4-reader__pager[data-page-block="T05_ORIGINAL"] .a4-reader__page-directory button')];
       expect(firstDirectory.length).toBeGreaterThan(1);
       expect(firstDirectory[0].textContent).toMatch(/^晚自习/);
       expect(firstDirectory.slice(1).every((button) => button.textContent?.match(/^第 \d+ 页$/) && button.disabled)).toBe(true);
@@ -386,6 +388,7 @@ describe('Act4 reading experience', () => {
       await selectPage(host, 'T05_ORIGINAL', birthdayPage, false);
       expect(host.querySelector('.a4-reader__inline-art')?.getAttribute('data-illustration-id')).toBe('IMG_A4_T05_003');
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const birthdayRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(birthdayRecap.open).toBe(false);
       expect(birthdayRecap.querySelector('summary')?.textContent).toBe('当前阅读页回顾');
@@ -398,6 +401,7 @@ describe('Act4 reading experience', () => {
       await selectPage(host, 'T05_ORIGINAL', dinnerPage, false);
       expect(host.querySelector('.a4-reader__inline-art')?.getAttribute('data-illustration-id')).toBe('IMG_A4_T05_005');
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const dinnerRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(dinnerRecap.querySelector('summary')?.textContent).toBe('当前阅读页回顾');
       expect(dinnerRecap.textContent).toContain('晚饭中父亲又恢复原来的态度');
@@ -409,6 +413,7 @@ describe('Act4 reading experience', () => {
       expect(host.querySelector('.a4-reader__cover')).toBeNull();
       const finalTakenPage = t05Pages.map((item) => item.sceneIndex).lastIndexOf(4) + 1;
       await selectPage(host, 'T05_ORIGINAL', finalTakenPage);
+      await readCurrentPage(host, 'T05_ORIGINAL');
       const takenRecap = host.querySelector<HTMLDetailsElement>('.a4-reader__explanation')!;
       expect(takenRecap.querySelector('summary')?.textContent).toBe('被带走以前');
       expect(takenRecap.textContent).toContain('父母仍让来人把他带走');
@@ -429,9 +434,9 @@ describe('Act4 reading experience', () => {
     try {
       const source = act4NarrativeSections.find((section) => section.stage === 'T01')!.blocks[0];
       await selectPage(host, 'T01_ORIGINAL', 1);
-      const pageButtons = host.querySelectorAll<HTMLButtonElement>('[data-block-id="T01_ORIGINAL"] .a4-reader__pager button');
-      expect([...pageButtons].map((button) => button.textContent)).toEqual(['上一页', '下一页']);
-      const pageDirectory = host.querySelector<HTMLDetailsElement>('[data-block-id="T01_ORIGINAL"] .a4-reader__page-directory')!;
+      expect(host.querySelector('.a4-reader__pager[data-page-block="T01_ORIGINAL"] .a4-reader__previous-page')?.textContent).toBe('上一页');
+      expect(host.querySelectorAll('[data-action-id*="NEXT_PAGE_T01_ORIGINAL_"]')).toHaveLength(1);
+      const pageDirectory = host.querySelector<HTMLDetailsElement>('.a4-reader__pager[data-page-block="T01_ORIGINAL"] .a4-reader__page-directory')!;
       const pageDirectoryButtons = [...pageDirectory.querySelectorAll<HTMLButtonElement>('button')];
       expect(pageDirectoryButtons).toHaveLength(9);
       expect(pageDirectoryButtons[0].textContent).toContain('笔记第 1 页');
@@ -439,14 +444,8 @@ describe('Act4 reading experience', () => {
       const readingIndex = host.querySelector<HTMLDetailsElement>('.a4-reader__index')!;
       const readingIndexSummary = readingIndex.querySelector('summary')!;
       expect(readingIndex.open).toBe(false);
-      expect(readingIndexSummary.textContent).toContain('当前材料：笔记 · 已显示 1 / 9 页');
-      expect(readingIndexSummary.textContent).not.toContain('已完成章节');
-      await act(async () => { readingIndexSummary.click(); });
-      const chapterProgress = readingIndex.querySelector('.a4-reader__index-chapter-progress')?.textContent ?? '';
-      expect(chapterProgress).toContain('章节推进：已完成章节 0 / 10');
-      expect(chapterProgress).toContain('完成本章并继续后更新');
-      expect(chapterProgress).toContain('页数另记当前材料的阅读进度');
-      expect(readingIndexSummary.textContent).not.toContain('已完成章节');
+      expect(readingIndexSummary.textContent).toBe('章节目录');
+      expect(pageDirectory.querySelector('summary')?.textContent).toBe('1 / 9');
       const collected = [...host.querySelectorAll<HTMLElement>('[data-block-id="T01_ORIGINAL"] .a4-reader__segment--lead .a4-reader__paragraph')].map((item) => item.textContent ?? '');
       for (let page = 1; page <= 9; page += 1) {
         await selectPage(host, 'T01_ORIGINAL', page);
@@ -455,17 +454,13 @@ describe('Act4 reading experience', () => {
           expect(host.querySelector('[data-block-id="T01_ORIGINAL"] [data-segment-id="T01_AFTER_NOTE"]')).toBeNull();
           const revealReaction = host.querySelector<HTMLButtonElement>('[data-action-id="A4_T01_REVEAL_REACTION"]')!;
           expect(revealReaction.textContent).toBe('读完笔记，看看两人的反应');
-          expect(readingIndexSummary.textContent).toContain('当前材料：笔记 · 已显示 9 / 9 页');
-          expect(readingIndexSummary.textContent).not.toContain('已完成章节');
-          expect(host.querySelector('.a4-reader__next-step')?.textContent).toBe('九页笔记已显示完，接下来查看两人的反应。');
+          expect(pageDirectory.querySelector('summary')?.textContent).toBe('9 / 9');
           await act(async () => { revealReaction.click(); });
           expect(manager.getState().modules.act4.stage).toBe('T01');
           expect(host.querySelector('[data-block-id="T01_ORIGINAL"] [data-segment-id="T01_AFTER_NOTE"]')).not.toBeNull();
-          expect(host.querySelector('.a4-reader__next-step')?.textContent).toBe('两人的反应已显示；读完这一段后，再继续阅读。');
           await selectPage(host, 'T01_ORIGINAL', 1);
-          expect(host.querySelector('.a4-reader__next-step')).toBeNull();
+          expect(host.querySelector('[data-action-id="A4_T01_CONTINUE_READING"]')).toBeNull();
           await selectPage(host, 'T01_ORIGINAL', 9);
-          expect(host.querySelector('.a4-reader__next-step')?.textContent).toBe('两人的反应已显示；读完这一段后，再继续阅读。');
           collected.push(...[...host.querySelectorAll<HTMLElement>('[data-block-id="T01_ORIGINAL"] .a4-reader__segment--ending .a4-reader__paragraph')].map((item) => item.textContent ?? ''));
           expect(manager.getState().modules.act4.completedNarrativeSectionIds).not.toContain('A4_READ_T01');
           expect(host.querySelector<HTMLButtonElement>('[data-action-id="A4_T01_CONTINUE_READING"]')?.textContent).toBe('读完这一段，继续');
@@ -497,13 +492,13 @@ describe('Act4 reading experience', () => {
       await act(async () => { prior.click(); });
       expect(host.querySelector('.a4-reader')?.getAttribute('data-reading-stage')).toBe('T04');
       expect(host.querySelector('.a4-reader__return-current')?.textContent).toBe('回到当前阅读');
-      expect(host.querySelector('.a4-reader__index summary')?.textContent).toContain('回看材料：');
+      expect(host.querySelector('.a4-reader__index summary')?.textContent).toBe('章节目录');
       expect(manager.getState().modules.act4.stage).toBe('T05');
 
       await act(async () => { host.querySelector<HTMLButtonElement>('.a4-reader__return-current')!.click(); });
       expect(host.querySelector('.a4-reader')?.getAttribute('data-reading-stage')).toBe('T05');
       expect(host.querySelector('[data-block-id="T05_ORIGINAL"] .a4-reader__segment-pages')?.getAttribute('data-active-page')).toBe('2');
-      expect(host.querySelector('.a4-reader__index summary')?.textContent).toContain('当前材料：');
+      expect(host.querySelector('.a4-reader__index [aria-current="page"]')?.textContent).toContain('当前：');
       expect(manager.getState().modules.act4.stage).toBe('T05');
       expect(manager.getState().modules.act4.completedNarrativeActionIds).toEqual(['A4_T02_LOGIN_SUCCEEDED', 'A4_T04_WAKE_MAIL_OPENED']);
     } finally {
@@ -531,7 +526,6 @@ describe('Act4 reading experience', () => {
 
       expect(host.querySelector('[data-block-id="T01_ORIGINAL"] [data-segment-id="T01_AFTER_NOTE"]')).not.toBeNull();
       expect(host.querySelector('[data-action-id="A4_T01_REVEAL_REACTION"]')).toBeNull();
-      expect(host.querySelector('.a4-reader__next-step')).toBeNull();
       expect(manager.getState().modules.act4.stage).toBe('T05');
       expect(JSON.parse(window.localStorage.getItem('anchao.ui.v1') ?? '{}').act4Reading['T05:current']).toEqual(persistedBeforeReview);
 
@@ -594,6 +588,7 @@ describe('Act4 reading experience', () => {
     const { host, root } = await renderExperience(<Act4LaterExperience manager={manager} onExit={() => {}} />);
     try {
       await selectPage(host, 'T10_AFTERMATH', 2);
+      await readCurrentPage(host, 'T10_AFTERMATH');
       const wordlists = host.querySelector<HTMLElement>('.a4-reader__wordlists')!;
       expect(wordlists.getAttribute('aria-label')).toBe('两组广播词表');
       expect(wordlists.querySelector('article:first-child')?.textContent).toContain('VVaKe · 睡前广播');

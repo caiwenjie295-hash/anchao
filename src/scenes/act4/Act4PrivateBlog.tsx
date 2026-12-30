@@ -29,7 +29,7 @@ export function Act4PrivateBlog({
   continueLabel: string;
 }) {
   const rootRef = useRef<HTMLElement>(null);
-  const streamRef = useRef<HTMLElement>(null);
+  const [selectedDate, setSelectedDate] = useState<string>();
   const [headerImageFailed, setHeaderImageFailed] = useState(false);
   const headerImage = assetLoader.get(BLOG_HEADER_ASSET_ID)?.src;
 
@@ -40,6 +40,7 @@ export function Act4PrivateBlog({
   const jumpToPost = (dateTime: string) => {
     const target = document.getElementById(`a4-private-post-${dateTime}`);
     if (!target) return;
+    setSelectedDate(dateTime);
     target.focus({ preventScroll: true });
     target.scrollIntoView?.({ block: 'start', behavior: 'auto' });
   };
@@ -57,7 +58,7 @@ export function Act4PrivateBlog({
         <span aria-hidden="true"><VisualIcon name="tidebook" size={18} /></span>
         <strong>潮汐簿</strong>
       </div>
-      <p>私人动态 · 本地归档</p>
+      <p>私人动态　/　仅自己可见</p>
     </header>
 
     <div className="a4-private-blog__layout">
@@ -80,10 +81,10 @@ export function Act4PrivateBlog({
         <button className="a4-private-blog__return" type="button" onClick={onReturnToContext}>返回阅读起点</button>
       </aside>
 
-      <main className="a4-private-blog__feed" ref={streamRef} tabIndex={-1} aria-label="按日期排列的动态">
+      <main className="a4-private-blog__feed" tabIndex={-1} aria-label="按日期排列的动态">
         <header className="a4-private-blog__feed-heading">
           <p className="a4-private-blog__source-context">{openingText}</p>
-          <p className="a4-private-blog__eyebrow">个人主页</p>
+          <p className="a4-private-blog__eyebrow">Wangao.weibo.com</p>
           <h2>王澳的动态</h2>
           <p>2020 年 4 月 3 日至 19 日</p>
         </header>
@@ -128,8 +129,14 @@ export function Act4PrivateBlog({
       <aside className="a4-private-blog__date-index" aria-label="动态日期索引">
         <h2>按日期查看</h2>
         <nav>
-          {posts.map((post) => <button type="button" key={post.dateTime} onClick={() => jumpToPost(post.dateTime)}>
+          {posts.map((post) => <button type="button" key={post.dateTime}
+            aria-current={selectedDate === post.dateTime ? 'location' : undefined}
+            aria-controls={`a4-private-post-${post.dateTime}`}
+            onClick={() => jumpToPost(post.dateTime)}>
             <time dateTime={post.dateTime}>{post.dateText}</time>
+            {bookmarkedDates.includes(post.dateTime) && <span className="a4-private-blog__saved">
+              <VisualIcon name="bookmark-filled" size={14} /><span className="sr-only">已收藏</span>
+            </span>}
           </button>)}
         </nav>
       </aside>

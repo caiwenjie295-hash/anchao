@@ -208,9 +208,10 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(stage()).toBe('bridge');
   });
 
-  it('ignores unrelated searches and keeps the desktop task card in sync with the stage', async () => {
+  it('offers one deliberate departure from the desktop after a relevant search', async () => {
     await mountApp();
     await startSecondAct();
+    await click(pick('.story-transition button'));
     await click(pick('.desktop-task-card__toggle'));
     expect(pick('.desktop-task-card')?.textContent).toContain('打开浏览器，搜索一次与鸡公岭旧址有关的词');
 
@@ -219,9 +220,18 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(flags().FLAG_A2_SEARCH_BU_ATTEMPTED).toBeUndefined();
     expect(flags().FLAG_A2_SEARCH_SS_ATTEMPTED).toBeUndefined();
     expect(flags().FLAG_A2_WEB_SEARCH_FAILED).toBeUndefined();
+    expect(pick('[data-action-id="A2_T01_TO_BRIDGE"]')).toBeNull();
+    await click(pick('.desktop-task-card__toggle'));
 
-    await completeT01();
+    await run(() => stateManager.recordBrowserSearch('鸡公岭 补'));
+    expect(stage()).toBe('search');
+    expect(pick('.desktop-task-card__next')?.textContent).toContain('县城石桥边常有人谈山里的旧事');
+    expect(pick('.desktop-task-card__search-guidance')).toBeNull();
+    await click(pick('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]'));
     expect(stage()).toBe('bridge');
+    expect(pick('.act2-bridge')).not.toBeNull();
+    expect(pick('.story-transition')).toBeNull();
+    expect(state().modules.storyTransitions.seenIds).toContain('TRANSITION_A2_T02');
     expect(pick('.desktop-task-card')?.textContent).toContain('在桥头选择老人交谈；向回应鸡公岭问题的老人出示现场照片');
     expect(pick('.desktop-task-card')?.textContent).not.toContain('黑补母');
   });
@@ -268,12 +278,9 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(pick('.act2-bridge__phrase')?.textContent).toContain('黑捕木');
     expect(autoEntries()).toContain('NOTE_A2_T02_001');
 
-    // 正确字谜 → 县志提示，但停留在桥头直到玩家显式前往图书馆。
-    await click(pick('input[name="act2-bridge-first"][value="黑"]'));
-    await click(pick('input[name="act2-bridge-middle"][value="补"]'));
-    await click(pick('input[name="act2-bridge-last"][value="母"]'));
-    await click(pick('.act2-bridge__confirm'));
-    expect(flags().FLAG_A2_HEIBUMU_NAME_SOLVED).toBe(true);
+    // 老人的口述给出县志出处，写法仍待核实。
+    expect(pick('input[type="radio"]')).toBeNull();
+    expect(flags().FLAG_A2_HEIBUMU_NAME_SOLVED).toBeUndefined();
     expect(flags().FLAG_A2_COUNTY_RECORD_HINT_KNOWN).toBe(true);
     expect(autoEntries()).toContain('NOTE_A2_T02_002');
     expect(stage()).toBe('bridge');
@@ -285,7 +292,7 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(desktop()?.hasAttribute('inert')).toBe(true);
   });
 
-  it('requires the sequential library flow and never exposes T04 material', async () => {
+  it('unlocks the same-volume tales only after the target page', async () => {
     await reachLibrary();
     expect(stage()).toBe('library');
     expect(pick('.act2-library')).not.toBeNull();
@@ -327,7 +334,7 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     for (const term of ['身份冲突的答案', '案例一']) expect(text).not.toContain(term);
     expect(pick('.act2-library__book')?.textContent).toContain('唯补人所缺');
 
-    // Leave and resume the same recorded page; the page corner is the only next-reading action.
+    // Leave and resume the same recorded page before opening its clip.
     await click(pick('.investigation-shell__exit'));
     expect(desktop()?.hasAttribute('inert')).toBe(false);
     expect(pick('.act2-experience--resume-library')?.textContent).toContain(ACT2_RESUME_LABELS.library);
@@ -335,7 +342,7 @@ describe('Second-act T01–T03 acceptance: wired into the real desktop', () => {
     expect(pick('.act2-library')).not.toBeNull();
     expect(flags().FLAG_A2_BUMU_RULE_BASIC_KNOWN).toBe(true);
     expect(library().currentPageId).toBe('PAGE_A2_T03_005');
-    await click(pick('.act2-library__next'));
+    await click(pick('[data-action-id="A2_T03_OPEN_ENDMATTER"]'));
     expect(pick('.story-transition[data-story-transition="TRANSITION_A2_T04"]')).toBeNull();
     expect(state().modules.storyTransitions.seenIds).toContain('TRANSITION_A2_T04');
     expect(stage()).toBe('tales');

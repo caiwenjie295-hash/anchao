@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import originalNovelUrl from '../../assets/novel/anchao-original.html?url&no-inline';
 import { runAct4EndingTransition } from '../../components/transition/sceneTransition';
 import { useAct4EndingReveal } from './reader/useAct4EndingReveal';
+import './desk/ending.css';
 
 export function Act4Ending({ onReview, onReturnToDesktop }: { onReview: () => void; onReturnToDesktop: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -55,6 +56,7 @@ export function Act4Ending({ onReview, onReturnToDesktop }: { onReview: () => vo
       {revealStage < 3 ? '立即显示全部' : '前往入口'}
     </button>
     <div className="act4-ending__card" aria-live="polite" aria-atomic="false">
+      {revealStage >= 1 && <div className="act4-ending__tide" aria-hidden="true">暗潮</div>}
       {revealStage >= 1 && <h1 id="act4-ending-title">故事已结束</h1>}
       {revealStage >= 2 && <div className="act4-ending__credits">
         <p>小说原文撰写 VeinJay_C</p>

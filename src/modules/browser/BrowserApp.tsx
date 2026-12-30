@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { stateManager, type StateManager } from '../../core/stateManager';
 import { useAppSelector } from '../../core/hooks/useAppSelector';
-import { equalBrowserSnapshot, selectBrowserSnapshot, type BrowserSnapshot } from '../../core/store/selectors';
+import { equalBrowserSnapshot, selectBrowserSnapshot } from '../../core/store/selectors';
 import { browserPageById, findSearchQuery, isAct2T06Record, isBrowserPageVisible } from '../../data/browserData';
 import { siteIdentity } from './browserPresentation';
 import { BrowserPageView } from './BrowserPageView';
@@ -15,37 +15,63 @@ import { searchHistorySuggestions, searchPageResults } from './browserSearchCata
 import './browserApp.css';
 import './browserSearch.css';
 import './qimingInvestigation.css';
+import './qimingCinema.css';
+import { Act2QimingCaseReview, CASE_PAGES, caseNames, type QimingCaseId } from './QimingCaseReview';
 import { qimingOfficialPageId, qimingSourceType } from './QimingSourceArticle';
 
 /** 页面版式已拆到独立组件，这里保留既有导出路径。 */
 export { BrowserPageView } from './BrowserPageView';
 
-type QimingCaseId = 'huang' | 'zhong';
 type View = ({ kind: 'home' } | { kind: 'results'; query: string } | { kind: 'page'; pageId: string }) & { casePerson?: QimingCaseId };
-const caseNames = { huang: '黄子山', zhong: '钟子月' } as const;
 const followupQuery = (person: QimingCaseId) => `启明 ${caseNames[person]}`;
 const isForumPage = (pageId: string) => pageId === 'PAGE_A2_T06_006' || pageId === 'PAGE_A2_T06_007';
-type Tab = { id: number; view: View; stack: View[]; stackIndex: number };
+// Review is a layer over the current source. A different tab can hold an
+// independent review or an unfinished query without changing this history.
+type Tab = {
+  id: number;
+  view: View;
+  stack: View[];
+  stackIndex: number;
+  review?: QimingCaseId;
+  draft: string | null;
+  revealSuggestions: boolean;
+};
+const blankTab = (id: number, review?: QimingCaseId): Tab => ({
+  id, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0,
+  review, draft: null, revealSuggestions: false,
+});
 const viewLabel = (view: View): string => view.kind === 'home' ? '新标签页' : view.kind === 'results' ? view.query : browserPageById.get(view.pageId)?.headline ?? '页面';
 
 export function BrowserApp({ manager = stateManager }: { manager?: StateManager }) {
   const state = useAppSelector(manager, selectBrowserSnapshot, equalBrowserSnapshot);
-  const [tabs, setTabs] = useState<Tab[]>([{ id: 1, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0 }]);
-  const [activeTabId, setActiveTabId] = useState(1);
-  // null means the address follows the active page; '' is an intentional empty edit.
-  const [draft, setDraft] = useState<string | null>(null);
-  const [revealSuggestions, setRevealSuggestions] = useState(false);
-  const [qimingView, setQimingView] = useState<'review' | 'browser'>('review');
-  const [focusedCase, setFocusedCase] = useState<QimingCaseId>(() => {
-    const saved = manager.getState().modules.act2Research.t06.reviewedCases;
-    return saved.some((item) => item.caseId === 'huang') && !saved.some((item) => item.caseId === 'zhong') ? 'zhong' : 'huang';
+  const stage = state.modules.act2Research.stage;
+  const [recentCase, setRecentCase] = useState<QimingCaseId>(() => {
+    const saved = state.modules.act2Research.t06.reviewedCases;
+    return saved.some(item => item.caseId === 'huang') && !saved.some(item => item.caseId === 'zhong') ? 'zhong' : 'huang';
   });
+  const [tabs, setTabs] = useState<Tab[]>(() => [blankTab(1, stage === 'qiming' ? recentCase : undefined)]);
+  const [activeTabId, setActiveTabId] = useState(1);
+  const activeTab = tabs.find(tab => tab.id === activeTabId) ?? tabs[0];
+  const { draft, revealSuggestions } = activeTab;
+  const qimingView = activeTab.review ? 'review' : 'browser';
+  const focusedCase = activeTab.review ?? activeTab.view.casePerson ?? recentCase;
+  const updateActive = (update: (tab: Tab) => Tab) => setTabs(current =>
+    current.map(tab => tab.id === activeTabId ? update(tab) : tab));
+  // null follows the address of the active page, while '' is an intentional edit.
+  const setDraft = (value: string) => updateActive(tab => ({ ...tab, draft: value }));
   const browserContentRef = useRef<HTMLDivElement>(null);
+  const activeTabButton = useRef<HTMLButtonElement>(null);
+  const pendingTabFocus = useRef<'tab' | 'search' | null>(null);
+  useLayoutEffect(() => {
+    const target = pendingTabFocus.current;
+    if (!target) return;
+    pendingTabFocus.current = null;
+    const field = target === 'search' && browserContentRef.current?.querySelector<HTMLInputElement>('#browser-search');
+    (field || activeTabButton.current)?.focus();
+  }, [tabs, activeTabId]);
   const sourceFocus = useRef<'article' | 'results' | null>(null);
   const qimingWorkspaceRef = useRef<HTMLDivElement>(null);
   const searchRequestHandlerRef = useRef<(request: BrowserSearchRequest) => void>(() => undefined);
-  const activeTab = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
-  const stage = state.modules.act2Research.stage;
   const clueSearch = getFirstActClueSearch(manager.getState());
   const caseNamesKnown = state.modules.browser.visitedPageIds.includes('PAGE_A2_T06_004');
   const searchGuidance = getSearchGuidance(manager.getState());
@@ -58,7 +84,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
   const caseSearchPerson = stage === 'qiming' && caseNamesKnown ? shownView.casePerson : undefined;
   const caseFollowupRead = caseSearchPerson && state.modules.browser.visitedPageIds.includes(CASE_PAGES[caseSearchPerson].followup);
   const findingFollowup = shownView.kind === 'results' && caseSearchPerson && !caseFollowupRead
-    && shownView.query === followupQuery(caseSearchPerson);
+    && findSearchQuery(shownView.query)?.query === followupQuery(caseSearchPerson);
   const shownPage = shownView.kind === 'page' ? browserPageById.get(shownView.pageId) : undefined;
   const sourceLabel = stage === 'qiming' && qimingView === 'review'
     ? '实名材料核对'
@@ -67,15 +93,17 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
       : shownView.kind === 'results'
         ? '搜索结果'
         : '离线资料浏览器';
+  const previousStage = useRef(stage);
   useEffect(() => {
+    if (previousStage.current === stage) return;
+    previousStage.current = stage;
     if (stage === 'qiming') return;
-    setDraft(null); setRevealSuggestions(false);
     setTabs((current) => current.map((tab) => {
       const stack = tab.stack.filter((view) => visibleView(view).kind !== 'home' || view.kind === 'home');
       const nextStack = stack.length ? stack : [{ kind: 'home' as const }];
       const safeView = visibleView(tab.view);
       const stackIndex = Math.max(0, nextStack.findIndex((view) => JSON.stringify(view) === JSON.stringify(safeView)));
-      return { ...tab, view: safeView, stack: nextStack, stackIndex };
+      return { ...tab, view: safeView, stack: nextStack, stackIndex, review: undefined, draft: null, revealSuggestions: false };
     }));
   }, [stage]);
   useLayoutEffect(() => {
@@ -83,27 +111,28 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
       const content = browserContentRef.current;
       content.scrollTop = 0;
       if (sourceFocus.current) {
-        const heading = sourceFocus.current === 'article' ? '.qiming-source h1' : '.browser-results__summary h2';
-        content.querySelector<HTMLElement>(heading)?.focus({ preventScroll: true });
+        const selector = sourceFocus.current === 'article' ? '.browser-page h1' : '.browser-results__summary h2';
+        const heading = content.querySelector<HTMLElement>(selector);
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
         sourceFocus.current = null;
       }
     }
   }, [stage, qimingView, activeTabId, activeTab.stackIndex]);
-  const replaceActive = (nextView: View, push = true) => setTabs((current) => current.map((tab) => {
-    if (tab.id !== activeTabId) return tab;
-    const stack = push ? [...tab.stack.slice(0, tab.stackIndex + 1), nextView] : tab.stack;
-    return { ...tab, view: nextView, stack, stackIndex: push ? stack.length - 1 : tab.stackIndex };
-  }));
+  const visit = (view: View, draft: string | null = null, revealSuggestions = false) => updateActive(tab => {
+    const stack = [...tab.stack.slice(0, tab.stackIndex + 1), view];
+    return { ...tab, view, stack, stackIndex: stack.length - 1, review: undefined, draft, revealSuggestions };
+  });
   const startDraft = (value: string, casePerson?: QimingCaseId, reveal = false) => {
-    replaceActive({ kind: 'home', ...(casePerson ? { casePerson } : {}) });
-    setDraft(replaceLegacyCountyName(value));
-    setRevealSuggestions(reveal);
-    if (stage === 'qiming') setQimingView('browser');
+    visit({ kind: 'home', ...(casePerson ? { casePerson } : {}) }, replaceLegacyCountyName(value), reveal);
   };
   const submitSearch = (value: string, person = caseSearchPerson) => {
     const input = replaceLegacyCountyName(value).trim();
     if (!input) return;
-    const definition = findSearchQuery(person && input === caseNames[person] ? followupQuery(person) : input);
+    const caseNameShortcut = person && input === caseNames[person] ? followupQuery(person) : null;
+    const definition = findSearchQuery(caseNameShortcut ?? input);
     const qimingQuery = definition && isAct2T06Record(definition);
     if (qimingQuery && stage === 'school') manager.enterAct2QimingResearch();
     const currentStage = manager.getState().modules.act2Research.stage;
@@ -111,14 +140,12 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     const canonical = definition?.query;
     const namedPerson = canonical === followupQuery('huang') ? 'huang' : canonical === followupQuery('zhong') ? 'zhong' : undefined;
     const casePerson = currentStage === 'qiming' && caseNamesKnown ? namedPerson ?? person ?? focusedCase : undefined;
-    const query = clueSearch ? input : canonical ?? input;
+    const query = clueSearch || (qimingQuery && !caseNameShortcut) ? input : canonical ?? input;
     manager.recordBrowserSearch(query);
-    replaceActive({ kind: 'results', query, ...(casePerson ? { casePerson } : {}) });
-    setDraft(query);
-    setRevealSuggestions(false);
+    visit({ kind: 'results', query, ...(casePerson ? { casePerson } : {}) });
     if (currentStage === 'qiming') {
-      setQimingView('browser');
-      if (casePerson) setFocusedCase(casePerson);
+      sourceFocus.current = 'results';
+      if (casePerson) setRecentCase(casePerson);
     }
   };
   searchRequestHandlerRef.current = (request) => {
@@ -126,20 +153,16 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     else submitSearch(request.query);
   };
   useEffect(() => subscribeToBrowserSearchRequest(manager, (request) => searchRequestHandlerRef.current(request)), [manager]);
-  const selectCase = (caseId: QimingCaseId) => {
-    setFocusedCase(caseId);
-    setTabs((current) => current.map((tab) => {
-      if (tab.id !== activeTabId || tab.view.kind !== 'page' || tab.view.pageId !== 'PAGE_A2_T06_004') return tab;
+  const focusCaseReview = (caseId: QimingCaseId) => {
+    setRecentCase(caseId);
+    updateActive(tab => {
+      const next = { ...tab, review: caseId, draft: null, revealSuggestions: false };
+      if (tab.view.kind !== 'page' || tab.view.pageId !== qimingOfficialPageId) return next;
       const view = { ...tab.view, casePerson: caseId };
       const stack = [...tab.stack];
       stack[tab.stackIndex] = view;
-      return { ...tab, view, stack };
-    }));
-  };
-  const focusCaseReview = (caseId: QimingCaseId) => {
-    selectCase(caseId);
-    setDraft(null);
-    setQimingView('review');
+      return { ...next, view, stack };
+    });
     requestAnimationFrame(() => {
       const workspace = qimingWorkspaceRef.current;
       if (!workspace || workspace.hidden) return;
@@ -153,31 +176,32 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
       focusCaseReview(person);
       return;
     }
-    sourceFocus.current = 'results';
     submitSearch(followupQuery(person), person);
   };
   const caseForPage = (pageId: string): QimingCaseId | undefined => pageId === 'PAGE_A2_T06_008' ? 'huang' : pageId === 'PAGE_A2_T06_009' ? 'zhong' : undefined;
   const openPage = (pageId: string, person?: QimingCaseId) => {
     manager.recordBrowserPageVisit(pageId);
-    if (stage === 'qiming' && qimingSourceType(pageId)) sourceFocus.current = 'article';
+    if (stage === 'qiming') sourceFocus.current = 'article';
     const casePerson = person ?? caseForPage(pageId) ?? (isForumPage(pageId) ? caseSearchPerson : undefined);
-    replaceActive({ kind: 'page', pageId, ...(stage === 'qiming' && casePerson ? { casePerson } : {}) });
-    setDraft(null);
-    setRevealSuggestions(false);
-    if (stage === 'qiming') {
-      setQimingView('browser');
-      if (casePerson) setFocusedCase(casePerson);
-    }
+    visit({ kind: 'page', pageId, ...(stage === 'qiming' && casePerson ? { casePerson } : {}) });
+    if (stage === 'qiming' && casePerson) setRecentCase(casePerson);
+  };
+  const returnToSource = () => {
+    sourceFocus.current = shownView.kind === 'page' ? 'article' : 'results';
+    updateActive(tab => ({ ...tab, review: undefined, draft: null }));
   };
   const navigate = (direction: -1 | 1) => {
+    if (direction === -1 && inReview && shownView.kind !== 'home') {
+      returnToSource();
+      return;
+    }
     const nextIndex = activeTab.stackIndex + direction;
     if (nextIndex < 0 || nextIndex >= activeTab.stack.length) return;
     const nextView = visibleView(activeTab.stack[nextIndex]);
-    setTabs((current) => current.map((tab) => tab.id === activeTabId ? { ...tab, view: nextView, stackIndex: nextIndex } : tab));
-    setDraft(null);
+    updateActive(tab => ({ ...tab, view: nextView, stackIndex: nextIndex, review: undefined, draft: null, revealSuggestions: false }));
     if (stage === 'qiming') {
-      setQimingView('browser');
-      if (nextView.casePerson) setFocusedCase(nextView.casePerson);
+      if (nextView.kind !== 'home') sourceFocus.current = nextView.kind === 'page' ? 'article' : 'results';
+      if (nextView.casePerson) setRecentCase(nextView.casePerson);
     }
     if (nextView.kind === 'page') manager.recordBrowserPageVisit(nextView.pageId);
   };
@@ -197,25 +221,24 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     }
     if (targetIndex >= 0) {
       const target = activeTab.stack[targetIndex];
-      setTabs((current) => current.map((tab) => tab.id === activeTabId ? { ...tab, view: visibleView(target), stackIndex: targetIndex } : tab));
-      setDraft(null);
+      updateActive(tab => ({ ...tab, view: visibleView(target), stackIndex: targetIndex, draft: null, revealSuggestions: false }));
       return;
     }
     startDraft('', undefined, true);
   };
   const newTab = () => {
+    if (stage === 'qiming') pendingTabFocus.current = 'search';
     const id = Math.max(...tabs.map((tab) => tab.id)) + 1;
-    setTabs((current) => [...current, { id, view: { kind: 'home' }, stack: [{ kind: 'home' }], stackIndex: 0 }]);
+    setTabs(current => [...current, blankTab(id)]);
     setActiveTabId(id);
-    setDraft(null);
-    if (stage === 'qiming') setQimingView('browser');
   };
   const closeTab = (id: number) => {
-    if (tabs.length === 1) { replaceActive({ kind: 'home' }); setDraft(null); if (stage === 'qiming') setQimingView('browser'); return; }
-    const next = tabs.filter((tab) => tab.id !== id);
+    // The close button disappears. Keep keyboard shortcuts inside the surviving tab.
+    if (stage === 'qiming') pendingTabFocus.current = tabs.length === 1 ? 'search' : 'tab';
+    if (tabs.length === 1) { visit({ kind: 'home' }); return; }
+    const next = tabs.filter(tab => tab.id !== id);
     setTabs(next);
-    if (id === activeTabId) { setActiveTabId(next.at(-1)?.id ?? 1); setDraft(null); }
-    if (stage === 'qiming') setQimingView('browser');
+    if (id === activeTabId) setActiveTabId(next.at(-1)!.id);
   };
   const goHome = (reveal = false) => startDraft('', caseSearchPerson, reveal);
   const inReview = stage === 'qiming' && qimingView === 'review';
@@ -232,17 +255,32 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     const term = findSearchQuery(query);
     return !term || !isAct2T06Record(term) || (stage === 'qiming' && (caseNamesKnown || !/黄子山|钟子月/u.test(query)));
   });
-  const suggestions = searchHistorySuggestions(clueSearch, knownQueries, history);
+  // A query handed over by Xiaoyue already has a destination. Do not cover it with unrelated history.
+  const pendingSchoolDraft = stage === 'school' && revealSuggestions && Boolean(draft);
+  const suggestions = pendingSchoolDraft ? [] : searchHistorySuggestions(clueSearch, knownQueries, history);
   const searchBox = (introduce = false) => <BrowserSearchBox
     key={`${activeTabId}:${activeTab.stackIndex}:${shownView.kind}`}
     value={searchValue} suggestions={suggestions} onChange={setDraft} onSearch={submitSearch}
     introduce={introduce} autoOpen={revealSuggestions && shownView.kind === 'home'} />;
-  return <section className="browser-app" aria-label="浏览器" data-qiming-view={stage === 'qiming' ? qimingView : 'none'}>
+  const reviewingSource = inReview && shownView.kind !== 'home';
+  const activePerson = inReview && caseNamesKnown ? focusedCase : caseSearchPerson;
+  return <section className="browser-app" aria-label="浏览器" data-qiming-person={activePerson}
+    onKeyDown={event => {
+      if (event.key === 'Escape' && reviewingSource && !event.nativeEvent.isComposing && !(event.target instanceof HTMLInputElement)) {
+        event.stopPropagation();
+        event.preventDefault();
+        returnToSource();
+      }
+    }}
+    data-qiming-view={stage === 'qiming' ? qimingView : 'none'}>
     <div className="browser-tabs" aria-label="浏览器标签页">
       <div className="browser-tabs__scroll">{tabs.map((tab) => {
-        const label = inReview && tab.id === activeTabId ? '实名材料核对' : viewLabel(visibleView(tab.view));
+        const label = stage === 'qiming' && tab.review
+          ? caseNamesKnown ? `${caseNames[tab.review]} · 材料核对` : '实名材料核对'
+          : viewLabel(visibleView(tab.view));
         return <div key={tab.id} className={`browser-tab${tab.id === activeTabId ? ' browser-tab--active' : ''}`}>
-          <button type="button" className="browser-tab__select" onClick={() => { setActiveTabId(tab.id); setDraft(null); setRevealSuggestions(false); if (stage === 'qiming') setQimingView('browser'); }} aria-current={tab.id === activeTabId ? 'page' : undefined}>
+          <button type="button" className="browser-tab__select" ref={tab.id === activeTabId ? activeTabButton : undefined}
+            onClick={() => setActiveTabId(tab.id)} aria-current={tab.id === activeTabId ? 'page' : undefined}>
             <span className="chacha-favicon" aria-hidden="true">查</span><span className="chacha-tab-label">{label}</span>
           </button>
           <button type="button" className="browser-tab__close" onClick={() => closeTab(tab.id)} aria-label={`关闭 ${label}`}><BrowserIcon name="close" /></button>
@@ -252,7 +290,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
     </div>
     <header className="browser-toolbar">
       <div className="browser-toolbar__nav">
-        <button type="button" onClick={() => navigate(-1)} disabled={activeTab.stackIndex === 0} aria-label="后退"><BrowserIcon name="back" /></button>
+        <button type="button" onClick={() => navigate(-1)} disabled={!reviewingSource && activeTab.stackIndex === 0} aria-label="后退"><BrowserIcon name="back" /></button>
         <button type="button" onClick={() => navigate(1)} disabled={activeTab.stackIndex === activeTab.stack.length - 1} aria-label="前进"><BrowserIcon name="forward" /></button>
         <button type="button" onClick={() => goHome()} aria-label="主页"><BrowserIcon name="home" /></button>
       </div>
@@ -264,14 +302,14 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         <BrowserIcon name="lock" />
         <input id="browser-search" aria-label="搜索或输入地址" value={draft ?? address} onChange={(event) => setDraft(event.target.value)}
           onFocus={(event) => event.currentTarget.select()} autoComplete="off" />
-      </form> : <div className="browser-address"><BrowserIcon name="lock" /><span className="chacha-address-value" title={address}>{address}</span></div>}
+      </form> : <div className="browser-address"><BrowserIcon name="lock" /><span className="chacha-address-value" title={address}>{stage === 'qiming' && shownView.kind === 'results' ? `offline://search?q=${shownView.query}` : address}</span></div>}
       <span className="browser-toolbar__source" title={sourceLabel}>{inReview ? sourceLabel : '离线资料浏览器'}</span>
     </header>
     {stage === 'qiming' && <>
       <div className="browser-qiming-toolbar" aria-label="启明实名材料调查">
-        <span>{(inReview && caseNamesKnown) || caseSearchPerson ? `当前核对：${caseNames[inReview ? focusedCase : caseSearchPerson ?? focusedCase]}` : '启明公开资料'}</span>
+        <span>{activePerson ? `当前核对：${caseNames[activePerson]}` : '启明公开资料'}</span>
         {inReview
-          ? shownView.kind !== 'home' && <button type="button" onClick={() => setQimingView('browser')}>查看已读网页</button>
+          ? reviewingSource && <button type="button" onClick={returnToSource}>查看已读网页</button>
           : !findingFollowup && (!shownPage || !qimingSourceType(shownPage.id) || (isForumPage(shownPage.id) && !caseSearchPerson)) && (
             caseNamesKnown
               ? <button type="button" onClick={() => focusCaseReview(caseSearchPerson ?? focusedCase)}>
@@ -293,7 +331,7 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         </div>
       </section>}
       {!inReview && shownView.kind === 'results' && <BrowserSearchResults query={shownView.query} stage={stage} onOpen={openPage}
-        onHome={goHome} searchBox={searchBox()} />}
+        onHome={goHome} searchBox={searchBox()} visitedPageIds={stage === 'qiming' ? state.modules.browser.visitedPageIds : undefined} />}
       {shownView.kind === 'page' && <BrowserPageView
         key={shownView.pageId}
         page={browserPageById.get(shownView.pageId)}
@@ -317,143 +355,6 @@ export function BrowserApp({ manager = stateManager }: { manager?: StateManager 
         onSearch={submitSearch}
         onReturnToCurrentTask={stage !== 'qiming' && (searchGuidance.length > 0 || (clueSearch && shownView.pageId !== 'PAGE_A1_E_001')) ? returnToCurrentTask : undefined}
       />}
-    {shownView.kind !== 'home' && stage === 'search' && state.game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED === true && <aside className="browser-next-investigation" aria-label="下一步调查">
-      <p>网上资料还不足以回答当前问题；已读内容与搜索记录会保留，可以回到桥头问当地人。</p>
-      <button type="button" onClick={() => manager.setAct2Stage('bridge')}>去桥头问问当地人</button>
-    </aside>}
     </div>
   </section>;
-}
-
-const CASE_PAGES = {
-  huang: {
-    officialExcerpt: '参加两个月课程后开始按计划上课，阶段排名提高。',
-    followupExcerpt: '家属受访时表示，后来无法确认他的住址和工作去向，多次联系未果；报道用“下落不明”描述当时情况。',
-    followup: 'PAGE_A2_T06_008',
-    validText: '宣传记录称成绩提升；后续旧闻却称家属多年未能联系上。',
-    overclaimText: '这些材料已经证明启明导致他失联。',
-  },
-  zhong: {
-    officialExcerpt: '离营后恢复学习，考试成绩提升，也开始主动关心家人。',
-    followupExcerpt: '家属称她后来离家，之后一直没有确切消息',
-    followup: 'PAGE_A2_T06_009',
-    validText: '宣传记录称她恢复学习；后续报道转述家属说她后来离家，之后没有确切消息。',
-    overclaimText: '论坛里的“月子”已经确认就是钟子月。',
-  },
-} as const;
-
-function Act2QimingCaseReview({ state, manager, focusedCase, onFocusCase, onOpenPage, onFindFollowup, onContinueToFinale }: {
-  state: BrowserSnapshot;
-  manager: StateManager;
-  focusedCase: QimingCaseId;
-  onFocusCase: (caseId: QimingCaseId) => void;
-  onFindFollowup: (caseId: QimingCaseId) => void;
-  onOpenPage: (pageId: string, person?: QimingCaseId) => void;
-  onContinueToFinale: () => void;
-}) {
-  const [feedback, setFeedback] = useState<Partial<Record<QimingCaseId, string>>>({});
-  const recordRef = useRef<HTMLParagraphElement>(null);
-  const continueRef = useRef<HTMLButtonElement>(null);
-  const visited = new Set(state.modules.browser.visitedPageIds);
-  const reviews = state.modules.act2Research.t06.reviewedCases;
-  const reviewed = (caseId: QimingCaseId) => reviews.some((item) => item.caseId === caseId);
-  const legacyComplete = state.modules.act2Research.t06.legacyCompletionMigrated;
-  const isComplete = reviewed('huang') && reviewed('zhong') || legacyComplete;
-  const legacyCompletionCopy = '之前的个案调查已经整理好；材料可以回看，也可以和小月继续核对资料。';
-  const caseName = (caseId: QimingCaseId) => caseNames[caseId];
-  const caseIds: QimingCaseId[] = ['huang', 'zhong'];
-  const reviewedCount = Number(reviewed('huang')) + Number(reviewed('zhong'));
-  const officialVisited = visited.has('PAGE_A2_T06_004');
-  const caseId = focusedCase;
-  const name = caseName(caseId);
-  const followupId = CASE_PAGES[caseId].followup;
-  const followupVisited = visited.has(followupId);
-  const sourcesReady = officialVisited && followupVisited;
-  const caseReviewed = reviewed(caseId);
-  const officialPage = browserPageById.get('PAGE_A2_T06_004')!;
-  const followupPage = browserPageById.get(followupId)!;
-  const reviewCase = (supported: boolean) => {
-    if (!supported) {
-      setFeedback((current) => ({ ...current, [caseId]: '这里能记下的是宣传记录和后续报道的不同。它们还没有说明原因，论坛里相似的昵称也没有可核对的身份信息。' }));
-      return;
-    }
-    const result = manager.reviewAct2QimingCase(caseId, ['PAGE_A2_T06_004', followupId], 'public-claims-and-followup-differ');
-    const messages = {
-      'wrong-stage': '当前不是实名材料复核阶段。',
-      'missing-source': '请先打开启明旧站宣传案例和这位学员的后续报道。',
-      'invalid-source': '来源不属于这位学员的实名材料。',
-      'unsupported-conclusion': '现有材料不足以支持这个结论；已读资料仍保留。',
-    } as const;
-    const saved = result === 'recorded' || result === 'already-recorded';
-    setFeedback((current) => ({ ...current, [caseId]: saved ? undefined : messages[result] }));
-    if (saved) requestAnimationFrame(() => {
-      if (reviewedCount === 1) continueRef.current?.focus();
-      else recordRef.current?.focus({ preventScroll: true });
-    });
-  };
-  const nextCase = caseIds.find((id) => id !== caseId && !reviewed(id));
-  const nextStep = legacyComplete
-    ? legacyCompletionCopy
-    : !caseReviewed && !followupVisited ? `接着读读${name}后来的报道。` : '';
-  return <aside className="browser-case-review" aria-label="实名个案材料复核">
-    <header className="browser-case-review__header">
-      <h2>实名材料核对</h2>
-      <span className="browser-case-review__progress">{legacyComplete ? '调查记录可回看' : `${reviewedCount} / 2 已记录`}</span>
-    </header>
-    {isComplete && <footer className="browser-case-review__next">
-      <p>{legacyComplete ? legacyCompletionCopy : '两份实名材料已记录。'}</p>
-      <button type="button" ref={continueRef} data-case-action="continue" onClick={onContinueToFinale}>与小月继续核对资料</button>
-    </footer>}
-    {!officialVisited && !legacyComplete ? <section className="browser-case-review__first-source" aria-labelledby="qiming-first-source">
-      <div><p>{officialPage.domain} · <time dateTime={officialPage.publishedAt}>{officialPage.publishedAt}</time></p><h3 id="qiming-first-source">启明旧站的学员成长记录</h3></div>
-      <button type="button" className="browser-case-review__step-action" data-case-action="open-official"
-        onClick={() => onOpenPage(qimingOfficialPageId, followupVisited ? caseId : undefined)}>打开共用宣传案例</button>
-    </section> : <>
-    <nav className="browser-case-review__person-switcher" aria-label="选择当前实名个案">
-      {caseIds.map((person) => {
-        const personOfficialRead = officialVisited;
-        const personFollowupRead = visited.has(CASE_PAGES[person].followup);
-        const personStatus = reviewed(person) ? '已记录' : `来源 ${Number(personOfficialRead) + Number(personFollowupRead)} / 2 已读`;
-        return <button key={person} type="button" className="browser-case-review__person" aria-pressed={focusedCase === person} onClick={() => onFocusCase(person)}>
-          <span>{`核对${caseName(person)}`}</span><small>{personStatus}</small>
-        </button>;
-      })}
-    </nav>
-    <section className="browser-case-review__case" aria-label={`${name}材料`} data-qiming-case={caseId}>
-      <div className="browser-case-review__case-heading"><h3 tabIndex={-1}>{name}材料</h3><span>{caseReviewed ? '已记录' : legacyComplete ? '旧版调查已完成' : `${Number(officialVisited) + Number(followupVisited)} / 2 来源已读`}</span></div>
-      {nextStep && <p className="browser-case-review__next-step">{nextStep}</p>}
-      {legacyComplete && !caseReviewed && <p className="browser-case-review__legacy-note">{legacyCompletionCopy}</p>}
-      <div className="browser-case-review__source-cards" aria-label={`${name}宣传与后续来源对照`}>
-        {[{ page: officialPage, sourceVisited: officialVisited, label: '共用宣传案例', action: 'open-official' as const }, { page: followupPage, sourceVisited: followupVisited, label: `${name}后续报道`, action: 'open-followup' as const }].map(({ page, sourceVisited, label, action }, index) => {
-          const excerpt = index === 0 ? CASE_PAGES[caseId].officialExcerpt : CASE_PAGES[caseId].followupExcerpt;
-          return <article key={page.id} className="browser-case-review__source-card" aria-label={`${label}，${sourceVisited ? page.domain : '尚未打开'}`}>
-            <p className="browser-case-review__source-label">{index === 0 ? '共用宣传材料' : '个人后续报道'} · {sourceVisited ? '已读' : '待打开'}</p>
-            {sourceVisited
-              ? <>
-                <h4>{page.headline}</h4>
-                <p className="browser-case-review__source-meta">{page.domain} · <time dateTime={page.publishedAt}>{page.publishedAt}</time></p>
-                <blockquote><p>{excerpt}</p></blockquote>
-                <button type="button" className="browser-case-review__source-link" data-case-action={action} onClick={() => onOpenPage(page.id, caseId)}>回看{label}</button>
-              </>
-              : <p className="browser-case-review__source-locked">打开后可查看网页内容和发布时间。</p>}
-          </article>;
-        })}
-      </div>
-      {caseReviewed && <p className="browser-case-review__record" ref={recordRef} tabIndex={-1}>已记录：{CASE_PAGES[caseId].validText}</p>}
-      {!caseReviewed && !officialVisited && <button type="button" className="browser-case-review__step-action" data-case-action="open-official" onClick={() => onOpenPage('PAGE_A2_T06_004', caseId)}>打开共用宣传案例（{name}）</button>}
-      {!caseReviewed && officialVisited && !followupVisited && <button type="button" className="browser-case-review__step-action" data-case-action="open-followup" onClick={() => onFindFollowup(caseId)}>查找{name}的后续资料</button>}
-      {sourcesReady && !caseReviewed && <fieldset className="browser-case-review__choices">
-        <legend>选择一条有材料支持的结论，记入调查记录</legend>
-        <button type="button" data-case-action="record" onClick={() => reviewCase(true)}>{CASE_PAGES[caseId].validText}</button>
-        <button type="button" data-case-action="overclaim" onClick={() => reviewCase(false)}>{CASE_PAGES[caseId].overclaimText}</button>
-      </fieldset>}
-      {feedback[caseId] && <p className="browser-case-review__feedback browser-case-review__feedback--error" role="status">{feedback[caseId]}</p>}
-      {caseReviewed && nextCase && <div className="browser-case-review__next-person"><button type="button" data-case-action="next-person" onClick={() => onFindFollowup(nextCase)}>{`继续核对${caseName(nextCase)}`}</button></div>}
-    </section>
-    </>}
-    {(visited.has('PAGE_A2_T06_006') || visited.has('PAGE_A2_T06_007')) && <p className="browser-case-review__nickname">
-      论坛中的“黄山”和“月子”仍缺少可以核实身份的材料。
-      {state.modules.act2Research.t06.nicknameAssessment === 'possible-unverified' && '旧记录提到昵称可能有相似处。'}
-    </p>}
-  </aside>;
 }

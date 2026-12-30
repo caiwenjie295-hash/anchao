@@ -28,7 +28,7 @@ function assertLocalImage(value) {
   assert.match(path, /^assets\/.+\.(png|jpe?g|webp)$/i);
   assert.ok(filePaths.has(path), `Image missing from manifest: ${path}`);
 }
-async function assertLocalBackgroundMusic() {
+async function assertLocalBackgroundMusic(waitingForGesture = true) {
   const deadline = Date.now() + 2_000;
   let audio;
   while (Date.now() < deadline) {
@@ -47,11 +47,18 @@ async function assertLocalBackgroundMusic() {
   const url = new URL(audio.getAttribute('src'), dom.window.location.href);
   assert.equal(url.origin, 'https://anchao-offline.test');
   const path = decodeURIComponent(url.pathname.slice(1));
-  assert.match(path, /^assets\/.+\.ogg$/i);
+  const inAct3 = Boolean(dom.window.document.querySelector('.act3-investigation, .walk[data-act3-stage]'));
+  if (inAct3) {
+    assert.equal(path, 'assets/corridor.wav', 'Third-act investigation should use the corridor track');
+  } else if (dom.window.document.querySelector('.desktop--a1:not(.desktop--scene-hidden)') && !dom.window.document.querySelector('.desktop--a1').closest('[inert]')) {
+    assert.match(path, /^assets\/music(?:-[\w-]+)?\.mp3$/i, 'The first-act desktop should use its local track');
+  } else {
+    assert.match(path, /^assets\/drmseq_06_High_Spires_loop(?:-[\w-]+)?\.ogg$/i, 'Other views should use the original background track');
+  }
   assert.ok(filePaths.has(path), `Background music missing from offline manifest: ${path}`);
   assert.equal(audio.loop, true, 'Background music should loop');
   assert.equal(audio.volume, 0.2, 'Background music should use the default volume');
-  assert.equal(audio.paused, true, 'Background music should wait for a user gesture');
+  if (waitingForGesture) assert.equal(audio.paused, true, 'Background music should wait for a user gesture');
 }
 const pages = JSON.parse(await readFile('data/browser_pages.json', 'utf8')).items;
 const imageAssets = JSON.parse(await readFile('data/images.json', 'utf8')).items;
@@ -180,8 +187,9 @@ async function click(selector) {
 }
 async function lastPage(blockId) {
   const blockSelector = `[data-block-id="${blockId}"]`;
-  const block = query(blockSelector);
-  for (let step = 0; step < 80; step += 1) {
+  // Entering the mailbox remounts the block. Resolve the live page on each beat.
+  for (let step = 0; step < 500; step += 1) {
+    const block = query(blockSelector);
     const pageControl = block.querySelector(':scope > .a4-reader__segment-pages');
     if (!pageControl) {
       const coverActionSelector = `[data-action-id*="OPEN_COVER_${blockId}_"]`;
@@ -192,20 +200,17 @@ async function lastPage(blockId) {
     const pageCount = Number(pageControl.getAttribute('data-page-count'));
     const activePage = Number(pageControl.getAttribute('data-active-page'));
     assert.ok(Number.isInteger(pageCount) && pageCount > 0 && Number.isInteger(activePage), `${blockId} should report its available page count`);
-    if (activePage >= pageCount) return;
-    const nextPage = block.querySelector('.a4-reader__pager button:last-child');
-    if (!nextPage) {
-      assert.equal(pageCount, 1, `${blockId} needs the compact pager to reach its last page`);
-      return;
-    }
+    if (activePage >= pageCount && !(Number(pageControl.dataset.beatIndex) + 1 < Number(pageControl.dataset.beatCount))) return;
+    const nextPageSelector = `[data-action-id*="NEXT_PAGE_${blockId}_"]`;
+    const nextPage = query(nextPageSelector);
     assert.equal(nextPage.disabled, false, `${blockId} should allow deliberate progression to its next page`);
-    await click(`${blockSelector} .a4-reader__pager button:last-child`);
+    await click(nextPageSelector);
   }
   assert.fail(`${blockId} did not reach the last page after its cover and pager actions`);
 }
 async function advanceReaderUntilBlock(blockId) {
   let previousActionId = '';
-  for (let step = 0; step < 20; step += 1) {
+  for (let step = 0; step < 500; step += 1) {
     if (document().querySelector(`[data-block-id="${blockId}"]`)) return;
     const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]');
     assert.ok(action, `reader should expose an action before revealing ${blockId}`);
@@ -247,8 +252,8 @@ async function completeLastConsciousness() {
 
   const currentParagraph = () => query(`${blockSelector} .a4-last-consciousness__live-text`).textContent.trim();
   const currentFrameAsset = () => query(`${blockSelector} .a4-last-consciousness__frame img`).getAttribute('data-asset-id');
-  const continueAction = '.investigation-shell__operations .investigation-navigation__action[data-action-id="A4_T09_CONTINUE_READING"]';
-  const assertContinueState = (expected) => assert.equal(query(continueAction).getAttribute('data-action-state'), expected,
+  const continueAction = '[data-action-id="A4_T09_CONTINUE_READING"]';
+  const assertContinueState = (expected) => assert.equal(document().querySelector(continueAction)?.getAttribute('data-action-state'), expected,
     `T09 continue action should remain ${expected} at broadcast index ${scene.getAttribute('data-last-consciousness-index')}`);
 
   assert.equal(scene.getAttribute('data-last-consciousness-index'), '0');
@@ -256,7 +261,7 @@ async function completeLastConsciousness() {
   assert.equal(currentFrameAsset(), 'IMG_A4_T09_004', 'the opening broadcast lines reuse the existing distant door image');
   assert.equal(block.querySelector('[data-asset-id="IMG_A4_FINALE_SURROUND_001"]'), null,
     'the masked figures remain hidden before the fall');
-  assertContinueState('blocked');
+  assertContinueState(undefined);
 
   for (let index = 1; index < expectedParagraphs.length; index += 1) {
     if (index === 10) {
@@ -289,7 +294,7 @@ async function completeLastConsciousness() {
         `masked figures appear with fall paragraph ${index}`);
     }
     if (index === 10) assert.match(currentParagraph(), /左脚已经迈出了那扇门/);
-    assertContinueState(index === expectedParagraphs.length - 1 ? 'ready' : 'blocked');
+    assertContinueState(index === expectedParagraphs.length - 1 ? 'ready' : undefined);
   }
   assert.equal(currentParagraph(), '“回收完成。”', 'recovery remains the final original broadcast line');
 }
@@ -354,6 +359,9 @@ async function browse(term) {
   assert.ok(document().querySelectorAll('.browser-result').length >= 6, `No noise results for: ${term}`);
 }
 async function investigate() {
+  await assertLocalBackgroundMusic(false);
+  assert.equal(document().querySelector('.desktop-task-card'), null);
+  assert.equal(query('.taskbar__system').textContent, '19:569月17日');
   await openApp('微信');
   assertLocalImage(query('.avatar-sprite image').getAttribute('href'));
   await textButton('小月', '.wechat-conversation');
@@ -407,6 +415,7 @@ async function investigate() {
   await click('.scene-camera');
   await click('.scene-continue');
   assert.equal(document().querySelector('.act1-scene'), null);
+  assert.match(query('.desk-notice-content').textContent, /照片已导入/);
   assert.equal(state().game.phase, 'I');
 }
 async function solvePhoto() {
@@ -450,15 +459,8 @@ async function advanceAct2() {
   assert.equal(state().game.flags.FLAG_A1_COMPLETE, true);
   assert.equal(state().game.flags.FLAG_A1_BU_FOUND, true);
   assert.deepEqual(state().modules.scene.capturedPhotoIds, ['IMG_A1_H_003', 'IMG_A1_I_004']);
-  // The current step stays visible either on the desktop card or the active app titlebar.
-  const taskCard = document().querySelector('.desktop-task-card');
-  const activeWindowStep = document().querySelector('.app-window--active .window-titlebar__progress');
-  assert.ok(taskCard || activeWindowStep, 'T01 should expose the next step on the desktop card or active-window titlebar');
-  const surfacedStep = [
-    taskCard?.querySelector('.desktop-task-card__next')?.textContent,
-    activeWindowStep?.textContent,
-    activeWindowStep?.getAttribute('aria-label'),
-  ].filter(Boolean).join(' ');
+  assert.equal(document().querySelectorAll('.desktop-task-card').length, 1, 'the desktop shows a single current-step card');
+  const surfacedStep = query('.desktop-task-card__next').textContent;
   assert.match(surfacedStep, /浏览器/);
   assert.match(surfacedStep, /搜索/);
 
@@ -467,14 +469,17 @@ async function advanceAct2() {
   await browse('鸡公岭 补');
   assert.equal(state().game.flags.FLAG_A2_SEARCH_BU_ATTEMPTED, true);
   assert.equal(state().modules.act2Research.stage, 'search');
+  assert.ok(document().querySelector('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]'));
   await browse('双S 十字');
   assert.equal(state().game.flags.FLAG_A2_SEARCH_SS_ATTEMPTED, true);
   assert.equal(state().game.flags.FLAG_A2_WEB_SEARCH_FAILED, true);
   assert.equal(state().game.flags.FLAG_A2_OFFLINE_RESEARCH_NEEDED, true);
   assert.equal(state().modules.act2Research.stage, 'search');
-  await click('.browser-next-investigation button');
+  await click('.desktop-task-card [data-action-id="A2_T01_TO_BRIDGE"]');
   assert.equal(state().modules.act2Research.stage, 'bridge');
   assert.equal(state().game.phase, 'A2_T02');
+  assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T02'));
+  assert.ok(!seenTransitionIds.has('TRANSITION_A2_T02'), 'the desktop departure goes directly to the bridge');
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T01_001'));
 
   // 桥头场景默认全屏打开，桌面被 aria-hidden + inert 隔离。
@@ -503,12 +508,9 @@ async function advanceAct2() {
   assert.equal(state().game.flags.FLAG_A2_HEIBUMU_AUDIO_HEARD, true);
   assert.match(query('.act2-bridge__phrase').textContent, /黑捕木/);
 
-  // 三段字谜 → 县志提示，但必须显式前往图书馆。
-  await click('input[name="act2-bridge-first"][value="黑"]');
-  await click('input[name="act2-bridge-middle"][value="补"]');
-  await click('input[name="act2-bridge-last"][value="母"]');
-  await click('.act2-bridge__confirm');
-  assert.equal(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
+  // 老人给读音与县志出处，正字留待查阅原文。
+  assert.equal(document().querySelector('.act2-bridge input[type="radio"]'), null);
+  assert.notEqual(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
   assert.equal(state().game.flags.FLAG_A2_COUNTY_RECORD_HINT_KNOWN, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T02_002'));
   assert.equal(state().modules.act2Research.stage, 'bridge');
@@ -540,6 +542,7 @@ async function advanceAct2() {
   await click('.act2-library__next');
   assert.equal(state().modules.act2Research.library.currentPageId, 'PAGE_A2_T03_005');
   assert.equal(state().game.flags.FLAG_A2_BUMUZHI_FOUND, true);
+  assert.equal(state().game.flags.FLAG_A2_HEIBUMU_NAME_SOLVED, true);
   assert.equal(state().game.flags.FLAG_A2_BUMU_RULE_BASIC_KNOWN, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T03_001'));
   assert.match(query('.act2-library__book').textContent, /唯补人所缺/);
@@ -548,19 +551,20 @@ async function advanceAct2() {
   for (const term of ['记忆', '身份', '性格', '转移', '案例一']) assert.equal(sceneText.includes(term), false, `T03 must not show T04 term: ${term}`);
   assert.equal(sceneText.includes('T04'), false);
   for (const term of ['记忆', '身份', '性格', '转移']) assert.equal(save().includes(term), false, `T03 must not persist T04 term: ${term}`);
-  // Excerpt is optional: the page corner can enter the endmatter without saving it.
+  // The clip stays in the same volume, with optional excerpting.
   assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
-  await click('.act2-library__next');
+  await click('[data-action-id="A2_T03_OPEN_ENDMATTER"]');
+  assert.equal(document().querySelectorAll('.act2-library__book-page--endmatter-index [data-tale-toc]').length, 3);
   assert.equal(state().modules.act2Research.stage, 'tales');
   assert.deepEqual(state().modules.act2Research.library.excerptedEntryIds, []);
   assert.equal(seenTransitionIds.has('TRANSITION_A2_T04'), false, 'same-book reading does not display an interstitial card');
   assert.ok(state().modules.storyTransitions.seenIds.includes('TRANSITION_A2_T04'), 'the reached T04 interstitial is acknowledged without interrupting the book');
 
-  // Read the three tales before selecting passages together on the judgment page.
+  // Read to the final spread of each tale and compare the accounts.
   const records = JSON.parse(await readFile('data/act2_tales.json', 'utf8')).records.filter((record) => record.paragraphs?.length);
   for (const [index, record] of records.entries()) {
-    await click('.act2-library__to-catalog');
-    await click(`[data-tale-toc="${record.id}"]`);
+    if (index > 0) await textButton('卷末目录', '.act2-library__reader-links button');
+    await click(`.act2-library__book-page--endmatter-index [data-tale-toc="${record.id}"]`);
     const count = Number(query('.act2-library').getAttribute('data-tale-spreads'));
     assert.ok(Number.isInteger(count) && count >= 1 && count <= 16, 'tale has a bounded visible spread count');
     for (let spread = 1; spread < count; spread++) await click('.act2-library__next');
@@ -581,28 +585,15 @@ async function advanceAct2() {
   const comparisonRows = [...document().querySelectorAll('.act2-library__person-card')];
   assert.equal(comparisonRows.length, 3, 'all read records appear as cross-source comparisons');
   assert.deepEqual(comparisonRows.map((row) => row.querySelector('h3')?.textContent.trim()), ['周三，石匠', '六儿', '北村哑女']);
-  const firstSupportId = records[0].evidence[0].id;
-  const secondSupportId = records[1].evidence[0].id;
-  for (const [index, evidenceId] of [firstSupportId, secondSupportId].entries()) {
-    const passageSelector = `.act2-library__judgment-drawer [data-evidence-id="${evidenceId}"]`;
-    const supportingPassage = query(`${passageSelector} blockquote`);
-    assert.ok(supportingPassage.textContent.trim().length > 0, 'judgment exposes the source before selection');
-    assert.match(supportingPassage.textContent, index === 0 ? /二指渐可屈伸/ : /六儿竟能读出废书数行/);
-    await click(`${passageSelector} button`);
-    assert.equal(query(`${passageSelector} button`).getAttribute('aria-pressed'), 'true');
-    assert.ok(document().querySelector('.act2-library__judgment-drawer'), 'selection stays on the judgment page');
-  }
-  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 2);
-  assert.match(query('.act2-tales__evidence-list summary').textContent, /2.*2.*篇来源/);
+  assert.equal(document().querySelector('.act2-library__judgment-drawer [data-evidence-id]'), null);
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true);
   await click('[data-inference-id="accompanied-change"]');
-  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
-  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, true, 'removing a distinct source blocks confirmation immediately');
-  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 1);
-  await click(`.act2-library__judgment-drawer [data-evidence-id="${firstSupportId}"] button`);
-  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false, 'restoring two sources enables the selected inference');
+  assert.equal(query('[data-action-id="A2_T04_CONFIRM_PATTERN"]').disabled, false);
   await click('[data-action-id="A2_T04_CONFIRM_PATTERN"]');
   assert.equal(state().game.flags.FLAG_A2_TRANSFER_RULE_INFERRED, true);
+  assert.equal(state().modules.act2Research.tales.supportingEvidenceIds.length, 0);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T04_004'));
+  await click('.act2-library__judgment-drawer .act2-library__excerpt-close');
 
   // T05 only starts after the player chooses the new WeChat transition.
   await click('.investigation-shell__exit');
@@ -628,7 +619,13 @@ async function advanceAct2() {
   for (const image of schoolRoot().querySelectorAll('img')) assertLocalImage(image.src);
   assert.ok(schoolRoot().querySelectorAll('img').length >= 2, 'Xiaoyue memories include the original photos');
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="yard"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="notice"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-walk-to="office"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="teacher"]');
   assert.equal(schoolStep(), 'teacher');
   assert.match(schoolRoot().textContent, /高二那年休学了两个月/);
   assert.equal(state().game.flags.FLAG_A2_LEAVE_OF_ABSENCE_KNOWN, true);
@@ -637,7 +634,10 @@ async function advanceAct2() {
   assert.ok(state().modules.act2Research.school.selectedEvidenceIds.includes('teacher-account'));
   assert.equal(state().modules.notepad.autoEntryIds.some((id) => id.includes('HYDRANT')), false);
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="honor"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="results"]');
+  await click('[data-school-action="thanks"]');
   assert.equal(schoolStep(), 'results');
   assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_RANK_RECORD_001"] img').src);
   assertLocalImage(query('[data-asset-id="IMG_A2_SCHOOL_QIMING_THANKS_001"] img').src);
@@ -648,12 +648,14 @@ async function advanceAct2() {
   for (const id of ['NOTE_A2_T05_002', 'NOTE_A2_T05_003']) assert.ok(state().modules.notepad.autoEntryIds.includes(id));
   assert.notEqual(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true, 'a complete grade document does not inspect the notebook');
 
-  await click('[data-school-action="continue"]');
+  await click('[data-walk-to="classroom"]');
+  if (document().querySelector('[data-school-action="arrive"]')) await click('[data-school-action="arrive"]');
+  await click('[data-school-pin="notebook"]');
   assert.equal(schoolStep(), 'notebook');
   assert.ok(query('[data-asset-id="IMG_A2_SCHOOL_NOTE_DETAIL_001"]'));
   assert.equal(state().game.flags.FLAG_A2_SCHOOL_SS_FOUND, true);
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, false);
-  await click('[data-school-action="continue"]');
+  await click('[data-school-action="compare"]');
   assert.equal(schoolStep(), 'compare');
   assert.ok(query('.t05-comparison__side'));
   assert.equal(query('[data-school-action="confirm-symbol"]').disabled, false, 'the initial comparison exposes its confirmation');
@@ -662,13 +664,14 @@ async function advanceAct2() {
   await click('[data-school-action="confirm-symbol"]');
   assert.equal(state().modules.act2Research.school.symbolMatchConfirmed, true);
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true, 'symbol similarity alone does not prove the timeline');
+  assert.equal(schoolStep(), 'compare');
+  await click('[data-school-action="continue"]');
   assert.equal(schoolStep(), 'judgment');
   assert.deepEqual([...state().modules.act2Research.school.selectedEvidenceIds].sort(), ['qiming-thankyou', 'rank-record', 'teacher-account']);
-  await click('[data-school-inference="qiming-caused-change"]');
-  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'blocked');
+  await click('[data-quote="return"]');
+  assert.equal(document().querySelector('[data-action-id="A2_T05_CONFIRM_TIMELINE"]'), null);
+  await click('[data-paper="thanks"]');
   assert.notEqual(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
-  await click('[data-school-inference="bounded-timeline"]');
-  assert.equal(query('[data-action-id="A2_T05_CONFIRM_TIMELINE"]').getAttribute('data-action-state'), 'ready');
   await click('[data-action-id="A2_T05_CONFIRM_TIMELINE"]');
   assert.equal(state().game.flags.FLAG_A2_SS_MATCH_CONFIRMED, true);
   assert.ok(state().modules.notepad.autoEntryIds.includes('NOTE_A2_T05_004'));
@@ -792,6 +795,7 @@ async function investigateT07() {
   assert.equal(state().game.phase, 'A3_T00');
   assert.equal(state().modules.act3.stage, 'T00');
   assert.ok(query('.act3-investigation'), 'choosing the ending action enters the third-act site investigation');
+  await assertLocalBackgroundMusic(false);
 
   // 完成后重载：保留玩家已选择的第三幕入口状态。
   await mount(save());
@@ -803,9 +807,11 @@ async function investigateT07() {
 async function investigateAct3() {
   await click('.investigation-shell__exit');
   assert.equal(document().querySelector('.act3-investigation'), null);
+  await assertLocalBackgroundMusic(false);
   await openApp('调查');
   await click('.investigation-hub__continue');
   assert.ok(query('.act3-investigation'), 'continuing from the investigation hub resumes the active third-act site');
+  await assertLocalBackgroundMusic(false);
   assert.equal(state().game.phase, 'A3_T00');
   const stages = [['T00', t00Doc], ['T01', t01Doc], ['T02', t02Doc], ['T03', t03Doc], ['T04', t04Doc], ['T05', t05Doc], ['T06', t06Doc], ['T07', t07Doc]];
   const lensForClue = (doc, clueId) => doc.lenses.find((lens) => lens.hotspots.some((hotspot) => hotspot.clueId === clueId));
@@ -891,6 +897,8 @@ async function investigateAct3() {
   assert.ok(query('[data-action-id="A3_T07_OPEN_NOTEBOOK"]'), 'reload preserves the explicit fourth-act action');
   await click('[data-action-id="A3_T07_OPEN_NOTEBOOK"]');
   assert.equal(state().modules.act4.stage, 'T01');
+  assert.equal(document().querySelector('.act3-investigation, .walk[data-act3-stage]'), null);
+  await assertLocalBackgroundMusic(false);
 }
 
 async function investigateAct4() {
@@ -926,14 +934,10 @@ async function investigateAct4() {
       await click('.a4-private-blog__closing button');
       completed = true;
     } else {
-      for (let step = 0; step < 80; step += 1) {
-        const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]');
-        if (!action) {
-          const nextPage = document().querySelector(`[data-block-id="${stage}_ORIGINAL"] .a4-reader__pager button:last-child`);
-          assert.ok(nextPage && !nextPage.disabled, `${stage} should expose its next page or a narrative action`);
-          await click(`[data-block-id="${stage}_ORIGINAL"] .a4-reader__pager button:last-child`);
-          continue;
-        }
+      for (let step = 0; step < 500; step += 1) {
+        const action = document().querySelector('.investigation-shell__operations .investigation-navigation__action[data-action-id]')
+          ?? document().querySelector('[data-action-id="A4_T09_CONTINUE_READING"]');
+        assert.ok(action, `${stage} should expose its next page or a narrative action`);
         const actionId = action.getAttribute('data-action-id');
         if (actionId === 'A4_T01_REVEAL_REACTION') {
           await click(`[data-action-id="${actionId}"]`);
@@ -1016,7 +1020,7 @@ async function investigateAct4() {
   await advanceReaderUntilBlock('T09_BROADCAST');
   assert.ok(query('[data-block-id="T09_BROADCAST"] .a4-reader__segment[data-reader-active="true"]'), 'exiting the door shows the broadcast passage directly');
   assert.equal(query('[data-block-id="T09_BROADCAST"] .a4-last-consciousness').getAttribute('data-last-consciousness-index'), '0', 'direct reveal preserves the first required broadcast step');
-  assert.equal(query('[data-action-id="A4_T09_CONTINUE_READING"]').getAttribute('data-action-state'), 'blocked', 'door exit alone does not bypass the broadcast gate');
+  assert.equal(document().querySelector('[data-action-id="A4_T09_CONTINUE_READING"]'), null, 'door exit alone does not bypass the broadcast gate');
   assert.ok(!state().modules.act4.completedNarrativeSectionIds.includes('A4_READ_T09'), 'door exit does not complete T09');
   await lastPage('T09_BROADCAST');
   await completeLastConsciousness();
@@ -1192,7 +1196,7 @@ if (process.env.ANCHAO_OFFLINE_PHASE === 'finale') {
       assert.equal(state().modules.act2Research.stage, 'finale');
       assert.equal(state().game.phase, 'A2_T07');
       assert.ok(state().modules.browser.visitedPageIds.includes('PAGE_A2_T06_009'));
-      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T02', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
+      for (const id of ['TRANSITION_A1_INTRO', 'TRANSITION_A1_B', 'TRANSITION_A1_C', 'TRANSITION_A1_H', 'TRANSITION_A1_I', 'TRANSITION_A1_RETURN', 'TRANSITION_A1_J', 'TRANSITION_A2_T01', 'TRANSITION_A2_T03', 'TRANSITION_A2_T05', 'TRANSITION_A2_T06']) {
         assert.ok(seenTransitionIds.has(id), `Missing story transition in offline flow: ${id}`);
       }
       const savePath = join(tmpdir(), `anchao-offline-${randomUUID()}.json`);
