@@ -50,6 +50,8 @@ async function assertLocalBackgroundMusic(waitingForGesture = true) {
   const inAct3 = Boolean(dom.window.document.querySelector('.act3-investigation, .walk[data-act3-stage]'));
   if (inAct3) {
     assert.equal(path, 'assets/corridor.wav', 'Third-act investigation should use the corridor track');
+  } else if (dom.window.document.querySelector('.desktop--a1:not(.desktop--scene-hidden)') && !dom.window.document.querySelector('.desktop--a1').closest('[inert]')) {
+    assert.match(path, /^assets\/music(?:-[\w-]+)?\.mp3$/i, 'The first-act desktop should use its local track');
   } else {
     assert.match(path, /^assets\/drmseq_06_High_Spires_loop(?:-[\w-]+)?\.ogg$/i, 'Other views should use the original background track');
   }
@@ -357,6 +359,9 @@ async function browse(term) {
   assert.ok(document().querySelectorAll('.browser-result').length >= 6, `No noise results for: ${term}`);
 }
 async function investigate() {
+  await assertLocalBackgroundMusic(false);
+  assert.equal(document().querySelector('.desktop-task-card'), null);
+  assert.equal(query('.taskbar__system').textContent, '19:569月17日');
   await openApp('微信');
   assertLocalImage(query('.avatar-sprite image').getAttribute('href'));
   await textButton('小月', '.wechat-conversation');
@@ -410,6 +415,7 @@ async function investigate() {
   await click('.scene-camera');
   await click('.scene-continue');
   assert.equal(document().querySelector('.act1-scene'), null);
+  assert.match(query('.desk-notice-content').textContent, /照片已导入/);
   assert.equal(state().game.phase, 'I');
 }
 async function solvePhoto() {

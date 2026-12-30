@@ -17,6 +17,11 @@ import { ChapterNavigation } from './components/chapterNavigation/ChapterNavigat
 import type { ChapterId } from './core/chapterNavigation';
 import { InvestigationProgressProvider } from './components/InvestigationProgressContext';
 import { Taskbar } from './components/Taskbar';
+import { MotherRequest } from './desktopAct1/motherRequest';
+import { DeskNotice, Ideas } from './desktopAct1/DeskTools';
+import { desktopWindow, storyClock } from './desktopAct1/desktop';
+import { feedback, useDesktopSound } from './media/desktopAct1Sound';
+import { MOM_CONTACT_ID, getUnreadCount } from './data/wechatData';
 import { Act1PhaseBController } from './story/act1PhaseBController';
 import { Act1PhaseCController } from './story/act1PhaseCController';
 import { Act1PhaseEFController } from './story/act1PhaseEFController';
@@ -55,6 +60,7 @@ import './design/theme.css';
 import './design/applications.css';
 import './design/evidence.css';
 import './design/press-buttons.css';
+import './desktopAct1/desktop.css';
 
 type SelectableDesktopIconProps = ComponentProps<typeof DesktopIcon> & { selected?: boolean; onSelect?: () => void };
 const SelectableDesktopIcon = DesktopIcon as ComponentType<SelectableDesktopIconProps>;
@@ -133,8 +139,9 @@ export default function App() {
     const frame = window.requestAnimationFrame(() => setAct4EndingNavigationHost(document.querySelector<HTMLElement>('.act4-ending')));
     return () => window.cancelAnimationFrame(frame);
   }, [showAct4Ending]);
+  const [phaseBController] = useState(() => new Act1PhaseBController());
+  const [motherRequest, setMotherRequest] = useState<{ consume: () => void } | null>(null);
   useEffect(() => {
-    const phaseBController = new Act1PhaseBController();
     const phaseCController = new Act1PhaseCController();
     const phaseEFController = new Act1PhaseEFController();
     const phaseGHIController = new Act1PhaseGHIController();
@@ -206,7 +213,7 @@ export default function App() {
   }, [dismissedAct1SceneId, state.modules.scene.currentSceneId]);
 
   const openApp = useCallback((appId: AppId) => stateManager.openApp(appId), []);
-  const taskbarClick = (appId: AppId) => stateManager.toggleTaskbarApp(appId);
+
   const departForBridge = () => runSceneTransition(() => {
     if (!canDepartForBridge(stateManager.getState())) return;
     stateManager.setAct2Stage('bridge');
@@ -378,6 +385,21 @@ export default function App() {
     });
   }, []);
   const exitAct4 = useCallback(() => runSceneTransition(() => setDismissedAct4(true)), []);
+  const privateDesktop = state.game.act === 1 && !view.secondActStarted && !act3Active && !act4Active && !view.act1EndingOpen;
+  const deskActive = privateDesktop && !sceneOpen && !curtainOpen && recoveryState.kind === 'none' && !resourceWait;
+  useDesktopSound(deskActive);
+  useEffect(() => {
+    if (!deskActive) return;
+    const explore = () => phaseBController.setExploring(!document.hidden);
+    explore();
+    document.addEventListener('visibilitychange', explore);
+    const unsubscribe = eventBus.on('save:imported', explore);
+    return () => {
+      unsubscribe();
+      document.removeEventListener('visibilitychange', explore);
+      phaseBController.setExploring(false);
+    };
+  }, [deskActive, phaseBController]);
   if (view.act1EndingOpen) {
     return <InvestigationProgressProvider state={state} suppressed={curtainOpen || showAct4Ending} currentContentActive onContinueInvestigation={continueInvestigation} onReviewAct3={reviewAct3FromInvestigation}><>
       <div className="act1-ending-flow" aria-hidden={curtainOpen} inert={curtainOpen}><Act1Ending onContinue={() => beginResourcePreparation(['shared', 'act2'], '正在准备第二幕资源', () => runSceneTransition(() => stateManager.startSecondAct()))} />{transition && !transitionOpen && <div className="act1-ending-flow__next"><StoryTransitionLaunch transition={transition} onOpen={() => setOpenedTransitionId(transition.id)} /></div>}</div>
@@ -388,7 +410,16 @@ export default function App() {
       {saveImportNotice}
     </></InvestigationProgressProvider>;
   }
-  const taskCardVisible = true;
+  const taskCardVisible = !privateDesktop;
+  const unread = privateDesktop && getUnreadCount(MOM_CONTACT_ID, state.game) > 0;
+  const launch = (id: AppId) => {
+    if (privateDesktop) feedback('open');
+    openApp(id);
+  };
+  const taskbarClick = (id: AppId) => {
+    if (privateDesktop) feedback(state.desktop.activeAppId === id ? 'close' : 'open');
+    stateManager.toggleTaskbarApp(id);
+  };
   const bridgeDepartureReady = canDepartForBridge(state);
   const taskCardReserve = taskCardExpanded ? 244 : bridgeDepartureReady ? 168 : 104;
   const dismissedAct1Scene = dismissedAct1SceneId && dismissedAct1SceneId === state.modules.scene.currentSceneId
@@ -396,17 +427,18 @@ export default function App() {
     : undefined;
   const desktopStyle: CSSProperties = {
     backgroundImage: `url("${desktopWallpaperUrl}")`,
-    ...(viewport.width < 900 ? { '--desktop-task-card-reserve': `${taskCardReserve}px` } as CSSProperties : {}),
+    ...(taskCardVisible && viewport.width < 900 ? { '--desktop-task-card-reserve': `${taskCardReserve}px` } as CSSProperties : {}),
   };
   return (
     <InvestigationProgressProvider state={state} suppressed={curtainOpen || showAct4Ending} currentContentActive={sceneOpen} onOpenApp={openProgressApp} onContinueInvestigation={continueInvestigation} onReviewAct3={reviewAct3FromInvestigation}>
     <>
     <div aria-hidden={curtainOpen || showAct4Ending} inert={curtainOpen || showAct4Ending}>
-    <main className={`desktop${sceneOpen ? ' desktop--scene-hidden' : ''}${taskCardVisible ? ' desktop--task-card-visible' : ''}${taskCardExpanded ? ' desktop--task-card-expanded' : ''}`} style={desktopStyle} data-asset-id="IMG_A1_A_001" aria-label={desktopLabel} aria-hidden={sceneOpen} inert={sceneOpen ? true : undefined} onClick={(event) => { const target = event.target as HTMLElement; if (target === event.currentTarget || target.classList.contains('desktop__icons')) setSelectedAppId(null); }}>
+    <MotherRequest.Provider value={privateDesktop ? motherRequest : null}>
+    <main className={`desktop${privateDesktop ? ' desktop--a1' : ''}${sceneOpen ? ' desktop--scene-hidden' : ''}${taskCardVisible ? ' desktop--task-card-visible' : ''}${taskCardExpanded ? ' desktop--task-card-expanded' : ''}`} style={desktopStyle} data-asset-id="IMG_A1_A_001" aria-label={desktopLabel} aria-hidden={sceneOpen} inert={sceneOpen ? true : undefined} onClick={(event) => { const target = event.target as HTMLElement; if (target === event.currentTarget || target.classList.contains('desktop__icons')) setSelectedAppId(null); }}>
       <a className="skip-link" href="#taskbar">跳到任务栏</a>
       <h1 className="sr-only">{desktopLabel}</h1>
       <div className="desktop__icons" aria-label="桌面应用">
-        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={app} onOpen={() => openApp(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
+        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={app} label={privateDesktop && app.appId === 'notepad' ? '随记' : app.title} unread={unread && app.appId === 'wechat'} onOpen={() => launch(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
       </div>
       {taskCardVisible && <DesktopTaskCard
         state={state}
@@ -426,18 +458,43 @@ export default function App() {
           <AppWindow
             key={app.appId}
             app={appById[app.appId]}
-            windowState={fitWindowBesideTaskRail(windowState, viewport, taskCardReserve)}
+            windowState={privateDesktop ? desktopWindow(windowState, viewport) : fitWindowBesideTaskRail(windowState, viewport, taskCardReserve)}
             active={state.desktop.activeAppId === app.appId}
             onFocus={() => stateManager.focusWindow(app.appId)}
             onMinimize={() => stateManager.minimizeWindow(app.appId)}
             onToggleMaximize={() => stateManager.toggleMaximize(app.appId)}
             onClose={() => stateManager.closeWindow(app.appId)}
-            onBoundsChange={(bounds) => stateManager.setBounds(app.appId, fitWindowBesideTaskRail({ ...windowState, bounds }, viewport, taskCardReserve).bounds)}
+            onBoundsChange={(bounds) => stateManager.setBounds(app.appId, privateDesktop ? bounds : fitWindowBesideTaskRail({ ...windowState, bounds }, viewport, taskCardReserve).bounds)}
           />
         );
       })}
-      <div id="taskbar" tabIndex={-1}><Taskbar desktop={state.desktop} onAppClick={taskbarClick} time={time} chapterNavigation={!sceneOpen && !curtainOpen && !showAct4Ending && recoveryState.kind === 'none' ? <ChapterNavigation placement="taskbar" onReplay={replayChapter} onReset={restartProgress} /> : undefined} /></div>
+      {privateDesktop && <DeskNotice state={state} active={deskActive} unread={unread}
+        openMother={() => {
+          setMotherRequest({ consume: () => setMotherRequest(null) });
+          launch('wechat');
+        }}
+        openPhotos={() => launch('explorer')} />}
+      <div id="taskbar" tabIndex={-1}>
+        <Taskbar desktop={state.desktop} onAppClick={taskbarClick} time={time}
+          desk={privateDesktop ? {
+            ...storyClock(state), unread,
+            help: <Ideas active={deskActive} />,
+            left: <div className="desk-start">
+              <button className="desk-notes" data-open-app title="随记 · 打开调查" aria-label="随记" onClick={() => launch('notepad')}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <rect x="5" y="3" width="15" height="18" rx="2" /><path d="M3 8h4M3 12h4M3 16h4M10 8h7M10 12h5" />
+                </svg><span>随记</span>
+              </button>
+              {state.game.phase === 'F' && !state.modules.scene.journeyStarted &&
+                <button className="desktop-task-card__prepare" onClick={event => openDepartureIntro(event.currentTarget)}><span>整理线索 / </span>准备出发</button>}
+              {dismissedAct1Scene && <button className="desktop-task-card__resume" onClick={resumeAct1Scene}>回到{dismissedAct1Scene.title}现场</button>}
+            </div>,
+          } : undefined}
+          chapterNavigation={!sceneOpen && !curtainOpen && !showAct4Ending && recoveryState.kind === 'none'
+            ? <ChapterNavigation privateDesktop={privateDesktop} placement="taskbar" onReplay={replayChapter} onReset={restartProgress} /> : undefined} />
+      </div>
     </main>
+    </MotherRequest.Provider>
     {act1SceneOpen && <SceneTransitionLayer key={state.modules.scene.journeyStarted ? state.modules.scene.currentSceneId ?? 'journey' : 'journey'}><Act1SceneExperience state={state} onSceneTransition={runSceneTransition} onReturnToDesktop={returnFromAct1Scene} onCancelJourneyIntro={cancelDepartureIntro} /></SceneTransitionLayer>}
     {act2SceneStage !== null && !act3Active && (
       <SceneTransitionLayer key={`${act2SceneStage === 'tales' ? 'library' : act2SceneStage}-${act2SceneOpen ? 'open' : 'resume'}`}>

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import { MotherRequest } from '../../desktopAct1/motherRequest';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { assetLoader } from '../../core/assetLoader';
 import { EvidenceImage } from '../../components/EvidenceImage';
 import { SpriteIcon } from '../../components/SpriteIcon';
@@ -79,6 +80,13 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
   const active = useAppSelector(manager, isWechatActive);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [viewingHistory, setViewingHistory] = useState(false);
+  const request = useContext(MotherRequest);
+  useLayoutEffect(() => {
+    if (!request || !active || !state.game.flags[MOM_TRIGGERED_FLAG]) return;
+    setSelectedContactId(MOM_CONTACT_ID);
+    setViewingHistory(false);
+    request.consume();
+  }, [request, active, state.game.flags]);
   const messagesRef = useRef<HTMLDivElement>(null);
   const unreadRef = useRef<HTMLDivElement>(null);
   const selectedContact = selectedContactId ? contactById.get(selectedContactId) : undefined;
