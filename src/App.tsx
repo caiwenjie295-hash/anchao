@@ -18,7 +18,8 @@ import type { ChapterId } from './core/chapterNavigation';
 import { InvestigationProgressProvider } from './components/InvestigationProgressContext';
 import { Taskbar } from './components/Taskbar';
 import { MotherRequest } from './desktopAct1/motherRequest';
-import { DeskNotice, Ideas } from './desktopAct1/DeskTools';
+import { Ideas } from './desktopAct1/Ideas';
+import { DeskNotice } from './desktopAct1/DeskTools';
 import { desktopWindow, storyClock } from './desktopAct1/desktop';
 import { feedback, useDesktopSound } from './media/desktopAct1Sound';
 import { MOM_CONTACT_ID, getUnreadCount } from './data/wechatData';
@@ -478,7 +479,7 @@ export default function App() {
         <Taskbar desktop={state.desktop} onAppClick={taskbarClick} time={time}
           desk={privateDesktop ? {
             ...storyClock(state), unread,
-            help: <Ideas active={deskActive} />,
+            help: <Ideas active={deskActive} state={state} opening={transition?.id === 'TRANSITION_A1_INTRO'} />,
             left: <div className="desk-start">
               <button className="desk-notes" data-open-app title="随记 · 打开调查" aria-label="随记" onClick={() => launch('notepad')}>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
