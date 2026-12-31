@@ -46,7 +46,7 @@ export function Journal({ manager }: { manager: StateManager }) {
             spellCheck={false} placeholder="记下自己的想法…" />
         </div>}
         <section key={page} className="notepad-auto journal-records" aria-label="线索记录">
-          {resume && context?.onContinueInvestigation && <button type="button" onClick={context.onContinueInvestigation}>{resume} →</button>}
+          {resume && context?.onContinueInvestigation && <button type="button" className="investigation-hub__continue" onClick={context.onContinueInvestigation}>{resume} →</button>}
           {!facts.length && <div className="journal-empty">
             <h3>线索记录</h3>
             <p>还没记下什么</p>

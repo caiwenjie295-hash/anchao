@@ -66,6 +66,8 @@ import './desktopAct1/desktop.css';
 type SelectableDesktopIconProps = ComponentProps<typeof DesktopIcon> & { selected?: boolean; onSelect?: () => void };
 const SelectableDesktopIcon = DesktopIcon as ComponentType<SelectableDesktopIconProps>;
 
+const journalApp = { ...appById.notepad, title: '随记' };
+
 export default function App() {
   const state = useSyncExternalStore(stateManager.subscribe, stateManager.getState, stateManager.getState);
   const recoveryState = useSyncExternalStore(stateManager.subscribeRecoveryState, stateManager.getRecoveryState, stateManager.getRecoveryState);
@@ -439,7 +441,7 @@ export default function App() {
       <a className="skip-link" href="#taskbar">跳到任务栏</a>
       <h1 className="sr-only">{desktopLabel}</h1>
       <div className="desktop__icons" aria-label="桌面应用">
-        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={app} label={privateDesktop && app.appId === 'notepad' ? '随记' : app.title} unread={unread && app.appId === 'wechat'} onOpen={() => launch(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
+        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={privateDesktop && app.appId === 'notepad' ? journalApp : app} unread={unread && app.appId === 'wechat'} onOpen={() => launch(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
       </div>
       {taskCardVisible && <DesktopTaskCard
         state={state}
@@ -458,7 +460,7 @@ export default function App() {
         return windowState.status === 'closed' || windowState.status === 'minimized' ? null : (
           <AppWindow
             key={app.appId}
-            app={appById[app.appId]}
+            app={privateDesktop && app.appId === 'notepad' ? journalApp : appById[app.appId]}
             windowState={privateDesktop ? desktopWindow(windowState, viewport) : fitWindowBesideTaskRail(windowState, viewport, taskCardReserve)}
             active={state.desktop.activeAppId === app.appId}
             onFocus={() => stateManager.focusWindow(app.appId)}

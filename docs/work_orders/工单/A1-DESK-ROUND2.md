@@ -15,3 +15,9 @@
 ## 验收
 
 按交接清单覆盖空桌面、先开应用、输入、来信、通知、乱序探索、随记及后续幕。执行者运行相关测试、类型检查和 git diff --check，报告变更、提交、验证与待办。主审运行 git diff --check、npm test、npm run build、npm run build:offline、npm run test:offline，真实 Chrome 宽窄屏并留存截图和开场录像。
+
+## 联调补充
+
+随记与微信分支已完成交接。主审接管上述文件，另可在 src/components/Taskbar.tsx 统一第一幕「随记」的可见名称与读屏名，更新 scripts/verify-offline.mjs 中第一幕的窗口名称。保留续查按钮的原选择器与其他幕的测试条件。
+
+主审同步根目录解压后开始.md 中的 H 键说明，避免试玩说明仍指向旧入口。
