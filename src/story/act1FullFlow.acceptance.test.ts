@@ -3,7 +3,7 @@ import { createDefaultState } from '../core/defaultState';
 import { EventBus } from '../core/eventBus';
 import { loadState } from '../core/saveManager';
 import { StateManager } from '../core/stateManager';
-import { MOM_CONTACT_ID, momMessageEvent } from '../data/wechatData';
+import { MOM_TURN, conversationTurns, MOM_CONTACT_ID, momMessageEvent } from '../data/wechatData';
 import { Act1PhaseBController } from './act1PhaseBController';
 import { Act1PhaseCController } from './act1PhaseCController';
 import { Act1PhaseEFController } from './act1PhaseEFController';
@@ -33,6 +33,8 @@ describe('Independent first-act acceptance: controllers running together', () =>
   function investigate(manager: StateManager, bus: EventBus) {
     manager.openApp('wechat');
     vi.advanceTimersByTime(momMessageEvent.delayMs);
+    bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
+    manager.setFlag(MOM_TURN, conversationTurns.length);
     bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
     manager.markMailRead('MAIL_A1_C_001');
     manager.recordBrowserSearch('鸡公岭');

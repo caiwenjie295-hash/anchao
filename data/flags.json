@@ -30,6 +30,18 @@
       "defaultValue": false
     },
     {
+      "id": "FLAG_A1_MOM_TURN",
+      "title": "母亲会话进度",
+      "act": 1,
+      "phase": "B",
+      "source": "wechat",
+      "purpose": "存储首句之后已展示的对话条数",
+      "unlockCondition": ["FLAG_A1_MOM_MSG_READ"],
+      "relatedFlags": ["FLAG_A1_MOM_MSG_READ"],
+      "notes": "旧档已知失踪且缺少游标时保留原始记录",
+      "defaultValue": 0
+    },
+    {
       "id": "FLAG_A1_XIAOA_MISSING_KNOWN",
       "title": "已知小A失踪多年",
       "act": 1,
@@ -42,7 +54,7 @@
       "relatedFlags": [
         "FLAG_A1_MOM_MSG_READ"
       ],
-      "notes": "与母亲消息已读同步写入",
+      "notes": "完成回复并看到最后一条来信后写入",
       "defaultValue": false
     },
     {

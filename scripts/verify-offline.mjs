@@ -370,6 +370,19 @@ async function investigate() {
   await click('.evidence-lightbox[open] button');
   await textButton('母亲', '.wechat-conversation');
   await new Promise((resolve) => setTimeout(resolve, 1300));
+  assert.equal(state().game.flags.FLAG_A1_MOM_MSG_READ, true);
+  assert.notEqual(state().game.flags.FLAG_A1_XIAOA_MISSING_KNOWN, true);
+  assert.ok(!query('.wechat-chat__messages').textContent.includes('失踪'));
+  let sent = 0;
+  const until = Date.now() + 45000;
+  while (!state().game.flags.FLAG_A1_XIAOA_MISSING_KNOWN && Date.now() < until) {
+    if (document().querySelector('.wechat-draft')) {
+      await click('.wechat-send');
+      sent++;
+    } else await new Promise(resolve => setTimeout(resolve, 120));
+  }
+  assert.equal(sent, 8);
+  assert.ok(query('.wechat-chat__messages').textContent.includes('失踪'));
   assert.equal(state().game.flags.FLAG_A1_XIAOA_MISSING_KNOWN, true);
   await continuePendingTransition('TRANSITION_A1_B');
   await openApp('邮箱');

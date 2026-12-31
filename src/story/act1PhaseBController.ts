@@ -1,7 +1,7 @@
 import { eventBus, type EventBus } from '../core/eventBus';
 import { stateManager, type StateManager } from '../core/stateManager';
 import {
-  MOM_CONTACT_ID,
+  MOM_CONTACT_ID, conversationTurns, motherTurn,
   MOM_READ_FLAG,
   MOM_TRIGGERED_FLAG,
   XIAOA_MISSING_KNOWN_FLAG,
@@ -73,9 +73,11 @@ export class Act1PhaseBController {
   }
 
   private markMotherMessageRead(): void {
-    const flags = this.manager.getState().game.flags;
-    if (flags[MOM_TRIGGERED_FLAG] !== true || flags[MOM_READ_FLAG] === true) return;
-    this.manager.setFlag(MOM_READ_FLAG, true);
-    this.manager.setFlag(XIAOA_MISSING_KNOWN_FLAG, true);
+    const { game } = this.manager.getState();
+    if (game.act !== 1 || !game.flags[MOM_TRIGGERED_FLAG]) return;
+    if (!game.flags[MOM_READ_FLAG]) this.manager.setFlag(MOM_READ_FLAG, true);
+    else if (!game.flags[XIAOA_MISSING_KNOWN_FLAG] && motherTurn(game) === conversationTurns.length) {
+      this.manager.setFlag(XIAOA_MISSING_KNOWN_FLAG, true);
+    }
   }
 }

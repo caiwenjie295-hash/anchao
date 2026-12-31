@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultState } from '../core/defaultState';
 import { EventBus } from '../core/eventBus';
 import { StateManager } from '../core/stateManager';
-import { MOM_CONTACT_ID, MOM_READ_FLAG, MOM_TRIGGERED_FLAG, XIAOA_MISSING_KNOWN_FLAG } from '../data/wechatData';
+import { MOM_TURN, conversationTurns, MOM_CONTACT_ID, MOM_READ_FLAG, MOM_TRIGGERED_FLAG, XIAOA_MISSING_KNOWN_FLAG } from '../data/wechatData';
 import { Act1PhaseBController } from './act1PhaseBController';
 
 describe('Act1PhaseBController', () => {
@@ -64,7 +64,7 @@ describe('Act1PhaseBController', () => {
     controller.dispose();
   });
 
-  it('restores a completed trigger without scheduling it again and writes both read flags on opening mother', () => {
+  it('restores a completed trigger without scheduling it again and separates read receipts from visible conversation completion', () => {
     const firstBus = new EventBus();
     const firstManager = new StateManager(firstBus, createDefaultState());
     const firstController = new Act1PhaseBController(firstManager, firstBus);
@@ -82,6 +82,10 @@ describe('Act1PhaseBController', () => {
     expect(phaseChanges).toEqual([]);
     restoredBus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
     expect(restoredManager.getState().game.flags[MOM_READ_FLAG]).toBe(true);
+    expect(restoredManager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).not.toBe(true);
+    restoredManager.setFlag(MOM_TURN, conversationTurns.length);
+    expect(restoredManager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).not.toBe(true);
+    restoredBus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
     expect(restoredManager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).toBe(true);
     expect(restoredManager.getState().game.phase).toBe('B');
     firstController.dispose();
