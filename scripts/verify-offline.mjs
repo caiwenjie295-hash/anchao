@@ -347,7 +347,7 @@ async function continuePendingTransition(id) {
   assert.ok(transition, `Unknown story transition: ${id}`);
   assert.equal(state().game.phase, transition.phase, `${id} should be reached before it is continued`);
   assert.equal(state().modules.storyTransitions.seenIds.includes(id), false, `${id} should still be pending`);
-  await openApp('调查');
+  await openApp(id.startsWith('TRANSITION_A1_') ? '随记' : '调查');
   await click('.investigation-hub__continue');
   assert.ok(state().modules.storyTransitions.seenIds.includes(id), `${id} should be acknowledged through the investigation hub`);
   assert.ok(seenTransitionIds.has(id), `${id} should be shown in the offline flow`);
@@ -444,7 +444,7 @@ async function solvePhoto() {
   await textButton('线索记录', '.investigation-hub__tabs button');
   assert.match(query('.notepad-auto').textContent, /2020.04.19/);
   assert.match(query('.notepad-auto').textContent, /双S/);
-  await click('[aria-label="关闭 调查"]');
+  await click('[aria-label="关闭 随记"]');
   await textButton('整理思绪', '.photo-discovery button');
   assert.match(query('.act1-ending').textContent, /第一幕完/);
   assert.equal(state().game.flags.FLAG_A1_COMPLETE, true);

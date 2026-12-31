@@ -6,10 +6,19 @@ import { equalNotepadSnapshot, selectNotepadSnapshot } from '../../core/store/se
 import { getAutoEntries } from '../../data/noteData';
 import { SettingsPanel } from '../settings/SettingsPanel';
 import './notepad.css';
+import { Journal } from './Journal';
+import '../../desktopAct1/journal.css';
 
 type HubView = 'current' | 'records' | 'notes' | 'settings';
 
 export function NotepadApp({ manager = stateManager }: { manager?: StateManager }) {
+  const progressContext = useInvestigationProgress();
+  const firstAct = useAppSelector(manager, (snapshot) => snapshot.game.act === 1);
+  if (firstAct && (!progressContext || progressContext.progress.act === 1)) return <Journal manager={manager} />;
+  return <InvestigationHub manager={manager} />;
+}
+
+function InvestigationHub({ manager }: { manager: StateManager }) {
   const state = useAppSelector(manager, selectNotepadSnapshot, equalNotepadSnapshot);
   const entries = getAutoEntries(state.modules.notepad);
   const progressContext = useInvestigationProgress();

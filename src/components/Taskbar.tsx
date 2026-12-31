@@ -17,6 +17,7 @@ export function Taskbar({ desktop, onAppClick, time, chapterNavigation, desk }: 
       {desk?.left}
       <div className="taskbar__apps">
         {apps.map((app) => {
+          const title = desk && app.appId === 'notepad' ? '随记' : app.title;
           const windowState = desktop.windows[app.appId];
           const opened = windowState.status !== 'closed';
           const active = desktop.activeAppId === app.appId && windowState.status !== 'minimized';
@@ -26,9 +27,9 @@ export function Taskbar({ desktop, onAppClick, time, chapterNavigation, desk }: 
             data-unread={unread || undefined}
             className={`taskbar__app${opened ? ' taskbar__app--open' : ''}${active ? ' taskbar__app--active' : ''}`}
             onClick={() => onAppClick(app.appId)}
-            aria-label={`${opened ? '切换到' : '打开'} ${app.title}`}
+            aria-label={`${opened ? '切换到' : '打开'} ${title}`}
             aria-description={unread ? '母亲有新消息' : undefined}
-            title={desk ? app.title : undefined}
+            title={desk ? title : undefined}
           ><AppIcon app={app} compact /></button>;
         })}
       </div>

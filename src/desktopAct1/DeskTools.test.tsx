@@ -33,9 +33,11 @@ it('keeps the desktop exploratory and only acknowledges a visible message after 
     const pressH = (el: Element) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true }));
     await act(async () => { pressH(input); });
     expect(host.querySelector('.investigation-progress[open]')).toBeNull();
+    expect(document.querySelector('.desk-thought')?.textContent).toBe('');
     await act(async () => { pressH(host); });
-    expect(host.querySelector('.investigation-progress[open]')).not.toBeNull();
-    await act(async () => host.querySelector<HTMLButtonElement>('.investigation-progress__close')!.click());
+    expect(host.querySelector('.investigation-progress[open]')).toBeNull();
+    expect(document.querySelector('.desk-thought')?.textContent).toContain('微信');
+    expect(document.querySelector('.desk-thought')?.textContent).not.toMatch(/母亲|小 A/);
     await act(async () => { vi.advanceTimersByTime(35_000); });
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(play.mock.instances.some(audio => audio instanceof HTMLMediaElement && audio.src.includes('message.wav'))).toBe(true);

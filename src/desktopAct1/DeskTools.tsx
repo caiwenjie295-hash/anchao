@@ -1,29 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { useInvestigationProgress } from '../components/InvestigationProgressContext';
+import { useEffect, useState } from 'react';
 import { AvatarSprite } from '../components/SpriteIcon';
 import { AppIcon } from '../components/AppIcon';
 import type { AppState } from '../core/types';
 import { appById } from '../data/apps';
 import { contactById, getConversationMessages, MOM_CONTACT_ID, MOM_TRIGGERED_FLAG } from '../data/wechatData';
 import { feedback } from '../media/desktopAct1Sound';
-
-export function Ideas({ active }: { active: boolean }) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const progress = useInvestigationProgress();
-  useEffect(() => {
-    if (!active) return;
-    const shortcut = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== 'h') return;
-      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable], [role="textbox"]')) return;
-      if (document.querySelector('[aria-modal="true"], dialog[open]')) return;
-      trigger.current?.click();
-    };
-    document.addEventListener('keydown', shortcut);
-    return () => document.removeEventListener('keydown', shortcut);
-  }, [active]);
-  return <button className="desk-ideas" ref={trigger} aria-keyshortcuts="H" aria-label="找思路，打开调查进度" title="打开调查进度 (H)"
-    onClick={event => progress?.openProgress(event.currentTarget)}><kbd>H</kbd><span>找思路</span></button>;
-}
 
 export function DeskNotice({ state, active, unread, openMother, openPhotos }: {
   state: AppState; active: boolean; unread: boolean; openMother: () => void; openPhotos: () => void;

@@ -77,6 +77,7 @@ function MessageBubble({ message, unreadRef }: { message: WechatMessage; unreadR
 
 export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?: StateManager; bus?: EventBus }) {
   const state = useAppSelector(manager, selectWechatSnapshot, equalWechatSnapshot);
+  const firstAct = useAppSelector(manager, (snapshot) => snapshot.game.act === 1);
   const active = useAppSelector(manager, isWechatActive);
   const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
   const [viewingHistory, setViewingHistory] = useState(false);
@@ -87,6 +88,11 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
     setViewingHistory(false);
     request.consume();
   }, [request, active, state.game.flags]);
+  const conversationRef = useRef<HTMLButtonElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (selectedContactId && backRef.current?.offsetWidth) backRef.current.focus();
+  }, [selectedContactId]);
   const messagesRef = useRef<HTMLDivElement>(null);
   const unreadRef = useRef<HTMLDivElement>(null);
   const selectedContact = selectedContactId ? contactById.get(selectedContactId) : undefined;
@@ -150,6 +156,7 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
               <button
                 type="button"
                 key={contact.id}
+                ref={selectedContactId === contact.id ? conversationRef : undefined}
                 className={`wechat-conversation${selectedContactId === contact.id ? ' wechat-conversation--selected' : ''}`}
                 onClick={() => openConversation(contact.id)}
                 aria-current={selectedContactId === contact.id ? 'page' : undefined}
@@ -168,7 +175,13 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
       <section className="wechat-chat" aria-live="polite" aria-label={selectedContact ? `${selectedContact.name} 的会话` : '未选择会话'}>
         {selectedContact ? (
           <>
-            <header className="wechat-chat__header"><h3>{selectedContact.name}</h3>{(viewingHistory || messages.length > 4) && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? unreadId ? '查看新消息 ↓' : '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
+            <header className="wechat-chat__header">
+              {firstAct && <button ref={backRef} type="button" className="wechat-chat__back" aria-label="返回会话列表" onClick={() => {
+                const previous = conversationRef.current;
+                setSelectedContactId(null);
+                requestAnimationFrame(() => previous?.focus());
+              }}>‹ 返回</button>}
+              <h3>{selectedContact.name}</h3>{(viewingHistory || messages.length > 4) && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? unreadId ? '查看新消息 ↓' : '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
             <div ref={messagesRef} className="wechat-chat__messages" onLoadCapture={() => { if (!viewingHistory) showLatest(); }} onScroll={(event) => {
               const area = event.currentTarget;
               if (area.scrollHeight > area.clientHeight) setViewingHistory(area.scrollTop + area.clientHeight < area.scrollHeight - 16);

@@ -18,7 +18,8 @@ import type { ChapterId } from './core/chapterNavigation';
 import { InvestigationProgressProvider } from './components/InvestigationProgressContext';
 import { Taskbar } from './components/Taskbar';
 import { MotherRequest } from './desktopAct1/motherRequest';
-import { DeskNotice, Ideas } from './desktopAct1/DeskTools';
+import { Ideas } from './desktopAct1/Ideas';
+import { DeskNotice } from './desktopAct1/DeskTools';
 import { desktopWindow, storyClock } from './desktopAct1/desktop';
 import { feedback, useDesktopSound } from './media/desktopAct1Sound';
 import { MOM_CONTACT_ID, getUnreadCount } from './data/wechatData';
@@ -64,6 +65,8 @@ import './desktopAct1/desktop.css';
 
 type SelectableDesktopIconProps = ComponentProps<typeof DesktopIcon> & { selected?: boolean; onSelect?: () => void };
 const SelectableDesktopIcon = DesktopIcon as ComponentType<SelectableDesktopIconProps>;
+
+const journalApp = { ...appById.notepad, title: '随记' };
 
 export default function App() {
   const state = useSyncExternalStore(stateManager.subscribe, stateManager.getState, stateManager.getState);
@@ -438,7 +441,7 @@ export default function App() {
       <a className="skip-link" href="#taskbar">跳到任务栏</a>
       <h1 className="sr-only">{desktopLabel}</h1>
       <div className="desktop__icons" aria-label="桌面应用">
-        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={app} label={privateDesktop && app.appId === 'notepad' ? '随记' : app.title} unread={unread && app.appId === 'wechat'} onOpen={() => launch(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
+        {apps.map((app) => <SelectableDesktopIcon key={app.appId} app={privateDesktop && app.appId === 'notepad' ? journalApp : app} unread={unread && app.appId === 'wechat'} onOpen={() => launch(app.appId)} selected={selectedAppId === app.appId} onSelect={() => setSelectedAppId(app.appId)} />)}
       </div>
       {taskCardVisible && <DesktopTaskCard
         state={state}
@@ -457,7 +460,7 @@ export default function App() {
         return windowState.status === 'closed' || windowState.status === 'minimized' ? null : (
           <AppWindow
             key={app.appId}
-            app={appById[app.appId]}
+            app={privateDesktop && app.appId === 'notepad' ? journalApp : appById[app.appId]}
             windowState={privateDesktop ? desktopWindow(windowState, viewport) : fitWindowBesideTaskRail(windowState, viewport, taskCardReserve)}
             active={state.desktop.activeAppId === app.appId}
             onFocus={() => stateManager.focusWindow(app.appId)}
@@ -478,7 +481,7 @@ export default function App() {
         <Taskbar desktop={state.desktop} onAppClick={taskbarClick} time={time}
           desk={privateDesktop ? {
             ...storyClock(state), unread,
-            help: <Ideas active={deskActive} />,
+            help: <Ideas active={deskActive} state={state} opening={transition?.id === 'TRANSITION_A1_INTRO'} />,
             left: <div className="desk-start">
               <button className="desk-notes" data-open-app title="随记 · 打开调查" aria-label="随记" onClick={() => launch('notepad')}>
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
