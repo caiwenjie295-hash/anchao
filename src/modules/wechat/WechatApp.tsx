@@ -1,3 +1,4 @@
+import { useMotherReply } from './MotherReply';
 import { MotherRequest } from '../../desktopAct1/motherRequest';
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { assetLoader } from '../../core/assetLoader';
@@ -10,7 +11,7 @@ import { useAppSelector } from '../../core/hooks/useAppSelector';
 import { equalWechatSnapshot, selectWechatSnapshot } from '../../core/store/selectors';
 import {
   MOM_CONTACT_ID,
-  MOM_TRIGGERED_FLAG,
+  MOM_TRIGGERED_FLAG, MOM_READ_FLAG, XIAOA_MISSING_KNOWN_FLAG, motherTurn, conversationTurns,
   SELF_CONTACT_ID,
   contactById,
   getConversationMessages,
@@ -97,7 +98,11 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
   const unreadRef = useRef<HTMLDivElement>(null);
   const selectedContact = selectedContactId ? contactById.get(selectedContactId) : undefined;
   const messages = selectedContactId ? getConversationMessages(selectedContactId, state.game) : [];
-  const unreadId = selectedContactId === MOM_CONTACT_ID && getUnreadCount(MOM_CONTACT_ID, state.game) > 0
+  const turn = motherTurn(state.game);
+  const talking = firstAct && selectedContactId === MOM_CONTACT_ID && !!state.game.flags[MOM_READ_FLAG]
+    && !state.game.flags[XIAOA_MISSING_KNOWN_FLAG];
+  const { next, advance } = useMotherReply(manager, turn, talking && active && !viewingHistory);
+  const unreadId = talking && turn === conversationTurns.length ? messages.at(-1)?.id : selectedContactId === MOM_CONTACT_ID && getUnreadCount(MOM_CONTACT_ID, state.game) > 0
     ? messages.find((message) => message.senderId === MOM_CONTACT_ID && message.unlockCondition.includes(MOM_TRIGGERED_FLAG))?.id
     : undefined;
   const latestId = messages.at(-1)?.id;
@@ -109,26 +114,32 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
 
   useLayoutEffect(() => {
     if (!viewingHistory) showLatest();
-  }, [selectedContactId, latestId, viewingHistory]);
+  }, [selectedContactId, latestId, viewingHistory, talking]);
 
   useEffect(() => {
     const area = messagesRef.current;
     const unread = unreadRef.current;
-    if (!active || !unreadId || !area || !unread) return;
-    const acknowledge = () => bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
+    if (!firstAct || !active || !unreadId || !area || !unread || viewingHistory) return;
+    const acknowledge = () => {
+      if (!document.hidden && manager.getState().desktop.activeAppId === 'wechat') bus.emit('chat:opened', { contactId: MOM_CONTACT_ID });
+    };
     if (typeof IntersectionObserver === 'undefined') {
-      if (!viewingHistory) acknowledge();
+      acknowledge();
       return;
     }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= .25)) {
-        observer.disconnect();
         acknowledge();
       }
     }, { root: area, threshold: .25 });
     observer.observe(unread);
-    return () => observer.disconnect();
-  }, [active, bus, unreadId, viewingHistory]);
+    const refresh = () => { observer.disconnect(); observer.observe(unread); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      observer.disconnect();
+    };
+  }, [active, firstAct, bus, manager, unreadId, viewingHistory]);
 
   const openConversation = (contactId: string) => {
     setSelectedContactId(contactId);
@@ -181,7 +192,7 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
                 setSelectedContactId(null);
                 requestAnimationFrame(() => previous?.focus());
               }}>‹ 返回</button>}
-              <h3>{selectedContact.name}</h3>{(viewingHistory || messages.length > 4) && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? unreadId ? '查看新消息 ↓' : '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
+              <h3>{next?.from === 'mom' ? '对方正在输入…' : selectedContact.name}</h3>{(viewingHistory || messages.length > 4) && <button type="button" className="wechat-chat__history-button" onClick={toggleHistory}>{viewingHistory ? unreadId ? '查看新消息 ↓' : '回到最新消息 ↓' : '查看更早消息 ↑'}</button>}</header>
             <div ref={messagesRef} className="wechat-chat__messages" onLoadCapture={() => { if (!viewingHistory) showLatest(); }} onScroll={(event) => {
               const area = event.currentTarget;
               if (area.scrollHeight > area.clientHeight) setViewingHistory(area.scrollTop + area.clientHeight < area.scrollHeight - 16);
@@ -189,7 +200,16 @@ export function WechatApp({ manager = stateManager, bus = eventBus }: { manager?
               {messages.map((message) => <MessageBubble key={message.id} message={message} unreadRef={message.id === unreadId ? unreadRef : undefined} />)}
               {selectedContactId === 'CONTACT_A1_A_002' && state.modules.act2Research.stage === 'tales' && state.game.flags.FLAG_A2_TRANSFER_RULE_INFERRED === true && <div className="wechat-school-transition"><p>小月的消息停在这里。</p><button type="button" onClick={() => manager.enterAct2School()}>回高中看看</button></div>}
             </div>
-            <div className="wechat-chat__composer" aria-label="消息输入区域"><span aria-hidden="true">⌕</span><span aria-hidden="true">☺</span></div>
+            <div className="wechat-chat__composer" aria-label="消息输入区域" data-reply={talking || undefined}>
+              {talking ? viewingHistory ?
+                <button type="button" className="wechat-send" onClick={toggleHistory}>回到对话 ↓</button>
+                : next?.from === 'self' ? <>
+                  <span className="wechat-draft">{next.text}</span>
+                  <button className="wechat-send" type="button" aria-label="发送" title="回车发送"
+                    onClick={advance}>发送 <kbd>↵</kbd></button>
+                </> : <span className="wechat-wait">{next ? '正在输入…' : ''}</span>
+                : <><span aria-hidden="true">⌕</span><span aria-hidden="true">☺</span></>}
+            </div>
           </>
         ) : (
           <div className="wechat-chat__empty">从左侧选择一位联系人</div>

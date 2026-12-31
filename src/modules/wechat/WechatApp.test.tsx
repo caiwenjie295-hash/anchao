@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDefaultState } from '../../core/defaultState';
 import { EventBus } from '../../core/eventBus';
 import { StateManager } from '../../core/stateManager';
-import { MOM_READ_FLAG, MOM_TRIGGERED_FLAG, XIAOA_MISSING_KNOWN_FLAG } from '../../data/wechatData';
+import { MOM_TURN, conversationTurns, MOM_READ_FLAG, MOM_TRIGGERED_FLAG, XIAOA_MISSING_KNOWN_FLAG } from '../../data/wechatData';
 import { Act1PhaseBController } from '../../story/act1PhaseBController';
 import { WechatApp } from './WechatApp';
 
@@ -50,6 +50,24 @@ describe('WechatApp phase B read acknowledgement', () => {
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(manager.getState().game.flags[MOM_TRIGGERED_FLAG]).toBe(true);
     expect(manager.getState().game.flags[MOM_READ_FLAG]).toBe(true);
+    expect(manager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).not.toBe(true);
+    expect(messageArea!.textContent).not.toContain('失踪');
+    await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); });
+    expect(manager.getState().game.flags[MOM_TURN]).toBe(1);
+    await act(async () => { manager.openApp('mail'); vi.advanceTimersByTime(4000); });
+    expect(manager.getState().game.flags[MOM_TURN]).toBe(1);
+    expect(new StateManager(new EventBus()).getState().game.flags[MOM_TURN]).toBe(1);
+    await act(async () => manager.openApp('wechat'));
+    for (const [index, turn] of conversationTurns.entries()) {
+      if (!index) continue;
+      expect(manager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).not.toBe(true);
+      await act(async () => {
+        if (turn.from === 'self') container.querySelector<HTMLButtonElement>('.wechat-send')!.click();
+        else vi.advanceTimersByTime(3000);
+      });
+      expect(manager.getState().game.flags[MOM_TURN]).toBe(index + 1);
+    }
+    expect(messageArea!.textContent).toContain('失踪');
     expect(manager.getState().game.flags[XIAOA_MISSING_KNOWN_FLAG]).toBe(true);
     expect(container.querySelector('.wechat-unread')).toBeNull();
     expect(messageArea!.scrollTop).toBe(372);

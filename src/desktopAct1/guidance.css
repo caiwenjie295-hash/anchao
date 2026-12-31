@@ -1,0 +1,70 @@
+.desk-guide {
+  position: fixed;
+  z-index: 8610;
+  right: 18px;
+  bottom: 76px;
+  box-sizing: border-box;
+  width: min(330px, 100vw - 24px);
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  padding: 14px 18px 15px;
+  color: #eff7f8;
+  border: 1px solid #b1d2dd4f;
+  background: linear-gradient(135deg, #203944f7, #0e202bf7);
+  box-shadow: 0 14px 45px #020d1866;
+  border-radius: 12px;
+  backdrop-filter: blur(18px);
+  font: 14px/1.6 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+.desk-guide header { display:flex; align-items:center; justify-content:space-between; color:#a8c8d2; font-size:12px; letter-spacing:.14em; }
+.desk-guide button { border:0; color:inherit; background:transparent; font:inherit; cursor:pointer; border-radius:6px; }
+.desk-guide button:focus-visible { outline:2px solid #e8c896; }
+.desk-guide header button { font-size:21px; line-height:32px; width:32px; margin:-5px -7px -5px 0; }
+.desk-guide h3, .desk-guide p { font-size:16px; font-weight:500; margin:8px 0 14px; text-wrap:pretty; }
+.desk-guide ol { padding:0; margin:0 0 15px; list-style:none; }
+.desk-guide li { display:flex; align-items:baseline; gap:10px; margin:9px 0; color:#c5d8de; }
+.desk-guide li span { box-sizing:border-box; text-align:center; flex:none; width:20px; border:1px solid #a2c0cb73; border-radius:50%; font:12px/18px system-ui; }
+.desk-guide [data-done] { color:#9fb8bd; }
+.desk-guide [data-done] span { color:#aae0d2; border-color:#8bcabb80; }
+.desk-guide [aria-current] { color:#ffe0a9; }
+.desk-guide [aria-current] span { color:#22313c; background:#eed09d; }
+.desk-guide .desk-guide-action { display:block; margin-left:auto; padding:7px 14px; background:#9acadc20; border:1px solid #badce539; }
+.desk-guide button:hover { background:#a3d3e431; }
+.desktop--a1 .taskbar .desk-ideas[data-glow] { box-shadow:inset 0 0 0 1px #edd2a2ba,0 0 14px #f8d29050; color:#ffe6be; }
+.desktop--a1:has(.desk-ideas[data-intro]) :is(.desktop-icon,.taskbar__app)[aria-label="打开 微信"] { background:#acdbe62b; box-shadow:0 0 18px #baf1ff6b; }
+.desktop--a1:has(.desk-ideas[data-intro]) .desktop-icon[aria-label="打开 微信"]::after {
+  content:"双击打开"; position:absolute; left:100%; background:#102534e8; color:#e0edf0;
+  padding:5px 10px; font-size:12px; white-space:nowrap; border-radius:5px; pointer-events:none;
+}
+.desktop--a1 .desktop-icon[aria-label="打开 微信"] { position:relative; overflow:visible; }
+@media (pointer:coarse) {
+  .desktop--a1:has(.desk-ideas[data-intro]) .desktop-icon[aria-label="打开 微信"]::after { content:"轻点打开"; }
+}
+@media (max-width: 740px) {
+  .desk-guide { right:12px; bottom:68px; }
+  .desk-guide:has(li) { padding-block:12px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .desk-guide { animation: desk-arrive .16s ease-out; }
+  .desktop--a1:has(.desk-ideas[data-intro]) .desktop-icon[aria-label="打开 微信"] { animation: desk-beacon 1.8s ease-in-out 2; }
+  @keyframes desk-beacon { 50% { box-shadow:0 0 28px #baf1ffd4; } }
+}
+
+/* Keep the last message and the send control readable. */
+.desk-thought p[data-window]:not([data-raised]) {
+  bottom: 59px;
+  padding: 16px 25px;
+  background: linear-gradient(90deg, transparent, #091d29e8 16%, #091d29e8 84%, transparent);
+  width: min(100%, 880px);
+  font-size: clamp(17px, 1.55vw, 21px);
+  line-height: 1.5;
+}
+.desk-guide:is([data-stage="talk"],[data-stage="unread"],[data-stage="adjust"],[data-stage="inspect"],[data-stage="finish"]) {
+  top: 22px; bottom: auto;
+}
+@media (max-width:740px) {
+  .desk-thought p[data-window]:not([data-raised]) {
+    background: linear-gradient(transparent, #091d29ee 21%, #091d29ee);
+    padding: 20px 12px 8px;
+  }
+}

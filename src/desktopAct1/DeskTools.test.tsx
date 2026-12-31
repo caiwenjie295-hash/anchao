@@ -36,7 +36,7 @@ it('keeps the desktop exploratory and only acknowledges a visible message after 
     expect(document.querySelector('.desk-thought')?.textContent).toBe('');
     await act(async () => { pressH(host); });
     expect(host.querySelector('.investigation-progress[open]')).toBeNull();
-    expect(document.querySelector('.desk-thought')?.textContent).toContain('微信');
+    expect(document.querySelector('.desk-guide')?.textContent).toContain('微信');
     expect(document.querySelector('.desk-thought')?.textContent).not.toMatch(/母亲|小 A/);
     await act(async () => { vi.advanceTimersByTime(35_000); });
     await act(async () => { vi.advanceTimersByTime(1); });

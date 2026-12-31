@@ -37,7 +37,7 @@ export function DeskNotice({ state, active, unread, openMother, openPhotos }: {
     }}>
       {mother ? <AvatarSprite assetId={contactById.get(MOM_CONTACT_ID)!.avatarAssetId} /> : <AppIcon app={appById.photos} />}
       <span><small>{mother ? '微信' : '资源管理器'}</small><strong>{mother ? '母亲' : '照片已导入'}</strong>
-        <span>{mother ? (preview ? `${preview}…` : '收到一条新消息') : `查看带回的 ${scene.capturedPhotoIds.length} 张照片`}</span>
+        <span>{mother ? (preview ? preview : '收到一条新消息') : `查看带回的 ${scene.capturedPhotoIds.length} 张照片`}</span>
       </span>
     </button>
     <button className="desk-dismiss" aria-label="关闭通知" onClick={() => setDismissed(kind)}>×</button>

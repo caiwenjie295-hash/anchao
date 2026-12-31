@@ -45,7 +45,7 @@ export type WechatEvent = TraceableRecord & {
   completionFlagId: string;
 };
 
-type FlagDefinition = TraceableRecord & { defaultValue: boolean };
+type FlagDefinition = TraceableRecord & { defaultValue: boolean | number };
 type Collection<T> = { schemaVersion: number; items: T[] };
 
 const traceableFields: (keyof TraceableRecord)[] = ['id', 'title', 'act', 'phase', 'source', 'purpose', 'unlockCondition', 'relatedFlags', 'notes'];
@@ -74,12 +74,22 @@ export const MOM_TRIGGERED_FLAG = 'FLAG_A1_MOM_MSG_TRIGGERED';
 export const MOM_READ_FLAG = 'FLAG_A1_MOM_MSG_READ';
 export const XIAOA_MISSING_KNOWN_FLAG = 'FLAG_A1_XIAOA_MISSING_KNOWN';
 
+export const MOM_TURN = 'FLAG_A1_MOM_TURN';
+const greeting = chatsDocument.items.find(message => message.id === 'CHAT_A1_B_001')!;
+export const conversationTurns = greeting.turns!;
+export function motherTurn(game: GameState): number {
+  const value = game.flags[MOM_TURN];
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= conversationTurns.length ? value : 0;
+}
+
 export const contactById = new Map(contacts.map((contact) => [contact.id, contact]));
 export const messageById = new Map(messages.map((message) => [message.id, message]));
 export const flagById = new Map(flags.map((flag) => [flag.id, flag]));
 export const assetIds = new Set([...contacts.map((contact) => contact.avatarAssetId), ...messages.flatMap((message) => message.assetId ? [message.assetId] : [])]);
 
 export function validateWechatData(): void {
+  if (!conversationTurns?.length || conversationTurns.at(-1)?.from !== 'mom' ||
+    conversationTurns.some(turn => !['mom', 'self'].includes(turn.from) || !turn.text)) throw new Error('母亲会话数据不完整。');
   const allRecords = [...contacts, ...messages, ...events, ...flags];
   const ids = new Set<string>();
   for (const record of allRecords) {
@@ -119,9 +129,21 @@ export const momMessageEvent: WechatEvent = (() => {
 const flagIsTrue = (state: GameState, flagId: string): boolean => state.flags[flagId] === true;
 const messageIsUnlocked = (message: WechatMessage, state: GameState): boolean => message.unlockCondition.every((flagId) => flagIsTrue(state, flagId));
 
-export const getConversationMessages = (conversationId: string, state: GameState): WechatMessage[] => messages
-  .filter((message) => message.conversationId === conversationId && messageIsUnlocked(message, state))
-  .sort((left, right) => new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime());
+export function getConversationMessages(conversationId: string, state: GameState): WechatMessage[] {
+  const history = messages.filter(message => message.conversationId === conversationId && messageIsUnlocked(message, state))
+    .sort((left, right) => new Date(left.timestamp).getTime() - new Date(right.timestamp).getTime());
+  if (conversationId !== MOM_CONTACT_ID || !state.flags[MOM_TRIGGERED_FLAG]) return history;
+  const count = motherTurn(state);
+  // Old saves saw a single long message. Keep exactly what they read.
+  if (!count && state.flags[XIAOA_MISSING_KNOWN_FLAG]) return history.map(item =>
+    item.id === greeting.id ? { ...item, content: greeting.legacyContent! } : item);
+  const first = messageById.get(greeting.id)!;
+  for (const [index, turn] of conversationTurns.slice(0, count).entries()) {
+    history.push({ ...first, id: first.id + '_' + index, content: turn.text,
+      senderId: turn.from === 'self' ? SELF_CONTACT_ID : MOM_CONTACT_ID });
+  }
+  return history;
+}
 
 export const getUnreadCount = (contactId: string, state: GameState): number => {
   if (contactId !== MOM_CONTACT_ID || !flagIsTrue(state, MOM_TRIGGERED_FLAG) || flagIsTrue(state, MOM_READ_FLAG)) return 0;
